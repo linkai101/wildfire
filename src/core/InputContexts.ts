@@ -1,0 +1,103 @@
+/**
+ * Input action map and context stack. Pure: no DOM, no Three.js.
+ *
+ * Actions are named intents (moveForward, sprint, pause...). Bindings map
+ * actions to key codes (data only, so rebinding is a data change). A stack of
+ * contexts (gameplay, menu, cinematic, editor) decides which actions are live:
+ * only the top context's actions fire. Pushes return a token; pops must hand
+ * the token back, so unbalanced pops are caught immediately.
+ */
+
+export type Action =
+  | 'moveForward'
+  | 'moveBack'
+  | 'moveLeft'
+  | 'moveRight'
+  | 'sprint'
+  | 'jump'
+  | 'ascend'
+  | 'descend'
+  | 'look'
+  | 'pause'
+  | 'toggleDebugPanel'
+  | 'toggleStats'
+  | 'toggleFreeFly'
+  | 'toggleMinimap';
+
+export type InputContext = 'gameplay' | 'menu' | 'cinematic' | 'editor';
+
+export type Bindings = Record<Action, string[]>;
+
+export const defaultBindings: Bindings = {
+  moveForward: ['KeyW', 'ArrowUp'],
+  moveBack: ['KeyS', 'ArrowDown'],
+  moveLeft: ['KeyA', 'ArrowLeft'],
+  moveRight: ['KeyD', 'ArrowRight'],
+  sprint: ['ShiftLeft', 'ShiftRight'],
+  jump: ['Space'],
+  ascend: ['Space', 'KeyE'],
+  descend: ['KeyQ', 'KeyC'],
+  look: [],
+  pause: ['Escape'],
+  // Debug keys: only act when the page is opened with ?debug=1.
+  toggleDebugPanel: ['KeyH'],
+  toggleStats: ['F3'],
+  toggleFreeFly: ['Backquote'],
+  toggleMinimap: ['KeyM'],
+};
+
+/** Which actions each context lets through. Debug toggles stay live everywhere. */
+export const contextActions: Record<InputContext, Action[]> = {
+  gameplay: ['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'sprint', 'jump', 'ascend', 'descend', 'look', 'pause', 'toggleDebugPanel', 'toggleStats', 'toggleFreeFly', 'toggleMinimap'],
+  menu: ['pause', 'toggleDebugPanel', 'toggleStats', 'toggleMinimap'],
+  cinematic: ['pause', 'toggleStats', 'toggleMinimap'],
+  editor: ['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'sprint', 'ascend', 'descend', 'look', 'toggleDebugPanel', 'toggleStats', 'toggleMinimap'],
+};
+
+export interface ContextToken {
+  readonly id: number;
+  readonly context: InputContext;
+}
+
+export class ContextStack {
+  private stack: ContextToken[] = [];
+  private nextId = 1;
+
+  constructor(base: InputContext = 'gameplay') {
+    this.stack.push({ id: 0, context: base });
+  }
+
+  get top(): InputContext {
+    return this.stack[this.stack.length - 1].context;
+  }
+
+  get depth(): number {
+    return this.stack.length;
+  }
+
+  push(context: InputContext): ContextToken {
+    const token = { id: this.nextId++, context };
+    this.stack.push(token);
+    return token;
+  }
+
+  /** Pop the given token. It must be the top of the stack. */
+  pop(token: ContextToken): void {
+    const top = this.stack[this.stack.length - 1];
+    if (this.stack.length <= 1 || top.id !== token.id) {
+      throw new Error(`Unbalanced input context pop: expected ${top.context}#${top.id}, got ${token.context}#${token.id}`);
+    }
+    this.stack.pop();
+  }
+
+  allows(action: Action): boolean {
+    return contextActions[this.top].includes(action);
+  }
+}
+
+/** Reverse lookup: key code -> actions it triggers. */
+export function actionsForCode(bindings: Bindings, code: string): Action[] {
+  const out: Action[] = [];
+  for (const a of Object.keys(bindings) as Action[]) if (bindings[a].includes(code)) out.push(a);
+  return out;
+}

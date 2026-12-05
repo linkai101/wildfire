@@ -1,0 +1,203 @@
+/**
+ * Rapier world at a fixed 60 Hz. Holds the terrain heightfield (from the same
+ * HeightSampler as the mesh), boundary walls, the lake blocker (wading only),
+ * static prop colliders, and trunk/rock colliders streamed around the player.
+ * Collision groups: world, player, trigger.
+ */
+import RAPIER from '@dimforge/rapier3d-compat';
+import { BufferAttribute, BufferGeometry, LineBasicMaterial, LineSegments, Quaternion, Vector3 } from 'three';
+import { config } from '../config';
+import type { World } from '../world/World';
+import type { CollisionSource } from '../world/Vegetation';
+import { buildHeightfield, transformShape, type ColliderShape, type Surface } from './shapes';
+import { hullFrom } from '../world/PropRegistry';
+
+export const Group = { WORLD: 1, PLAYER: 2, TRIGGER: 8 } as const;
+/** Rapier interaction groups: membership in the high 16 bits, filter in the low 16. */
+export const groups = (member: number, filter: number) => ((member & 0xffff) << 16) | (filter & 0xffff);
+
+export const WORLD_GROUPS = groups(Group.WORLD, Group.PLAYER);
+export const PLAYER_GROUPS = groups(Group.PLAYER, Group.WORLD | Group.TRIGGER);
+
+const _q = new Quaternion();
+
+export class PhysicsWorld {
+  static async create(): Promise<PhysicsWorld> {
+    await RAPIER.init();
+    return new PhysicsWorld();
+  }
+
+  readonly R = RAPIER;
+  world: RAPIER.World;
+  private surfaces = new Map<number, Surface>();
+  terrainHandle = -1;
+  private sources: CollisionSource[] = [];
+  private streamed = new Map<number, RAPIER.Collider>();
+  private hullCache = new Map<string, number[]>();
+  private lastStream = { x: Infinity, z: Infinity };
+  readonly debugLines: LineSegments;
+
+  private constructor() {
+    this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    this.world.timestep = 1 / 60;
+    this.debugLines = new LineSegments(new BufferGeometry(), new LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.6, depthTest: true }));
+    this.debugLines.frustumCulled = false;
+    this.debugLines.visible = false;
+    this.debugLines.name = 'physicsDebug';
+  }
+
+  /** (Re)build every world collider from the environment. Keeps nothing from before. */
+  load(world: World, hullSource: (key: string) => BufferGeometry | null): void {
+    this.world.free();
+    this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    this.world.timestep = 1 / 60;
+    this.surfaces.clear();
+    this.streamed.clear();
+    this.lastStream = { x: Infinity, z: Infinity };
+
+    const size = world.level.terrain.size;
+    const half = size / 2;
+    // Terrain heightfield: same spacing and diagonal as the near terrain mesh.
+    const hf = buildHeightfield(world.sampler, size, config.world.nearRes);
+    const terrain = this.world.createCollider(
+      RAPIER.ColliderDesc.heightfield(hf.nrows, hf.ncols, hf.heights, hf.scale).setCollisionGroups(WORLD_GROUPS).setFriction(config.physics.groundFriction),
+    );
+    this.terrainHandle = terrain.handle;
+
+    // Invisible boundary walls at the edge of the playable area.
+    const wallH = 400;
+    for (const [x, z, hx, hz] of [[0, -half, half, 1], [0, half, half, 1], [-half, 0, 1, half], [half, 0, 1, half]]) {
+      this.world.createCollider(RAPIER.ColliderDesc.cuboid(hx, wallH, hz).setTranslation(x, 0, z).setCollisionGroups(WORLD_GROUPS));
+    }
+
+    this.addLakeBlocker(world);
+    for (const c of world.staticCollision) for (const s of c.shapes) this.addShape(s, c.surface);
+
+    this.sources = world.vegetation.collisionSources((x, z) => Math.abs(x) < half && Math.abs(z) < half);
+    this.hullSource = hullSource;
+  }
+
+  private hullSource: (key: string) => BufferGeometry | null = () => null;
+
+  /**
+   * Blocks over the part of the lake deeper than wading depth: one box per
+   * run of too-deep cells along each grid row (the lake need not be convex).
+   */
+  private addLakeBlocker(world: World): void {
+    const s = world.sampler;
+    if (!s.lake || s.waterLevel === null) return;
+    const wade = config.physics.lakeWadeDepth;
+    const cell = config.physics.lakeBlockerCell;
+    const lk = s.lake;
+    const x0 = lk.minX + lk.margin;
+    const x1 = lk.maxX - lk.margin;
+    const top = s.waterLevel + 3;
+    const bottom = s.waterLevel - 8;
+    for (let z = lk.minZ + lk.margin + cell / 2; z < lk.maxZ - lk.margin; z += cell) {
+      let runStart: number | null = null;
+      for (let x = x0 + cell / 2; x < x1 + cell; x += cell) {
+        const deep = x < x1 && s.waterDepth(x, z) > wade;
+        if (deep && runStart === null) runStart = x - cell / 2;
+        if (!deep && runStart !== null) {
+          const runEnd = x - cell / 2;
+          const desc = RAPIER.ColliderDesc.cuboid((runEnd - runStart) / 2, (top - bottom) / 2, cell / 2)
+            .setTranslation((runStart + runEnd) / 2, (top + bottom) / 2, z)
+            .setCollisionGroups(WORLD_GROUPS);
+          this.surfaces.set(this.world.createCollider(desc).handle, 'water');
+          runStart = null;
+        }
+      }
+    }
+  }
+
+  addShape(s: ColliderShape, surface: Surface, collisionGroups = WORLD_GROUPS): RAPIER.Collider | null {
+    let desc: RAPIER.ColliderDesc | null = null;
+    switch (s.kind) {
+      case 'box':
+        desc = RAPIER.ColliderDesc.cuboid(s.half[0], s.half[1], s.half[2]).setTranslation(...s.center);
+        if (s.rotY) desc.setRotation(_q.setFromAxisAngle(new Vector3(0, 1, 0), s.rotY));
+        break;
+      case 'cylinder':
+        desc = RAPIER.ColliderDesc.cylinder(s.halfHeight, s.radius).setTranslation(...s.center);
+        break;
+      case 'ball':
+        desc = RAPIER.ColliderDesc.ball(s.radius).setTranslation(...s.center);
+        break;
+      case 'hull':
+        desc = RAPIER.ColliderDesc.convexHull(new Float32Array(s.points));
+        break;
+    }
+    if (!desc) return null;
+    const c = this.world.createCollider(desc.setCollisionGroups(collisionGroups));
+    this.surfaces.set(c.handle, surface);
+    return c;
+  }
+
+  /** Add colliders for trees/rocks near (x, z), drop the far ones. */
+  updateStreaming(x: number, z: number, force = false): void {
+    const p = config.physics;
+    if (!force && Math.hypot(x - this.lastStream.x, z - this.lastStream.z) < p.streamRefreshDistance) return;
+    this.lastStream = { x, z };
+    const r2 = p.streamRadius * p.streamRadius;
+    const keep = new Set<number>();
+    for (let i = 0; i < this.sources.length; i++) {
+      const s = this.sources[i];
+      const dx = s.x - x;
+      const dz = s.z - z;
+      if (dx * dx + dz * dz > r2) continue;
+      keep.add(i);
+      if (this.streamed.has(i)) continue;
+      const c = s.kind === 'trunk' ? this.addTrunk(s) : this.addRock(s);
+      if (c) this.streamed.set(i, c);
+    }
+    for (const [i, c] of this.streamed) {
+      if (keep.has(i)) continue;
+      this.surfaces.delete(c.handle);
+      this.world.removeCollider(c, false);
+      this.streamed.delete(i);
+    }
+  }
+
+  private addTrunk(s: CollisionSource): RAPIER.Collider | null {
+    const h = config.physics.trunkHeight / 2;
+    return this.addShape({ kind: 'cylinder', center: [s.x, s.y + h - 0.5, s.z], radius: s.radius, halfHeight: h }, 'wood');
+  }
+
+  private addRock(s: CollisionSource): RAPIER.Collider | null {
+    if (!s.hullKey) return null;
+    let local = this.hullCache.get(s.hullKey);
+    if (!local) {
+      const g = this.hullSource(s.hullKey);
+      if (!g) return null;
+      const h = hullFrom(g);
+      local = h.kind === 'hull' ? h.points : [];
+      this.hullCache.set(s.hullKey, local);
+    }
+    return this.addShape(transformShape({ kind: 'hull', points: local }, [s.x, s.y, s.z], s.rotY, s.scale), 'rock');
+  }
+
+  surfaceOf(handle: number): Surface | null {
+    return this.surfaces.get(handle) ?? null;
+  }
+
+  get streamedCount(): number {
+    return this.streamed.size;
+  }
+
+  get bodyCount(): number {
+    return this.world.bodies.len();
+  }
+
+  step(): void {
+    this.world.step();
+  }
+
+  updateDebug(): void {
+    if (!this.debugLines.visible) return;
+    // Skip the terrain heightfield (hundreds of thousands of lines); draw everything else.
+    const { vertices, colors } = this.world.debugRender(undefined, (c) => c.handle !== this.terrainHandle);
+    const g = this.debugLines.geometry;
+    g.setAttribute('position', new BufferAttribute(vertices, 3));
+    g.setAttribute('color', new BufferAttribute(colors, 4));
+  }
+}

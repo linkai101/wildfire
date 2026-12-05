@@ -1,0 +1,545 @@
+{
+  "default": "goldenHour",
+  "presets": {
+    "goldenHour": {
+      "sun": {
+        "azimuth": 235,
+        "elevation": 12,
+        "color": "#FFD3A0",
+        "intensity": 1.3,
+        "discSize": 0.9994,
+        "discStrength": 2.2
+      },
+      "sky": {
+        "horizon": "#F6A55B",
+        "low": "#EE8A78",
+        "mid": "#B9879B",
+        "top": "#5F86A3",
+        "stops": [
+          0.0,
+          0.045,
+          0.13,
+          0.42
+        ],
+        "glowColor": "#FFC27A",
+        "glowPower": 14,
+        "glowStrength": 0.85,
+        "glowWide": 0.28,
+        "away": "#C99AA6",
+        "awayAmount": 0.35,
+        "cloudLit": "#FFEBCB",
+        "cloudShade": "#B8A3B6",
+        "cloudCover": 0.4,
+        "cloudOpacity": 0.9,
+        "cloudScale": 1,
+        "stars": 0
+      },
+      "light": {
+        "hemiSky": "#A9BAC4",
+        "hemiGround": "#6E6A56",
+        "ambient": 0.75,
+        "shadowTint": "#56608E",
+        "shadowStrength": 0.62,
+        "shadowTintAmount": 0.385,
+        "wrap": 0.45,
+        "rimStrength": 0.45,
+        "rimPower": 3
+      },
+      "fog": {
+        "density": 0.000792,
+        "heightDensity": 0.18,
+        "heightFalloff": 0.045,
+        "heightBase": 0,
+        "hazeDesaturate": 0.35,
+        "hazeLighten": 0.15,
+        "hazeRate": 0.0016,
+        "max": 0.97,
+        "glow": 0.5
+      },
+      "ridges": {
+        "color": "#46557A",
+        "hazeNear": 0.2,
+        "hazeFar": 0.74,
+        "mist": 0.5
+      },
+      "post": {
+        "exposure": 1,
+        "contrast": 1.06,
+        "saturation": 1.0,
+        "lift": [
+          0.015,
+          0,
+          0.035
+        ],
+        "gamma": [
+          1,
+          1,
+          1
+        ],
+        "gain": [
+          1.02,
+          1,
+          0.97
+        ],
+        "highlightTint": "#FFD7A0",
+        "highlightAmount": 0.18,
+        "shadowTint": "#4E7C8E",
+        "shadowAmount": 0.2,
+        "bloomIntensity": 0.55,
+        "bloomThreshold": 0.85,
+        "vignette": 0.42,
+        "grain": 0.05
+      }
+    },
+    "morning": {
+      "sun": {
+        "azimuth": 95,
+        "elevation": 18,
+        "color": "#FFE3BC",
+        "intensity": 1.35,
+        "discSize": 0.9994,
+        "discStrength": 1.8
+      },
+      "sky": {
+        "horizon": "#F6D6AE",
+        "low": "#EBC6B6",
+        "mid": "#A9C2D2",
+        "top": "#6A9CC4",
+        "stops": [
+          0,
+          0.07,
+          0.24,
+          0.7
+        ],
+        "glowColor": "#FFE6BE",
+        "glowPower": 12,
+        "glowStrength": 0.6,
+        "glowWide": 0.22,
+        "away": "#B8C8D6",
+        "awayAmount": 0.3,
+        "cloudLit": "#FFF4E4",
+        "cloudShade": "#B9B8C8",
+        "cloudCover": 0.45,
+        "cloudOpacity": 0.85,
+        "cloudScale": 1,
+        "stars": 0
+      },
+      "light": {
+        "hemiSky": "#F4DEC4",
+        "hemiGround": "#5C7A78",
+        "ambient": 0.6,
+        "shadowTint": "#5A6290",
+        "shadowStrength": 0.6,
+        "shadowTintAmount": 0.56,
+        "wrap": 0.45,
+        "rimStrength": 0.35,
+        "rimPower": 3
+      },
+      "fog": {
+        "density": 0.000936,
+        "heightDensity": 0.55,
+        "heightFalloff": 0.06,
+        "heightBase": 0,
+        "hazeDesaturate": 0.4,
+        "hazeLighten": 0.2,
+        "hazeRate": 0.0018,
+        "max": 0.97,
+        "glow": 0.6
+      },
+      "ridges": {
+        "color": "#5B6E8A",
+        "hazeNear": 0.45,
+        "hazeFar": 0.85,
+        "mist": 0.6
+      },
+      "post": {
+        "exposure": 1,
+        "contrast": 1.03,
+        "saturation": 1,
+        "lift": [
+          0.01,
+          0.01,
+          0.03
+        ],
+        "gamma": [
+          1,
+          1,
+          1
+        ],
+        "gain": [
+          1,
+          1,
+          1
+        ],
+        "highlightTint": "#FFEBC8",
+        "highlightAmount": 0.12,
+        "shadowTint": "#5A7CA0",
+        "shadowAmount": 0.18,
+        "bloomIntensity": 0.45,
+        "bloomThreshold": 0.88,
+        "vignette": 0.35,
+        "grain": 0.05
+      }
+    },
+    "midday": {
+      "sun": {
+        "azimuth": 200,
+        "elevation": 62,
+        "color": "#FFF4E0",
+        "intensity": 1.55,
+        "discSize": 0.9995,
+        "discStrength": 1.6
+      },
+      "sky": {
+        "horizon": "#D6E6E4",
+        "low": "#B6D5DE",
+        "mid": "#7FB3D4",
+        "top": "#4383BE",
+        "stops": [
+          0,
+          0.08,
+          0.28,
+          0.75
+        ],
+        "glowColor": "#FFF6E2",
+        "glowPower": 30,
+        "glowStrength": 0.5,
+        "glowWide": 0.1,
+        "away": "#C9DCE2",
+        "awayAmount": 0.15,
+        "cloudLit": "#FFFFFF",
+        "cloudShade": "#B6C6D8",
+        "cloudCover": 0.45,
+        "cloudOpacity": 0.95,
+        "cloudScale": 1,
+        "stars": 0
+      },
+      "light": {
+        "hemiSky": "#DCE9EE",
+        "hemiGround": "#6B7B58",
+        "ambient": 0.62,
+        "shadowTint": "#4F5E8C",
+        "shadowStrength": 0.56,
+        "shadowTintAmount": 0.525,
+        "wrap": 0.35,
+        "rimStrength": 0.2,
+        "rimPower": 3
+      },
+      "fog": {
+        "density": 0.000576,
+        "heightDensity": 0.08,
+        "heightFalloff": 0.04,
+        "heightBase": 0,
+        "hazeDesaturate": 0.35,
+        "hazeLighten": 0.2,
+        "hazeRate": 0.0012,
+        "max": 0.95,
+        "glow": 0.3
+      },
+      "ridges": {
+        "color": "#5C7690",
+        "hazeNear": 0.42,
+        "hazeFar": 0.8,
+        "mist": 0.35
+      },
+      "post": {
+        "exposure": 1,
+        "contrast": 1.04,
+        "saturation": 1.04,
+        "lift": [
+          0,
+          0.01,
+          0.02
+        ],
+        "gamma": [
+          1,
+          1,
+          1
+        ],
+        "gain": [
+          1,
+          1,
+          1
+        ],
+        "highlightTint": "#FFF2D6",
+        "highlightAmount": 0.08,
+        "shadowTint": "#4E7C9E",
+        "shadowAmount": 0.15,
+        "bloomIntensity": 0.35,
+        "bloomThreshold": 0.92,
+        "vignette": 0.3,
+        "grain": 0.04
+      }
+    },
+    "dusk": {
+      "sun": {
+        "azimuth": 248,
+        "elevation": 1.5,
+        "color": "#FF8A55",
+        "intensity": 0.95,
+        "discSize": 0.9993,
+        "discStrength": 2.5
+      },
+      "sky": {
+        "horizon": "#F27A48",
+        "low": "#C9607A",
+        "mid": "#6E5A8C",
+        "top": "#2C3A64",
+        "stops": [
+          0,
+          0.05,
+          0.18,
+          0.58
+        ],
+        "glowColor": "#FF7A45",
+        "glowPower": 10,
+        "glowStrength": 1,
+        "glowWide": 0.4,
+        "away": "#7A5F8E",
+        "awayAmount": 0.45,
+        "cloudLit": "#FF9A70",
+        "cloudShade": "#5E4A78",
+        "cloudCover": 0.45,
+        "cloudOpacity": 0.9,
+        "cloudScale": 1,
+        "stars": 0.12
+      },
+      "light": {
+        "hemiSky": "#C47C7C",
+        "hemiGround": "#2F3A58",
+        "ambient": 0.48,
+        "shadowTint": "#3E3468",
+        "shadowStrength": 0.55,
+        "shadowTintAmount": 0.63,
+        "wrap": 0.5,
+        "rimStrength": 0.6,
+        "rimPower": 2.5
+      },
+      "fog": {
+        "density": 0.000864,
+        "heightDensity": 0.25,
+        "heightFalloff": 0.05,
+        "heightBase": 0,
+        "hazeDesaturate": 0.4,
+        "hazeLighten": 0.1,
+        "hazeRate": 0.0016,
+        "max": 0.97,
+        "glow": 1
+      },
+      "ridges": {
+        "color": "#2E3352",
+        "hazeNear": 0.32,
+        "hazeFar": 0.78,
+        "mist": 0.4
+      },
+      "post": {
+        "exposure": 1,
+        "contrast": 1.08,
+        "saturation": 1.08,
+        "lift": [
+          0.02,
+          0,
+          0.05
+        ],
+        "gamma": [
+          1,
+          1,
+          1
+        ],
+        "gain": [
+          1.03,
+          0.98,
+          0.98
+        ],
+        "highlightTint": "#FFB080",
+        "highlightAmount": 0.22,
+        "shadowTint": "#4A4A8A",
+        "shadowAmount": 0.25,
+        "bloomIntensity": 0.7,
+        "bloomThreshold": 0.8,
+        "vignette": 0.48,
+        "grain": 0.06
+      }
+    },
+    "night": {
+      "sun": {
+        "azimuth": 60,
+        "elevation": 32,
+        "color": "#8FA8D8",
+        "intensity": 0.42,
+        "discSize": 0.99965,
+        "discStrength": 1.4
+      },
+      "sky": {
+        "horizon": "#2A3654",
+        "low": "#1F2A48",
+        "mid": "#151E38",
+        "top": "#0B1226",
+        "stops": [
+          0,
+          0.06,
+          0.22,
+          0.65
+        ],
+        "glowColor": "#8FA8D8",
+        "glowPower": 60,
+        "glowStrength": 0.35,
+        "glowWide": 0.05,
+        "away": "#1E2540",
+        "awayAmount": 0.2,
+        "cloudLit": "#3E4C70",
+        "cloudShade": "#1C2440",
+        "cloudCover": 0.45,
+        "cloudOpacity": 0.7,
+        "cloudScale": 1,
+        "stars": 1
+      },
+      "light": {
+        "hemiSky": "#3C4C74",
+        "hemiGround": "#141A2C",
+        "ambient": 0.45,
+        "shadowTint": "#2A2D5E",
+        "shadowStrength": 0.5,
+        "shadowTintAmount": 0.63,
+        "wrap": 0.5,
+        "rimStrength": 0.3,
+        "rimPower": 3
+      },
+      "fog": {
+        "density": 0.00072,
+        "heightDensity": 0.2,
+        "heightFalloff": 0.05,
+        "heightBase": 0,
+        "hazeDesaturate": 0.5,
+        "hazeLighten": 0,
+        "hazeRate": 0.0016,
+        "max": 0.96,
+        "glow": 0.4
+      },
+      "ridges": {
+        "color": "#121A30",
+        "hazeNear": 0.3,
+        "hazeFar": 0.72,
+        "mist": 0.35
+      },
+      "post": {
+        "exposure": 1.1,
+        "contrast": 1.05,
+        "saturation": 0.9,
+        "lift": [
+          0,
+          0.01,
+          0.04
+        ],
+        "gamma": [
+          1,
+          1,
+          1
+        ],
+        "gain": [
+          0.95,
+          1,
+          1.08
+        ],
+        "highlightTint": "#C8D8FF",
+        "highlightAmount": 0.1,
+        "shadowTint": "#2A3A6A",
+        "shadowAmount": 0.25,
+        "bloomIntensity": 0.5,
+        "bloomThreshold": 0.75,
+        "vignette": 0.55,
+        "grain": 0.07
+      }
+    },
+    "smokeOrange": {
+      "sun": {
+        "azimuth": 225,
+        "elevation": 20,
+        "color": "#FF9A4A",
+        "intensity": 1.05,
+        "discSize": 0.9992,
+        "discStrength": 1.4
+      },
+      "sky": {
+        "horizon": "#E8702E",
+        "low": "#D96A30",
+        "mid": "#B65A36",
+        "top": "#7A4A3C",
+        "stops": [
+          0,
+          0.08,
+          0.3,
+          0.8
+        ],
+        "glowColor": "#FFB060",
+        "glowPower": 8,
+        "glowStrength": 0.7,
+        "glowWide": 0.45,
+        "away": "#A85A3A",
+        "awayAmount": 0.3,
+        "cloudLit": "#F4A060",
+        "cloudShade": "#8A4A3A",
+        "cloudCover": 0.55,
+        "cloudOpacity": 0.8,
+        "cloudScale": 0.8,
+        "stars": 0
+      },
+      "light": {
+        "hemiSky": "#E58A4A",
+        "hemiGround": "#5A3A30",
+        "ambient": 0.58,
+        "shadowTint": "#6A3A50",
+        "shadowStrength": 0.55,
+        "shadowTintAmount": 0.595,
+        "wrap": 0.5,
+        "rimStrength": 0.35,
+        "rimPower": 3
+      },
+      "fog": {
+        "density": 0.001728,
+        "heightDensity": 0.3,
+        "heightFalloff": 0.03,
+        "heightBase": 0,
+        "hazeDesaturate": 0.6,
+        "hazeLighten": 0.15,
+        "hazeRate": 0.003,
+        "max": 0.98,
+        "glow": 1
+      },
+      "ridges": {
+        "color": "#7A3E2E",
+        "hazeNear": 0.55,
+        "hazeFar": 0.9,
+        "mist": 0.6
+      },
+      "post": {
+        "exposure": 1,
+        "contrast": 1.04,
+        "saturation": 1,
+        "lift": [
+          0.03,
+          0.01,
+          0
+        ],
+        "gamma": [
+          1,
+          1,
+          1
+        ],
+        "gain": [
+          1.04,
+          0.98,
+          0.9
+        ],
+        "highlightTint": "#FFB070",
+        "highlightAmount": 0.25,
+        "shadowTint": "#7A4A4A",
+        "shadowAmount": 0.2,
+        "bloomIntensity": 0.5,
+        "bloomThreshold": 0.85,
+        "vignette": 0.5,
+        "grain": 0.07
+      }
+    }
+  }
+}

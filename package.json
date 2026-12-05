@@ -1,7 +1,7 @@
 {
   "name": "wildfire",
   "version": "1.0.0",
-  "description": "Firewatch-style first-person forest base game (Three.js)",
+  "description": "A narrative-driven firefighting game.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

@@ -3,3 +3,7 @@ dist
 screenshots
 .DS_Store
 *.local
+
+# Raw asset kits waiting to be sorted (see asset-inbox/README.md)
+asset-inbox/*
+!asset-inbox/README.md

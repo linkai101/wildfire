@@ -1,0 +1,181 @@
+/**
+ * Debug panel, styled like the F3 stats overlay. Only built when the
+ * page is opened with ?debug=1; H shows and hides it. Three sections:
+ *  - Tools: free fly, stats overlay, minimap, collider lines
+ *  - Time of day: art preset dropdown (blends live) and the blend time
+ *  - Settings: render scale and field of view
+ */
+import { config } from '../config';
+import type { ArtDirector } from '../art/ArtDirector';
+
+/** A boolean the panel shows, backed by the game. */
+export interface Toggle {
+  get(): boolean;
+  set(on: boolean): void;
+}
+
+export interface DebugHooks {
+  /** Re-read cheap config values (render scale, FOV...). */
+  syncConfig(): void;
+  freeFly: Toggle;
+  stats: Toggle;
+  minimap: Toggle;
+  colliders: Toggle;
+}
+
+/** A slider in the Settings section: label, config object, key, min, max, step, display. */
+interface Setting {
+  name: string;
+  obj: Record<string, number>;
+  key: string;
+  min: number;
+  max: number;
+  step: number;
+  show(v: number): string;
+}
+
+const SETTINGS: Setting[] = [
+  { name: 'Render scale', obj: config.render, key: 'renderScale', min: 0.25, max: 1, step: 0.05, show: (v) => `${Math.round(v * 100)}%` },
+  { name: 'Field of view', obj: config.render, key: 'fov', min: 50, max: 100, step: 1, show: (v) => `${v}°` },
+];
+
+// Matches the F3 stats overlay: flat translucent box, small cream text.
+const STYLE = `
+.debug-panel{position:fixed;top:8px;right:8px;z-index:10;width:240px;max-height:calc(100vh - 16px);overflow-y:auto;scrollbar-width:thin;
+  padding:8px 10px;background:rgba(30,24,40,.6);color:#f3e6cf;font:12px/1.4 var(--font);user-select:none}
+.debug-panel[hidden]{display:none}
+.debug-panel h1{margin:0;font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.debug-panel h2{margin:10px 0 2px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.6}
+.debug-panel button,.debug-panel select{font:inherit;color:inherit;cursor:pointer;border:0;outline:none}
+.debug-panel .row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:22px}
+.debug-panel .row > span:first-child{white-space:nowrap}
+.debug-panel kbd{display:inline-block;min-width:16px;height:16px;box-sizing:border-box;padding:0 4px;margin-left:6px;vertical-align:1px;
+  font:700 10px/16px var(--font);text-align:center;letter-spacing:0;text-transform:none;color:#f3e6cf;
+  background:rgba(255,255,255,.12);border:1px solid rgba(243,230,207,.3);border-bottom-width:2px;border-radius:3px}
+.debug-panel .tag{min-width:34px;padding:1px 6px;font-size:10px;font-weight:700;letter-spacing:.08em;background:rgba(255,255,255,.08);opacity:.6}
+.debug-panel .tag.on{background:rgba(243,230,207,.85);color:#1e1828;opacity:1}
+.debug-panel select{width:100%;margin:2px 0;padding:2px 20px 2px 6px;appearance:none;
+  background:rgba(255,255,255,.08) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23f3e6cf'/%3E%3C/svg%3E") no-repeat right 6px center}
+.debug-panel select option{background:#2a2236;color:#f3e6cf}
+.debug-panel .val{min-width:36px;text-align:right;opacity:.8;font-variant-numeric:tabular-nums}
+.debug-panel input[type=range]{flex:1;max-width:100px;height:4px;appearance:none;background:rgba(255,255,255,.15);cursor:pointer}
+.debug-panel input[type=range]::-webkit-slider-thumb{appearance:none;width:8px;height:14px;background:#f3e6cf}
+.debug-panel input[type=range]::-moz-range-thumb{width:8px;height:14px;border:0;border-radius:0;background:#f3e6cf}
+`;
+
+export class DebugPanel {
+  private root: HTMLDivElement;
+  private tagRefresh: (() => void)[] = [];
+
+  constructor(director: ArtDirector, hooks: DebugHooks) {
+    if (!document.getElementById('debug-panel-style')) {
+      const style = document.createElement('style');
+      style.id = 'debug-panel-style';
+      style.textContent = STYLE;
+      document.head.appendChild(style);
+    }
+    const root = (this.root = el('div', 'debug-panel'));
+    root.hidden = true;
+    const title = el('h1', '', 'Debug');
+    title.append(el('kbd', '', 'H'));
+    root.append(title);
+
+    // Tools.
+    root.append(el('h2', '', 'Tools'));
+    const toggle = (name: string, key: string | null, t: Toggle) => {
+      const row = el('div', 'row');
+      const label = el('span', '', name);
+      if (key) label.append(el('kbd', '', key));
+      const tag = el('button', 'tag');
+      const refresh = () => {
+        const on = t.get();
+        tag.classList.toggle('on', on);
+        tag.textContent = on ? 'ON' : 'OFF';
+      };
+      tag.addEventListener('click', () => {
+        t.set(!t.get());
+        refresh();
+        tag.blur();
+      });
+      this.tagRefresh.push(refresh);
+      refresh();
+      row.append(label, tag);
+      root.append(row);
+    };
+    toggle('Free fly', '`', hooks.freeFly);
+    toggle('Stats overlay', 'F3', hooks.stats);
+    toggle('Minimap', 'M', hooks.minimap);
+    toggle('Collider lines', null, hooks.colliders);
+
+    // Time of day.
+    root.append(el('h2', '', 'Time of day'));
+    const state = { blendSeconds: 3 };
+    const select = el('select', '');
+    for (const name of director.names) {
+      const o = el('option', '', name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ').replace(/^./, (c) => c.toUpperCase()));
+      o.value = name;
+      select.append(o);
+    }
+    select.value = director.currentName;
+    select.addEventListener('change', () => {
+      director.apply(select.value, state.blendSeconds);
+      select.blur();
+    });
+    director.onPresetChanged((n) => (select.value = n));
+    root.append(select);
+    root.append(slider('Blend', { obj: state, key: 'blendSeconds', min: 0, max: 20, step: 0.5, show: (v) => `${v} s` }, () => {}));
+
+    // Settings.
+    root.append(el('h2', '', 'Settings'));
+    for (const s of SETTINGS) root.append(slider(s.name, s, () => hooks.syncConfig()));
+
+    document.body.appendChild(root);
+  }
+
+  get visible(): boolean {
+    return !this.root.hidden;
+  }
+
+  toggle(): void {
+    this.root.hidden = !this.root.hidden;
+    if (!this.root.hidden) this.refreshTools();
+  }
+
+  /** Refresh displayed values. */
+  refresh(): void {
+    this.refreshTools();
+  }
+
+  /** Re-read the tool toggles (changed by keyboard shortcuts). */
+  refreshTools(): void {
+    this.tagRefresh.forEach((f) => f());
+  }
+
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: string): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+
+function slider(name: string, s: Omit<Setting, 'name'>, onChange: () => void): HTMLDivElement {
+  const row = el('div', 'row');
+  const input = el('input');
+  input.type = 'range';
+  input.min = String(s.min);
+  input.max = String(s.max);
+  input.step = String(s.step);
+  input.value = String(s.obj[s.key]);
+  const val = el('span', 'val', s.show(s.obj[s.key]));
+  input.addEventListener('input', () => {
+    s.obj[s.key] = Number(input.value);
+    val.textContent = s.show(s.obj[s.key]);
+    onChange();
+  });
+  input.addEventListener('change', () => input.blur());
+  row.append(el('span', '', name), input, val);
+  return row;
+}

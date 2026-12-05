@@ -6,7 +6,7 @@ A plan for Claude Code to build the **base game**: walking and looking around a 
 
 **Goal.** A first-person game in the browser where you walk, sprint and look around a quiet wilderness at golden hour that looks as close to Firewatch as a web build can get. The environment is data-driven and editable in the browser.
 
-**In scope (this build).** Movement, looking, physics (the player and a few pushable props), the forest environment and its art, a basic level editor, audio ambience, and content-free narrative scaffolding.
+**In scope (this build).** Movement, looking, physics (the player; pushable props were removed), the forest environment and its art, a basic level editor, audio ambience, and content-free narrative scaffolding.
 
 **Out of scope (this build).** No tools of any kind: no map, compass, walkie-talkie, rope, axe, hands or viewmodel, and no interaction prompts, carrying, pick-ups or inventory. No story content, voice acting, scripted cutscenes, fire simulation, combat, multiplayer, mobile or gamepad. These are deferred to later builds (see section 8), and the architecture leaves room for them without building them.
 
@@ -35,7 +35,7 @@ Research basis: Jane Ng's GDC talks and interviews, and the game's reviews.
 ## 3. Stack, tooling, rules
 
 - **Three.js + TypeScript (strict) + Vite + npm.** Desktop browser, keyboard and mouse.
-- **Physics: Rapier** (`@dimforge/rapier3d-compat`). Kinematic character controller for the player, rigid bodies for pushable props, sensors for triggers.
+- **Physics: Rapier** (`@dimforge/rapier3d-compat`). Kinematic character controller for the player, sensors for triggers.
 - **Post: `postprocessing`** (pmndrs) for bloom, vignette, grain and colour grade in one merged pass.
 - **Tuning UI: `lil-gui`.** Tests: **Vitest**. Visual verification: **Playwright** (dev dependency only).
 - Allowed runtime deps: `three`, `@types/three`, `@dimforge/rapier3d-compat`, `postprocessing`, `lil-gui`. Ask before adding anything else. No React, no game engine, no state libraries.
@@ -96,7 +96,7 @@ Build this first; it is the point of the project.
   - golden hour sky: horizon `#F6A55B`, low `#EE8A78`, mid `#B9879B`, top `#5F86A3`; sun glow `#FFC27A`
   - shadow tint `#5A4A7A`; hemisphere sky `#F2B27A`, ground `#4E6A6E`
   - grass `#D9A441` to `#A8742E`; pine `#2F4A3A` to `#4E6B3A` with warm tips; bark `#5A3E2B`; rock `#8A6F63` lit side, `#5C5A78` shadow side
-- **Tuning panel (required):** `lil-gui`, toggle with `H`. Exposes everything above, plus a "copy preset JSON" button and a preset dropdown that previews each preset live.
+- **Debug panel (required):** `lil-gui`, enabled with `?debug=1`, toggle with `H` (it also holds free fly, the stats overlay and marker jumps). Exposes everything above, plus a "copy preset JSON" button and a preset dropdown that previews each preset live.
 - **Biome presets:** the default is a **Firewatch-like pine-and-meadow wilderness** (dense pines, golden meadows, rock outcrops, a lake). A second preset, `californiaFoothills` (scattered oaks, dry golden grass, few pines), is selectable in `level.json` and by a dev query string (`?biome=californiaFoothills`). Same code, different scatter and palette data.
 
 ### 5.2 The forest environment (`src/world/`, `src/data/level.json`)
@@ -105,7 +105,7 @@ Build this first; it is the point of the project.
 - **Terrain:** about 1000 x 1000 m playable (configurable), built in 100 m chunks with two mesh LODs (about 2 m near, 8 m far) and frustum culling. Smooth rolling forms (not hard facets), vertex-coloured by height, slope and zone (meadow, forest floor, rock, dirt trail). Trails flatten and tint the ground along spline `paths`.
 - **Water:** a lake with a flat stylised shader (colour from sky, soft shoreline foam band). Not swimmable: the basin is blocked by an invisible collider below wading depth.
 - **Vegetation:** instanced meshes per type per chunk, scattered from `zones` (polygon + density + species mix + seed) plus hand-placed props. Gentle wind sway on foliage. Only trees within about 60 m of the player get trunk colliders (stream them in and out).
-- **Prop registry:** each prop `type` has a **procedural builder** that returns a low-poly vertex-coloured mesh plus a collider description. If `public/models/<type>.glb` exists, load that instead (glTF: Y-up, metres, origin at base centre, vertex colours or flat materials, under 2k triangles). Initial types, all scenery: `pine`, `oak`, `rock`, `boulder`, `log`, `stump`, `cabin`, `outhouse`, `fence`, `lookoutTower` (a walkable set piece with stairs, as scenery only), `crate` and `log` (pushable physics props), and `smokeColumn` (a distant low-poly puff column, for later narrative).
+- **Prop registry:** each prop `type` has a **procedural builder** that returns a low-poly vertex-coloured mesh plus a collider description. If `public/models/<type>.glb` exists, load that instead (glTF: Y-up, metres, origin at base centre, vertex colours or flat materials, under 2k triangles). Initial types, all scenery: `pine`, `oak`, `rock`, `boulder`, `log`, `stump`, `cabin`, `outhouse`, `fence`, `lookoutTower` (a walkable set piece with stairs, as scenery only), and `smokeColumn` (a distant low-poly puff column, for later narrative).
 - **`level.json` schema** (versioned, validated at load by a hand-written validator with clear error messages):
 
 ```ts
@@ -121,7 +121,7 @@ type Level = {
 };
 ```
 
-- **Default level:** a hand-authored valley with a lookout tower on a ridge, a meadow, a lake, a trail, a cabin, rock outcrops, dense pine forest and 3 `vantage` markers (used by the screenshot harness).
+- **Default level:** a hand-authored valley with a lookout tower on a ridge, a meadow, a lake, a trail, rock outcrops, dense pine forest and 3 `vantage` markers (used by the screenshot harness).
 
 ### 5.3 Physics, movement and looking (`src/physics/`, `src/player/`)
 
@@ -131,7 +131,7 @@ type Level = {
 - **Feel tunables** (`config.ts`, start values, tune by playing): walk 2.2 m/s, sprint 4.5 m/s (Shift), acceleration and deceleration smoothing (about 0.12 s), FOV 70, camera pitch limit +-85 degrees, mouse sensitivity and invert-Y settings, head-bob and breathing sway (small, toggleable), landing dip after falls.
 - **Camera rig:** `CameraRig` owns the camera and supports three modes: `player` (default), `cinematic` (driven by the director) and `free` (debug/editor). Switching is a blend over a given time, never a snap.
 - **Surface-aware footsteps:** raycast down, read the surface tag (grass, dirt, rock, wood, water-edge) and emit `footstep` events at stride distance. Audio listens.
-- **Pushable props:** `crate` and `log` are rigid bodies that get pushed when the player walks into them. No picking up or carrying.
+- **Pushable props:** removed (the crate and log, with the cabin). Bring back rigid bodies only if a later build needs them.
 - **Debug:** `F3` toggles an overlay (fps, draw calls, triangles, physics bodies, active trunk colliders) and Rapier debug lines.
 
 ### 5.4 Audio (`src/audio/`)
@@ -146,10 +146,34 @@ No HUD. The only 2D elements: `Subtitles` (a line at the bottom, for future dial
 
 ### 5.6 Editor (`src/editor/`)
 
-- `F2` toggles edit mode in dev (and with `?edit=1` in production). Free-fly camera (reuse `CameraRig` `free` mode).
-- **In scope now:** select a prop, marker or trigger by clicking; move/rotate/scale with `TransformControls` (snap to terrain optional); add from a palette; delete; duplicate; undo/redo (command pattern); edit marker kinds and trigger tags in a small side panel; **Save** writes `level.json` through a Vite dev-server endpoint (in production it downloads the file instead); the live art panel stays available.
-- **Schema-ready, UI later** (do not build UI now, but never break the data): `zones` density painting, `paths` spline editing, terrain sculpting, lake editing.
-- Edits must update colliders and trunk streaming immediately.
+- The editor is a separate route, **`/editor`** (its own HTML entry, `editor.html`), not an in-game key. It shares `src/core/Stage.ts` (renderer, sky, art, world) with the game, so it shows exactly what the game renders.
+- **Controls follow Unity's Scene view** (`EditorCamera` on top of `CameraRig` `free` mode). The camera keeps a pivot:
+  - right-drag looks, and WASD/Q/E flies while it is held (the wheel then steps through fixed fly speeds);
+  - Alt + left-drag orbits; middle-drag (or the Q hand tool) pans;
+  - the wheel and Alt + right-drag zoom, clamped to a min/max distance;
+  - F or a Hierarchy double-click frames the selection;
+  - W/E/R are the move/rotate/scale tools, X switches global/local axes, and Ctrl/Cmd snaps while dragging.
+  - The camera stays above the ground, under a height limit and near the playable area.
+- **Layout:** Hierarchy (left; the level's entities only), Inspector (right), always-on minimap (bottom right). An **Add** menu opens a grid of every model with rendered thumbnails, by category, plus markers, triggers and area presets; pick one and click the ground. F3 stats sit inside the view.
+- **Built (deliberately small):**
+  - select, move/rotate/scale (objects follow the terrain as they slide), add, delete, duplicate, undo/redo;
+  - an Inspector for names, numbers, model, marker kind, trigger shape and tags, area seed and clear-trees;
+  - a time-of-day dropdown;
+  - **Save** is manual only (button or Ctrl/Cmd+S; the toolbar shows unsaved changes). It validates, then writes `level.json` through a Vite dev-server endpoint (in production it downloads the file).
+- **Decisions:**
+  - Undo is snapshot-based (`History` keeps the level JSON before each edit), not a command pattern: the level is small, and snapshots cannot drift from the data. `LevelDoc` is the pure document: entity access by reference, unique ids, change events that say whether the world must rebuild.
+  - Hand-placed props are drawn by the editor (`EntityViews`), not the World, so drags are instant. Scatter, clearances and dressing rebuild about 0.6 s after an edit settles.
+  - The editor runs no physics. Colliders are built from `level.json` when the game loads, and the game tab reloads on save.
+  - The full debug panel stays in the game; the editor has only the time-of-day preset.
+  - Single selection only for now (no multi-select or box select).
+- **Schema-ready, UI later** (do not build UI now, but never break the data): area layer editing (layers are edited in JSON; new areas start from presets), `zones` density painting, `paths` spline editing, terrain sculpting, lake editing.
+- **Next: a Sequences mode** for M3 content, on the same base (a second tab next to World, not a new tool):
+  - A sequence is a JSON document (`src/data/sequences/<id>.json`) edited through the same `History` / document pattern.
+  - A timeline panel with one track per step family (camera, actors, subtitles and dialogue, art preset, fades, flags).
+  - Camera keys are captured from the editor's fly camera ("key here") and shown as frusta along a Catmull-Rom path in the viewport.
+  - Actor paths are points dragged on the ground with the same gizmo.
+  - Play/scrub previews through the real `Sequencer` and `CinematicCamera`, so what you preview is what the game plays.
+  - Sequences refer to markers (`cameraPoint`, `actorSpawn`) and trigger tags by id, so the World mode stays the place where those are placed.
 
 ### 5.7 Narrative and animation scaffolding (`src/narrative/`)
 
@@ -169,7 +193,7 @@ Build as **tested, content-free infrastructure**. Dev fixtures live in `src/data
 - **Screenshot harness:** `npm run shots` starts the dev server, opens it with Playwright (headless Chromium; use software GL flags such as `--use-gl=angle --use-angle=swiftshader` if the machine has no GPU), loads each `vantage` marker from `level.json` at a fixed time of day and preset, waits for a ready signal (`window.__gameReady`), and saves PNGs to `screenshots/`. Compare them to `reference/` by eye every time you change the look. **A visual task is not done until you have looked at the screenshots.**
 - A `?shot=<markerId>` query string freezes animation time and positions the camera for deterministic captures.
 - **Tests (Vitest):** event bus, state store (save/load/migration), input context stack balance, level validator, `HeightSampler` determinism, sequencer and every step type (with a fake clock), dialogue runner (timeouts and branches), trigger enter/exit logic.
-- **Debug:** `F3` overlay, `` ` `` free cam, a preset dropdown, `?biome=`, `?dev=1`, `?edit=1`.
+- **Debug:** `F3` overlay, `M` minimap of the playable area (debug only; the game itself stays HUD-free), `` ` `` free cam, a preset dropdown, `?biome=`, `?dev=1`. The editor is the `/editor` route.
 
 ## 6. Default controls
 
@@ -178,7 +202,7 @@ Build as **tested, content-free infrastructure**. Dev fixtures live in `src/data
 | Move / look | WASD / mouse |
 | Sprint | Shift |
 | Pause | Esc |
-| Tuning panel / debug overlay / edit mode | H / F3 / F2 |
+| Debug panel / stats overlay / minimap / free fly (all need `?debug=1`) | H / F3 / M / ` |
 
 All actions go through the input action map, so rebinding later is data only.
 
@@ -187,8 +211,8 @@ All actions go through the input action map, so rebinding later is data only.
 **M0 · Art checkpoint (STOP for user review).** Scaffold the project and scripts, config, `StylisedMaterial`, sky, fog patch, lighting, post, `ArtDirector` with the six presets, the tuning panel, a placeholder terrain with ridgelines and a lake, a handful of procedural props (pine, oak, rock, cabin, tower) and a free-fly camera. Run `npm run shots`, review the screenshots against `reference/` and section 2, iterate until it reads as Firewatch-like, then post the screenshots and a short summary and **wait for feedback before M1**.
 *Done when:* golden hour looks correct from 3 vantage points; presets blend smoothly; far forest reads as layered silhouettes; shadows are violet, not black; 60 fps on a laptop.
 
-**M1 · Physics, movement and looking.** Rapier setup, `HeightSampler` shared by mesh and collider, the player capsule with the character controller, the camera rig, the input action map and context stack, footstep events, sprint, slopes and steps, trunk collider streaming, pushable props, the pause menu, the debug overlay and physics lines.
-*Done when:* you can walk, sprint, climb slopes and small steps, are blocked by trunks, rocks, buildings and the lake basin, can push a crate, and cannot fall through or snag on the terrain at chunk borders. Movement feel is tuned and written down in `config.ts` comments.
+**M1 · Physics, movement and looking.** Rapier setup, `HeightSampler` shared by mesh and collider, the player capsule with the character controller, the camera rig, the input action map and context stack, footstep events, sprint, slopes and steps, trunk collider streaming, the pause menu, the debug overlay and physics lines.
+*Done when:* you can walk, sprint, climb slopes and small steps, are blocked by trunks, rocks, buildings and the lake basin, and cannot fall through or snag on the terrain at chunk borders. Movement feel is tuned and written down in `config.ts` comments.
 
 **M2 · Data-driven level and editor.** `level.json` v1 with validator, `PropRegistry` with `.glb` overrides, zone scatter, trails, markers and triggers, the edit mode and saving, the default level.
 *Done when:* you can add, move and delete props, markers and triggers in the browser, save, reload and see the same level with colliders updated; a `.glb` dropped into `public/models/` replaces a procedural prop with no code change.
@@ -218,7 +242,7 @@ Documented so the architecture leaves room for them. Do not build any of these n
 - Default biome is **pine-and-meadow** for the closest Firewatch match; California foothills is a one-line switch.
 - Fixed **golden hour** start, with time-of-day presets built in but not animated.
 - No free jump, as in Firewatch.
-- Pushable crates and logs stay in as simple physics props.
+- No pushable props (crates and logs were removed, along with the cabin).
 - Desktop keyboard and mouse only.
 
 ## 11. Rules for Claude Code

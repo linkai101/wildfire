@@ -1,0 +1,110 @@
+/**
+ * Hand-written validator for level.json: returns readable errors ("props[3]
+ * (rock_2).scale must be > 0"), never throws. Pure: no Three.js. The game
+ * refuses to start on errors; the editor refuses to save.
+ */
+import { PATH_SURFACES, type Level } from './levelTypes';
+
+const BIOMES = ['pineMeadow', 'californiaFoothills'];
+const MARKER_KINDS = ['playerSpawn', 'vantage', 'actorSpawn', 'cameraPoint'];
+const TRIGGER_SHAPES = ['box', 'sphere'];
+
+type Obj = Record<string, unknown>;
+
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isVec = (v: unknown, n: number): boolean => Array.isArray(v) && v.length === n && v.every(isNum);
+
+export function validateLevel(data: unknown): string[] {
+  const errors: string[] = [];
+  const err = (msg: string) => errors.push(msg);
+  if (!isObj(data)) return ['level is not an object'];
+  const d = data;
+
+  if (d.version !== 1) err(`version must be 1 (got ${JSON.stringify(d.version)})`);
+  if (!BIOMES.includes(d.biome as string)) err(`biome must be one of ${BIOMES.join(', ')}`);
+  if (typeof d.defaultArtPreset !== 'string') err('defaultArtPreset must be a string');
+
+  const t = d.terrain;
+  if (!isObj(t)) err('terrain must be an object');
+  else {
+    if (!isNum(t.size) || t.size <= 0) err('terrain.size must be a number > 0');
+    if (!isNum(t.seed)) err('terrain.seed must be a number');
+    if (!Array.isArray(t.patches)) err('terrain.patches must be an array');
+    if (t.lake !== undefined) {
+      if (!isObj(t.lake) || !Array.isArray(t.lake.outline) || t.lake.outline.length < 3 || !t.lake.outline.every((p) => isVec(p, 2))) {
+        err('terrain.lake.outline must be 3 or more [x, z] points');
+      }
+    }
+  }
+
+  /** Check an array of objects with unique string ids; `each` checks one item. */
+  const list = (key: string, arr: unknown, each: (o: Obj, at: string) => void) => {
+    if (!Array.isArray(arr)) return err(`${key} must be an array`);
+    const seen = new Set<string>();
+    arr.forEach((o, i) => {
+      if (!isObj(o)) return err(`${key}[${i}] must be an object`);
+      const id = o.id;
+      const at = typeof id === 'string' ? `${key}[${i}] (${id})` : `${key}[${i}]`;
+      if (typeof id !== 'string' || id.length === 0) err(`${at}.id must be a non-empty string`);
+      else if (seen.has(id)) err(`${at}: duplicate id "${id}"`);
+      else seen.add(id);
+      each(o, at);
+    });
+  };
+
+  list('paths', d.paths, (o, at) => {
+    if (!Array.isArray(o.points) || o.points.length < 2 || !o.points.every((p) => isVec(p, 2))) err(`${at}.points must be 2 or more [x, z] points`);
+    if (!isNum(o.width) || o.width <= 0) err(`${at}.width must be > 0`);
+    if (o.surface !== undefined && !PATH_SURFACES.includes(o.surface as never)) err(`${at}.surface must be one of ${PATH_SURFACES.join(', ')}`);
+  });
+  list('zones', d.zones, (o, at) => {
+    if (!Array.isArray(o.polygon) || o.polygon.length < 3 || !o.polygon.every((p) => isVec(p, 2))) err(`${at}.polygon must be 3 or more [x, z] points`);
+    if (!isObj(o.species)) err(`${at}.species must be an object`);
+    if (!isNum(o.density)) err(`${at}.density must be a number`);
+    if (!isNum(o.seed)) err(`${at}.seed must be a number`);
+  });
+  list('props', d.props, (o, at) => {
+    if (typeof o.type !== 'string' || !o.type) err(`${at}.type must be a non-empty string`);
+    if (!isVec(o.position, 3)) err(`${at}.position must be [x, y, z]`);
+    if (!isNum(o.rotationY)) err(`${at}.rotationY must be a number`);
+    if (!isNum(o.scale) || o.scale <= 0) err(`${at}.scale must be > 0`);
+    if (o.params !== undefined && !isObj(o.params)) err(`${at}.params must be an object`);
+    if (o.type === 'kit' && (!isObj(o.params) || typeof o.params.model !== 'string')) err(`${at}: kit props need params.model`);
+  });
+  list('markers', d.markers, (o, at) => {
+    if (!MARKER_KINDS.includes(o.kind as string)) err(`${at}.kind must be one of ${MARKER_KINDS.join(', ')}`);
+    if (!isVec(o.position, 3)) err(`${at}.position must be [x, y, z]`);
+    if (o.rotationY !== undefined && !isNum(o.rotationY)) err(`${at}.rotationY must be a number`);
+  });
+  list('triggers', d.triggers, (o, at) => {
+    if (!TRIGGER_SHAPES.includes(o.shape as string)) err(`${at}.shape must be box or sphere`);
+    if (!isVec(o.position, 3)) err(`${at}.position must be [x, y, z]`);
+    const n = o.shape === 'sphere' ? 1 : 3;
+    if (!isVec(o.size, n) || !(o.size as number[]).every((v) => v > 0)) err(`${at}.size must be ${n === 1 ? '[radius]' : '[x, y, z]'}, all > 0`);
+    if (!Array.isArray(o.tags) || !o.tags.every((g) => typeof g === 'string')) err(`${at}.tags must be strings`);
+  });
+  if (d.dressing !== undefined) {
+    if (!isObj(d.dressing)) err('dressing must be an object');
+    else {
+      list('dressing.areas', d.dressing.areas, (o, at) => {
+        if (!isVec(o.center, 2)) err(`${at}.center must be [x, z]`);
+        if (!isNum(o.radius) || o.radius <= 0) err(`${at}.radius must be > 0`);
+        if (!isNum(o.seed)) err(`${at}.seed must be a number`);
+        if (!Array.isArray(o.layers)) err(`${at}.layers must be an array`);
+      });
+      list('dressing.paths', d.dressing.paths, (o, at) => {
+        if (typeof o.path !== 'string') err(`${at}.path must be a path id or "@lake"`);
+        if (!isObj(o.models)) err(`${at}.models must be an object`);
+      });
+    }
+  }
+  return errors;
+}
+
+/** Validate and return the level typed, or throw with every error listed. */
+export function assertLevel(data: unknown): Level {
+  const errors = validateLevel(data);
+  if (errors.length) throw new Error(`level.json is invalid:\n  ${errors.join('\n  ')}`);
+  return data as Level;
+}
