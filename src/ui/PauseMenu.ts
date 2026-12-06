@@ -1,11 +1,13 @@
 /**
- * Title / pause menu (no HUD otherwise): resume, volume, mouse sensitivity,
- * invert-Y, head-bob. Settings persist in localStorage. Opening pushes the
- * `menu` input context; closing pops it (always balanced).
+ * Title / pause menu (no HUD otherwise): the map picker, resume, volume,
+ * mouse sensitivity, invert-Y, head-bob. Settings persist in localStorage.
+ * Opening pushes the `menu` input context; closing pops it (always balanced).
+ * Picking another map calls `onMap` (the game reloads on it).
  */
 import { config } from '../config';
 import type { Input } from '../core/Input';
 import type { ContextToken } from '../core/InputContexts';
+import type { WorldMapEntry } from '../world/worldDef';
 
 const KEY = 'wildfire.settings.v1';
 
@@ -23,8 +25,13 @@ export class PauseMenu {
   private token: ContextToken | null = null;
   onResume: () => void = () => {};
   onVolume: (v: number) => void = () => {};
+  onMap: (id: string) => void = () => {};
 
-  constructor(private input: Input) {
+  constructor(
+    private input: Input,
+    maps: WorldMapEntry[],
+    currentMap: string,
+  ) {
     this.load();
     this.root = document.createElement('div');
     this.root.className = 'pause-menu';
@@ -39,6 +46,7 @@ export class PauseMenu {
         .pause-menu label{display:flex;justify-content:space-between;align-items:center;gap:18px;margin:10px 0;font-size:14px}
         .pause-menu input[type=range]{width:150px;accent-color:#f2a65a}
         .pause-menu input[type=checkbox]{accent-color:#f2a65a;width:16px;height:16px}
+        .pause-menu select{font:inherit;font-size:14px;color:#2a1d24;background:#f6e7cf;border:0;border-radius:2px;padding:4px 8px;min-width:150px}
         .pause-menu button{margin-top:22px;font:inherit;font-size:16px;color:#2a1d24;background:#f2b46f;border:0;
           padding:9px 26px;border-radius:2px;cursor:pointer}
         .pause-menu button:hover{background:#ffc98a}
@@ -46,6 +54,7 @@ export class PauseMenu {
       <div class="card">
         <h1>Wildfire</h1>
         <p class="hint">WASD to walk · Shift to hurry · Esc to pause</p>
+        ${maps.length > 1 ? `<label>Map <select data-map>${maps.map((m) => `<option value="${m.id}">${m.name}</option>`).join('')}</select></label>` : ''}
         ${config.audio.enabled ? '<label>Volume <input data-k="volume" type="range" min="0" max="1" step="0.01"></label>' : ''}
         <label>Mouse sensitivity <input data-k="sensitivity" type="range" min="0.0006" max="0.006" step="0.0001"></label>
         <label>Invert Y <input data-k="invertY" type="checkbox"></label>
@@ -56,6 +65,11 @@ export class PauseMenu {
     this.title = this.root.querySelector('h1')!;
     this.button = this.root.querySelector('button')!;
     this.button.addEventListener('click', () => this.close());
+    const pick = this.root.querySelector<HTMLSelectElement>('select[data-map]');
+    if (pick) {
+      pick.value = currentMap;
+      pick.addEventListener('change', () => this.onMap(pick.value));
+    }
     this.root.querySelectorAll<HTMLInputElement>('input').forEach((el) => {
       const k = el.dataset.k as keyof Settings;
       const s = this.settings();

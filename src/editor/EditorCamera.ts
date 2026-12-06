@@ -33,6 +33,8 @@ export class EditorCamera {
     private rig: CameraRig,
     private ground: (x: number, z: number) => number,
     private halfSize: number,
+    /** Centre of the bounds square. */
+    private center: [number, number] = [0, 0],
   ) {}
 
   /** Look at `pivot` from `distance` away, with the given yaw and pitch. */
@@ -113,8 +115,9 @@ export class EditorCamera {
     const c = config.editor;
     const p = this.rig.free.pos;
     const lim = this.halfSize + c.boundsMargin;
-    const x = Math.max(-lim, Math.min(lim, p.x));
-    const z = Math.max(-lim, Math.min(lim, p.z));
+    const [cx, cz] = this.center;
+    const x = Math.max(cx - lim, Math.min(cx + lim, p.x));
+    const z = Math.max(cz - lim, Math.min(cz + lim, p.z));
     const g = this.ground(x, z);
     const y = Math.max(g + c.groundClearance, Math.min(g + c.maxHeight, p.y));
     if (x === p.x && y === p.y && z === p.z) return;

@@ -48,11 +48,15 @@ export interface EditorHooks {
   thumbnail(t: PlaceTemplate): Promise<string | null> | null;
   playUrl: string;
   keys: { keys: string; label: string }[];
+  /** The world's maps, the one being edited, and how to open another. */
+  maps: { id: string; name: string }[];
+  currentMap: string;
+  switchMap(id: string): void;
 }
 
 const KIND_LABEL: Record<EntityKind, string> = { prop: 'Props', marker: 'Markers', trigger: 'Triggers', area: 'Dressing areas' };
 const KIND_ONE: Record<EntityKind, string> = { prop: 'Prop', marker: 'Marker', trigger: 'Trigger', area: 'Dressing area' };
-const MARKER_KINDS: MarkerKind[] = ['playerSpawn', 'vantage', 'actorSpawn', 'cameraPoint'];
+const MARKER_KINDS: MarkerKind[] = ['playerSpawn', 'actorSpawn', 'cameraPoint'];
 const DEG = 180 / Math.PI;
 
 const STYLE = `
@@ -166,7 +170,8 @@ export class EditorUI {
     this.refreshers.forEach((f) => f());
     this.drawHierarchy();
     this.drawInspector();
-    document.title = `${this.h.doc.dirty ? '• ' : ''}Wildfire · Editor`;
+    const name = this.h.maps.find((m) => m.id === this.h.currentMap)?.name ?? this.h.currentMap;
+    document.title = `${this.h.doc.dirty ? '• ' : ''}${name} · Wildfire Editor`;
   }
 
   openAdd(): void {
@@ -184,6 +189,19 @@ export class EditorUI {
   private buildBar(): void {
     const h = this.h;
     this.bar.append(el('h1', '', 'Editor'));
+    const map = el('select');
+    map.title = 'Map (the others stand around it as scenery)';
+    for (const m of h.maps) {
+      const o = el('option', '', m.name);
+      o.value = m.id;
+      map.append(o);
+    }
+    map.addEventListener('change', () => {
+      h.switchMap(map.value);
+      map.blur();
+    });
+    this.refreshers.push(() => (map.value = h.currentMap));
+    this.bar.append(map, div('sep'));
     const tools: [Tool, string, string][] = [
       ['view', 'Hand', 'Q'],
       ['translate', 'Move', 'W'],

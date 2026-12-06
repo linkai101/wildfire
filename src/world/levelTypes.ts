@@ -24,6 +24,14 @@ export interface LevelPath {
   width: number;
   /** Default 'dirt'. */
   surface?: PathSurface;
+  /** Paved only: draw lane markings (default true). Off for parking lots and pads. */
+  markings?: boolean;
+  /**
+   * Even out the road's long profile over about this many metres: it cuts
+   * through rises and fills dips instead of following every bump. Off when
+   * absent; for roads, not trails.
+   */
+  smooth?: number;
 }
 
 export interface LevelZone {
@@ -45,7 +53,7 @@ export interface LevelProp {
   params?: Record<string, unknown>;
 }
 
-export type MarkerKind = 'playerSpawn' | 'vantage' | 'actorSpawn' | 'cameraPoint';
+export type MarkerKind = 'playerSpawn' | 'actorSpawn' | 'cameraPoint';
 
 export interface LevelMarker {
   id: string;
@@ -126,7 +134,14 @@ export interface PathDressing {
 export interface Level {
   version: 1;
   biome: 'pineMeadow' | 'californiaFoothills';
-  terrain: { size: number; seed: number; patches: Patch[]; lake?: LakeDef };
+  /**
+   * The map's square: `size` metres, centred on `center` (default [0, 0]),
+   * built in detail. `playArea` is the ground the player may walk, a closed
+   * polygon inside the square (default: the whole square); detail thins out
+   * past it (src/world/playArea.ts). Maps of one world (src/data/world.json)
+   * share coordinates and the seed.
+   */
+  terrain: { size: number; center?: Vec2; playArea?: Vec2[]; seed: number; patches: Patch[]; lake?: LakeDef };
   paths: LevelPath[];
   zones: LevelZone[];
   props: LevelProp[];
@@ -135,4 +150,35 @@ export interface Level {
   markers: LevelMarker[];
   triggers: LevelTrigger[];
   defaultArtPreset: string;
+}
+
+/** An axis-aligned rectangle in world x/z. */
+export interface Rect {
+  minX: number;
+  minZ: number;
+  maxX: number;
+  maxZ: number;
+}
+
+/** The map's square (the play area lies inside it). */
+export function playableRect(level: Pick<Level, 'terrain'>): Rect {
+  const [cx, cz] = level.terrain.center ?? [0, 0];
+  const h = level.terrain.size / 2;
+  return { minX: cx - h, minZ: cz - h, maxX: cx + h, maxZ: cz + h };
+}
+
+export function inRect(r: Rect, x: number, z: number, margin = 0): boolean {
+  return x >= r.minX - margin && x <= r.maxX + margin && z >= r.minZ - margin && z <= r.maxZ + margin;
+}
+
+/** Distance from a point to a rectangle (0 inside). */
+/** `r` grown by `by` on every side. */
+export function growRect(r: Rect, by: number): Rect {
+  return { minX: r.minX - by, minZ: r.minZ - by, maxX: r.maxX + by, maxZ: r.maxZ + by };
+}
+
+export function rectDistance(r: Rect, x: number, z: number): number {
+  const dx = Math.max(r.minX - x, 0, x - r.maxX);
+  const dz = Math.max(r.minZ - z, 0, z - r.maxZ);
+  return Math.hypot(dx, dz);
 }

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '../src/core/EventBus';
 import { HeightSampler, resampleSpline } from '../src/world/HeightSampler';
 import { config } from '../src/config';
-import level from '../src/data/level.json';
+import level from '../src/data/maps/lake-lookout.json';
 import presets from '../src/data/art-presets.json';
 import type { Level } from '../src/world/levelTypes';
 import { hexToLinear, lerpHex, linearToHex } from '../src/art/color';
@@ -10,7 +10,7 @@ import { lerpPreset, sunDirection, type ArtPreset } from '../src/art/presetMath'
 import { pickWeighted, scatterArea } from '../src/world/scatter';
 import { LakeShape, polygonSignedDistance, resampleClosedSpline } from '../src/world/lakeShape';
 import { inShadowRect, inViewCone, lodMask, viewConeHalf, type ShadowRect } from '../src/world/vegLod';
-import { pointInPolygon } from '../src/world/fields';
+import { pointInPolygon } from '../src/world/playArea';
 import { validateLevel } from '../src/world/levelValidate';
 
 describe('EventBus', () => {

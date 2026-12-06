@@ -6,7 +6,7 @@
 import { PATH_SURFACES, type Level } from './levelTypes';
 
 const BIOMES = ['pineMeadow', 'californiaFoothills'];
-const MARKER_KINDS = ['playerSpawn', 'vantage', 'actorSpawn', 'cameraPoint'];
+const MARKER_KINDS = ['playerSpawn', 'actorSpawn', 'cameraPoint'];
 const TRIGGER_SHAPES = ['box', 'sphere'];
 
 type Obj = Record<string, unknown>;
@@ -29,7 +29,17 @@ export function validateLevel(data: unknown): string[] {
   if (!isObj(t)) err('terrain must be an object');
   else {
     if (!isNum(t.size) || t.size <= 0) err('terrain.size must be a number > 0');
+    if (t.center !== undefined && !isVec(t.center, 2)) err('terrain.center must be [x, z]');
     if (!isNum(t.seed)) err('terrain.seed must be a number');
+    if (t.playArea !== undefined) {
+      if (!Array.isArray(t.playArea) || t.playArea.length < 3 || !t.playArea.every((p) => isVec(p, 2))) err('terrain.playArea must be 3 or more [x, z] points');
+      else if (isNum(t.size)) {
+        const [cx, cz] = isVec(t.center, 2) ? (t.center as number[]) : [0, 0];
+        const h = (t.size as number) / 2;
+        const out = (t.playArea as number[][]).find(([x, z]) => Math.abs(x - cx) > h || Math.abs(z - cz) > h);
+        if (out) err(`terrain.playArea point [${out.join(', ')}] is outside the map's square`);
+      }
+    }
     if (!Array.isArray(t.patches)) err('terrain.patches must be an array');
     if (t.lake !== undefined) {
       if (!isObj(t.lake) || !Array.isArray(t.lake.outline) || t.lake.outline.length < 3 || !t.lake.outline.every((p) => isVec(p, 2))) {
@@ -57,6 +67,8 @@ export function validateLevel(data: unknown): string[] {
     if (!Array.isArray(o.points) || o.points.length < 2 || !o.points.every((p) => isVec(p, 2))) err(`${at}.points must be 2 or more [x, z] points`);
     if (!isNum(o.width) || o.width <= 0) err(`${at}.width must be > 0`);
     if (o.surface !== undefined && !PATH_SURFACES.includes(o.surface as never)) err(`${at}.surface must be one of ${PATH_SURFACES.join(', ')}`);
+    if (o.markings !== undefined && typeof o.markings !== 'boolean') err(`${at}.markings must be true or false`);
+    if (o.smooth !== undefined && !(typeof o.smooth === 'number' && o.smooth >= 0)) err(`${at}.smooth must be a number of metres (0 or more)`);
   });
   list('zones', d.zones, (o, at) => {
     if (!Array.isArray(o.polygon) || o.polygon.length < 3 || !o.polygon.every((p) => isVec(p, 2))) err(`${at}.polygon must be 3 or more [x, z] points`);
@@ -103,8 +115,8 @@ export function validateLevel(data: unknown): string[] {
 }
 
 /** Validate and return the level typed, or throw with every error listed. */
-export function assertLevel(data: unknown): Level {
+export function assertLevel(data: unknown, name = 'level.json'): Level {
   const errors = validateLevel(data);
-  if (errors.length) throw new Error(`level.json is invalid:\n  ${errors.join('\n  ')}`);
+  if (errors.length) throw new Error(`${name} is invalid:\n  ${errors.join('\n  ')}`);
   return data as Level;
 }

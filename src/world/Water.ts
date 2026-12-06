@@ -42,6 +42,10 @@ uniform vec3 uSunColor;
 uniform vec3 uDeep;
 uniform vec3 uShallow;
 uniform vec3 uFoam;
+uniform vec3 uHemiSky;
+uniform float uAmbient;
+uniform float uSunLight;
+uniform float uFoamLightRef;
 uniform vec4 uWater;   // rippleScale, rippleSpeed, foamWidth, shallowDepth
 uniform vec2 uWater2;  // fresnelPower, glitter
 uniform vec4 uStroke;  // length scale, width scale, angle, drift speed
@@ -90,10 +94,13 @@ void main() {
   float g = pow(max(dot(R, uSunDir), 0.0), 60.0);
   col += uSunColor * g * uWater2.y * smoothstep(0.55, 0.85, strokes);
 
-  // Shore: a lighter rim in the shallows, then a soft breathing foam line.
-  col = mix(col, mix(col, uFoam, 0.35), 1.0 - smoothstep(0.0, uStroke3.y, vDepth));
+  // Shore: a lighter rim in the shallows, then a soft breathing foam line. Foam is a matte surface:
+  // lit by the sky and the sun (the moon at night), full colour from golden-hour light up.
+  vec3 light = uHemiSky * uAmbient + uSunColor * uSunLight * max(uSunDir.y, 0.0);
+  vec3 foamCol = uFoam * min(light / uFoamLightRef, vec3(1.0));
+  col = mix(col, mix(col, foamCol, 0.35), 1.0 - smoothstep(0.0, uStroke3.y, vDepth));
   float foam = 1.0 - smoothstep(0.0, uWater.z, vDepth + 0.04 * sin(t * 1.3 + vWorld.x * 0.3));
-  col = mix(col, uFoam, foam * 0.8);
+  col = mix(col, foamCol, foam * 0.8);
   col = applyStylisedFog(col, vWorld, cameraPosition);
   gl_FragColor = vec4(col, 1.0);
 }
@@ -152,6 +159,7 @@ export class Water {
         uDeep: { value: new Color().fromArray(hexToLinear(pal.waterDeep)) },
         uShallow: { value: new Color().fromArray(hexToLinear(pal.waterShallow)) },
         uFoam: { value: new Color().fromArray(hexToLinear(pal.foam)) },
+        uFoamLightRef: { value: 1 },
         uWater: { value: [0, 0, 0, 0] },
         uWater2: { value: [0, 0] },
         uStroke: { value: [0, 0, 0, 0] },
@@ -178,6 +186,7 @@ export class Water {
     u.uStroke2.value = [w.strokeSoftness, w.strokeSkyLift, w.strokeValue, w.patchAmount];
     u.uStroke3.value = [w.patchScale, w.rimWidth];
     u.uBob.value = [w.bobAmount, w.bobPeriod];
+    u.uFoamLightRef.value = w.foamLightRef;
   }
 
   dispose(): void {

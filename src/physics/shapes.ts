@@ -30,17 +30,18 @@ export interface HeightfieldData {
 }
 
 /**
- * Sample the HeightSampler on a regular grid centred on the origin. Uses the
- * same vertex spacing as the near terrain mesh so mesh and collider agree.
+ * Sample the HeightSampler on a regular grid centred on `center` (place the
+ * collider there). Uses the same vertex spacing as the near terrain mesh so
+ * mesh and collider agree.
  */
-export function buildHeightfield(sampler: Pick<HeightSampler, 'height'>, size: number, res: number): HeightfieldData {
+export function buildHeightfield(sampler: Pick<HeightSampler, 'height'>, size: number, res: number, center: [number, number] = [0, 0]): HeightfieldData {
   const n = Math.round(size / res);
   const half = size / 2;
   const heights = new Float32Array((n + 1) * (n + 1));
   for (let col = 0; col <= n; col++) {
-    const x = -half + col * res;
+    const x = center[0] - half + col * res;
     for (let row = 0; row <= n; row++) {
-      const z = -half + row * res;
+      const z = center[1] - half + row * res;
       heights[row + col * (n + 1)] = sampler.height(x, z);
     }
   }

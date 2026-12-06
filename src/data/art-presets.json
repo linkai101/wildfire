@@ -46,8 +46,8 @@
         "rimPower": 3
       },
       "fog": {
-        "density": 0.000792,
-        "heightDensity": 0.18,
+        "density": 0.00055,
+        "heightDensity": 0.1,
         "heightFalloff": 0.045,
         "heightBase": 0,
         "hazeDesaturate": 0.35,
@@ -136,8 +136,8 @@
         "rimPower": 3
       },
       "fog": {
-        "density": 0.000936,
-        "heightDensity": 0.55,
+        "density": 0.00066,
+        "heightDensity": 0.38,
         "heightFalloff": 0.06,
         "heightBase": 0,
         "hazeDesaturate": 0.4,
@@ -226,8 +226,8 @@
         "rimPower": 3
       },
       "fog": {
-        "density": 0.000576,
-        "heightDensity": 0.08,
+        "density": 0.00045,
+        "heightDensity": 0.06,
         "heightFalloff": 0.04,
         "heightBase": 0,
         "hazeDesaturate": 0.35,
@@ -316,8 +316,8 @@
         "rimPower": 2.5
       },
       "fog": {
-        "density": 0.000864,
-        "heightDensity": 0.25,
+        "density": 0.0006,
+        "heightDensity": 0.15,
         "heightFalloff": 0.05,
         "heightBase": 0,
         "hazeDesaturate": 0.4,
@@ -406,8 +406,8 @@
         "rimPower": 3
       },
       "fog": {
-        "density": 0.00072,
-        "heightDensity": 0.2,
+        "density": 0.00055,
+        "heightDensity": 0.14,
         "heightFalloff": 0.05,
         "heightBase": 0,
         "hazeDesaturate": 0.5,

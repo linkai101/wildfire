@@ -7,7 +7,7 @@
  *  - ground: ground colour, hillshade, contours and the lake, baked from the
  *    same fields the terrain uses (progressively, a few ms per frame)
  *  - trees and rocks: dots at every vegetation instance (redrawn on rebuild)
- *  - pins: markers, props, the viewer's arrow and view wedge
+ *  - pins (the editor's dressing areas and triggers), the viewer's arrow and view wedge
  */
 import { config } from '../config';
 import { hexToSrgb, linearChannelToSrgb, type RGB } from '../art/color';
@@ -19,7 +19,7 @@ import { smoothstep } from '../world/noise';
 export interface MapSource {
   readonly sampler: HeightSampler;
   readonly fields: WorldFields;
-  readonly level: { terrain: { size: number } };
+  readonly level: { terrain: { size: number; center?: [number, number] } };
   readonly vegetation: { forEachInstance(fn: (x: number, z: number, rock: boolean) => void): void };
 }
 
@@ -72,6 +72,9 @@ export class Minimap {
   private treesDirty = true;
   private size: number;
   private half: number;
+  /** Centre of the mapped square (the playable area). */
+  private cx = 0;
+  private cz = 0;
   private res: number;
   private px = 0;
 
@@ -88,6 +91,7 @@ export class Minimap {
     const m = config.minimap;
     this.size = src.level.terrain.size;
     this.half = this.size / 2;
+    [this.cx, this.cz] = src.level.terrain.center ?? [0, 0];
     this.res = m.resolution;
     this.heights = new Float32Array(this.res * this.res);
 
@@ -116,7 +120,7 @@ export class Minimap {
         const r = this.canvas.getBoundingClientRect();
         const u = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
         const v = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
-        opts.onPick!((u - 0.5) * this.size, (v - 0.5) * this.size);
+        opts.onPick!(this.cx + (u - 0.5) * this.size, this.cz + (v - 0.5) * this.size);
       };
       this.canvas.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return;
@@ -163,6 +167,7 @@ export class Minimap {
     ctx.drawImage(this.trees, 0, 0);
     const k = S / this.size;
     const dpr = S / config.minimap.size;
+    this.drawPlayArea(k, dpr);
     for (const p of pins) this.drawPin(p, k, dpr);
     if (view) this.drawViewer(view, k, dpr);
     this.drawScale(k, dpr);
@@ -170,7 +175,7 @@ export class Minimap {
 
   /** Map pixel (device) for a world point. */
   private toMap(x: number, z: number, k: number): [number, number] {
-    return [(x + this.half) * k, (z + this.half) * k];
+    return [(x - this.cx + this.half) * k, (z - this.cz + this.half) * k];
   }
 
   private resize(): void {
@@ -198,9 +203,9 @@ export class Minimap {
     const t0 = performance.now();
     while (this.bakeRow < N && performance.now() - t0 < m.bakeBudgetMs) {
       const j = this.bakeRow++;
-      const z = -this.half + (j + 0.5) * cell;
+      const z = this.cz - this.half + (j + 0.5) * cell;
       for (let i = 0; i < N; i++) {
-        const x = -this.half + (i + 0.5) * cell;
+        const x = this.cx - this.half + (i + 0.5) * cell;
         const h = s.height(x, z);
         this.heights[j * N + i] = h;
         s.normal(x, z, cell, nrm);
@@ -269,7 +274,7 @@ export class Minimap {
       ctx.globalAlpha = rock ? 0.8 : 0.7;
       ctx.beginPath();
       this.src.vegetation.forEachInstance((x, z, isRock) => {
-        if (isRock !== rock || Math.abs(x) > this.half || Math.abs(z) > this.half) return;
+        if (isRock !== rock || Math.abs(x - this.cx) > this.half || Math.abs(z - this.cz) > this.half) return;
         const [u, v] = this.toMap(x, z, k);
         ctx.moveTo(u + r, v);
         ctx.arc(u, v, r, 0, Math.PI * 2);
@@ -368,6 +373,25 @@ export class Minimap {
   }
 
   /** 100 m scale bar, bottom left. */
+  /** The play area's edge, dashed (the rest of the square is seen but not walked). */
+  private drawPlayArea(k: number, dpr: number): void {
+    const area = this.src.fields.playArea;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.strokeStyle = config.minimap.playAreaColor;
+    ctx.lineWidth = 1.5 * dpr;
+    ctx.setLineDash([5 * dpr, 4 * dpr]);
+    ctx.beginPath();
+    area.forEach(([x, z], i) => {
+      const [mx, my] = this.toMap(x, z, k);
+      if (i === 0) ctx.moveTo(mx, my);
+      else ctx.lineTo(mx, my);
+    });
+    ctx.closePath();
+    ctx.stroke();
+    ctx.restore();
+  }
+
   private drawScale(k: number, dpr: number): void {
     const ctx = this.ctx;
     const S = this.px;

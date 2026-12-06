@@ -1,0 +1,117 @@
+[
+ {
+  "map": "lake-lookout",
+  "id": "lookout",
+  "cam": [ 99.3, 15.9, -160.3, 1.816 ]
+ },
+ {
+  "map": "lake-lookout",
+  "id": "lookout_fire",
+  "cam": [ 99.3, 15.9, -160.3, 1.367 ]
+ },
+ {
+  "map": "lake-lookout",
+  "id": "lookout_lake",
+  "cam": [ 100.7, 15.9, -156.3, 2.045 ]
+ },
+ {
+  "map": "lake-lookout",
+  "id": "summit",
+  "cam": [ 92, 1.65, -153, 2.048 ]
+ },
+ {
+  "map": "lake-lookout",
+  "id": "trail",
+  "cam": [ 14, 1.65, -74, 1.864 ]
+ },
+ {
+  "map": "lake-lookout",
+  "id": "trailhead",
+  "cam": [ 154, 1.65, -2, 0.32 ]
+ },
+ {
+  "map": "lake-lookout",
+  "id": "lake_shore",
+  "cam": [ -28, 1.65, -60, 1.766 ]
+ },
+ {
+  "map": "lake-lookout",
+  "id": "beetle_kill",
+  "cam": [ -71, 1.65, -152, 0.927 ]
+ },
+ {
+  "map": "lake-lookout",
+  "id": "lake_east",
+  "cam": [ -110, 1.65, 80, 0.709 ]
+ },
+ {
+  "map": "town",
+  "id": "main_street",
+  "cam": [ -866, 1.65, 200, 0.015 ]
+ },
+ {
+  "map": "town",
+  "id": "highway_west",
+  "cam": [ -760, 1.65, 98, 1.553 ]
+ },
+ {
+  "map": "town",
+  "id": "fire_station",
+  "cam": [ -1018, 1.65, 100, 0.661 ]
+ },
+ {
+  "map": "town",
+  "id": "shops",
+  "cam": [ -905, 1.65, 92, -1.285 ]
+ },
+ {
+  "map": "town",
+  "id": "barn",
+  "cam": [ -735, 1.65, 150, -2.232 ]
+ },
+ {
+  "map": "town",
+  "id": "to_lookout",
+  "cam": [ -700, 1.65, 105.5, -1.252 ]
+ },
+ {
+  "map": "fire-camp",
+  "id": "junction",
+  "cam": [ -380, 1.65, 112, 0.334 ]
+ },
+ {
+  "map": "fire-camp",
+  "id": "lake_road",
+  "cam": [ -395, 1.65, -5, -1.466 ]
+ },
+ {
+  "map": "fire-camp",
+  "id": "lake_pullout",
+  "cam": [ -324, 1.65, -11, -1.577 ]
+ },
+ {
+  "map": "fire-camp",
+  "id": "west_shore",
+  "cam": [ -292, 1.65, -24, -1.766 ]
+ },
+ {
+  "map": "fire-camp",
+  "id": "road_in",
+  "cam": [ -408, 1.65, -60, -0.057 ]
+ },
+ {
+  "map": "fire-camp",
+  "id": "cabin",
+  "cam": [ -418, 1.65, -152, 1.512 ]
+ },
+ {
+  "map": "fire-camp",
+  "id": "landing",
+  "cam": [ -388, 1.65, -252, 2.108 ]
+ },
+ {
+  "map": "fire-camp",
+  "id": "fire_site",
+  "cam": [ -385, 1.65, -275, -1.805 ]
+ }
+]

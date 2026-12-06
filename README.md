@@ -13,9 +13,13 @@ The plan is in [`PLAN.md`](PLAN.md).
   - Surface-aware procedural footsteps (sound is switched off for now: `config.audio.enabled`).
   - Jumping.
   - The title and pause menu, and the input context stack.
-- **The level (500 m square) is California foothills:** a forested hill with the lookout tower on a dressed summit, a dirt trail spiralling down it (about 460 m, no steeper than about 20%), and a loop trail around an irregular lake. All trees and the dressing come from the Stylized Nature MegaKit (CC0).
+- **The game has three separate maps** (California foothills, after `reference/world-map/`), picked from the title and pause menu. See [Maps](#maps).
+  - **Lake & Lookout** (`lake-lookout`, 700 m): the lookout tower on a tall forested hill, a trail of about 800 m winding up it from the trailhead lot (an irregular spiral, no steeper than about 22%), and the lake.
+  - **Town** (`town`, 500 m): the main street, the fire station, the care home, the shops, the barn, about 110 houses, and open fields on the east side, from which the lookout hill and tower show over the treeline.
+  - **Fire Camp** (`fire-camp`, 500 m): the highway along its south side, the fire road leaving it at a junction and running north to a cabin, an engine landing and the fire site's knoll.
+  - Buildings are placeholder blocks for now. All trees and the dressing come from the Stylized Nature MegaKit (CC0).
 - **Still open in M1:** climbable tower stairs, and an integrated-GPU performance pass.
-- **The world editor** is at `/editor` (see [World editor](#world-editor)): place, move, rotate, scale and delete kit models, props, markers, triggers and dressing areas, with undo and save to `level.json`.
+- **The world editor** is at `/editor` (see [World editor](#world-editor)): place, move, rotate, scale and delete kit models, props, markers, triggers and dressing areas, with undo and save to the open map's file.
 - The narrative scaffolding comes in M3.
 
 ## Run
@@ -32,14 +36,15 @@ npm run shots      # Playwright screenshots into screenshots/ (+ contact.png)
 `npm run shots` options:
 
 ```sh
-npm run shots -- --preset dusk                       # one preset from every vantage
-npm run shots -- --only vantage_lake                 # one vantage
+npm run shots -- --map town                          # one map's views only
+npm run shots -- --preset dusk                       # one preset from every view
+npm run shots -- --only lake_shore                   # one view
 npm run shots -- --biome californiaFoothills
 npm run shots -- --cam "x,heightAboveGround,z,yawRad,pitchDeg;..."   # scouting shots
-npm run shots -- --editor                            # the world editor, default view -> screenshots/editor.png
+npm run shots -- --editor --map town                 # the world editor -> screenshots/town__editor.png
 ```
 
-The harness starts Vite, opens headless Chromium (ANGLE/Metal on macOS), waits for `window.__gameReady`, and saves a PNG for every vantage marker in `level.json`. It also writes a labelled `screenshots/contact.png`. Compare the shots with `reference/` after every visual change.
+The harness starts Vite, opens headless Chromium (ANGLE/Metal on macOS), waits for `window.__gameReady`, and saves a PNG for every view of every map (`<map>__<view>__<preset>.png`). The views are camera positions in `scripts/shot-views.json`, written by `scripts/build-world.ts` (`view(...)` in each map's section) and opened with `?cam=`. It also writes a labelled `screenshots/contact.png`. Compare the shots with `reference/` after every visual change.
 
 ## Controls
 
@@ -58,11 +63,10 @@ Menu settings persist in `localStorage`. Jumping is `player.allowJump` (with coy
 | --- | --- |
 | Debug panel | H |
 | Stats overlay (fps, draw calls, triangles, position, player state) | F3 |
-| Minimap of the playable area (north up; player arrow, view wedge, markers) | M |
+| Minimap of the playable area (north up; player arrow and view wedge) | M |
 | Free fly: toggle / up / down / fast | ` (backquote) / Space or E / Q or C / Shift |
-| Jump to marker 1..9 | number keys |
 
-Without the flag none of these exist, and the keys do nothing. While the debug panel is open, Esc frees the mouse for the panel instead of pausing; click the game to look around again. Turning free fly off drops the player on the ground under the camera (unless that is deep water). The level editor is a separate route (`/editor`), not a key.
+Without the flag none of these exist, and the keys do nothing. While the debug panel is open, Esc frees the mouse for the panel instead of pausing; click the game to look around again. Free fly goes anywhere. Turning it off drops the player on the ground under the camera, unless that is deep water or outside the play area (then the player stays where they were). The level editor is a separate route (`/editor`), not a key.
 
 The minimap (`src/debug/Minimap.ts`) covers only the playable square. Its ground is baked from the same fields as the terrain (ground colour, hillshade, 10 m contours, the lake) a few milliseconds per frame, so the first open never hitches; it fills in over about 1.5 s. Every tree and rock is a dot. Settings are in `config.minimap`.
 
@@ -76,15 +80,14 @@ The minimap (`src/debug/Minimap.ts`) covers only the playable square. Its ground
 
 - `?preset=dusk` starts on an art preset (`morning`, `midday`, `goldenHour`, `dusk`, `night`, `smokeOrange`).
 - `?biome=californiaFoothills` overrides the level biome.
-- `?shot=<markerId>` gives a deterministic capture from a marker, with time frozen.
 - `?cam=x,h,z,yaw,pitch` is a deterministic capture from any position. `h` is the height above the ground and pitch is in degrees.
-- `?debug=1` turns on the debug tools: the debug panel, the stats overlay, the minimap, free fly and marker jumps.
+- `?debug=1` turns on the debug tools: the debug panel, the stats overlay, the minimap and free fly.
 
 ## Debug panel
 
 Open the game with `?debug=1` and press **H** (`src/debug/DebugPanel.ts`). It is a small translucent box in the same style as the stats overlay, with three sections:
 
-- **Tools**: free fly, stats overlay, minimap and collider lines, each with an ON/OFF tag. The number keys still jump to level markers.
+- **Tools**: free fly, stats overlay, minimap and collider lines, each with an ON/OFF tag.
 - **Time of day**: a dropdown of art presets (it blends live) and the blend time.
 - **Settings**: render scale and field of view. To add more, add entries to the `SETTINGS` list at the top of the file.
 
@@ -140,7 +143,7 @@ Other tunables are no longer in the panel. Edit them in `src/config.ts`, `src/ar
 
 - **`src/world/HeightSampler.ts`**: the single source of ground height (noise, valley walls, authored patches, trails and the lake basin). The terrain mesh and the physics heightfield both use it.
 - **The lake** (`src/world/lakeShape.ts`): the shoreline is a closed spline through `terrain.lake.outline`, with a signed-distance field cached on a grid. The basin deepens with distance from the shore, so coves and points keep their shape.
-- **`src/world/Water.ts`**: a painterly lake on a smooth surface (no visible polygons). Long, stretched noise "brush strokes" lift some streaks toward the reflected sky. Broad colour patches vary the shallow-to-deep gradient. The sun's glint lands only on the strokes, and the shore gets a lighter rim and a soft foam line. The surface bobs gently up and down (`water.bobAmount`, `water.bobPeriod`). The mesh reaches a little past the shore, and the terrain hides the overlap, so the waterline stays clean as it rises and falls. Settings are in `config.water` (stroke length, width, angle, drift, contrast and bob).
+- **`src/world/Water.ts`**: a painterly lake on a smooth surface (no visible polygons). Long, stretched noise "brush strokes" lift some streaks toward the reflected sky. Broad colour patches vary the shallow-to-deep gradient. The sun's glint lands only on the strokes, and the shore gets a lighter rim and a soft foam line, lit by the sky and sun (or moon) so it dims at night (`water.foamLightRef`). The surface bobs gently up and down (`water.bobAmount`, `water.bobPeriod`). The mesh reaches a little past the shore, and the terrain hides the overlap, so the waterline stays clean as it rises and falls. Settings are in `config.water` (stroke length, width, angle, drift, contrast and bob).
 - **`src/world/Terrain.ts`**: 100 m chunks with 2 m and 10 m LODs plus skirts, and a coarse outer landscape. Far terrain is painted with forest canopy colour.
 - **`src/world/Vegetation.ts`**: deterministic scatter from level zones and noise clearings. Every tree and scattered rock is a kit model. Instances are stored once and the LOD meshes (one `InstancedMesh` per variant, LOD and part) are refilled around the camera. Trees have 3 LODs:
   - near (up to `vegetation.lod01`): the full kit model (twisted oaks, broadleaf trees, pines);
@@ -148,7 +151,7 @@ Other tunables are no longer in the panel. Edit them in `src/config.ts`, `src/ar
   - far: a card baked from the model itself at load (`src/world/kit/impostor.ts`, `kit.impostor`).
   - Scattered rocks are kit granite (`kit.scatterRockScale`). Trees placed by level dressing or `kit` props also go through here (species `kit:<model>`), so they get the same LODs.
   - Culling: near and mid trees are drawn only inside the view cone (widened for pitch; `vegetation.coneNear` keeps a radius around the player). Tree shadows come from shadow-only stand-ins (a coarser cut, `kit.shadowLod`, on the sun's shadow-only layer), for trees whose shadow can reach the shadow map. Far cards and the near-candidate list refresh every `vegetation.farRefreshDistance`; the rest refreshes every `refreshDistance` or `refreshAngleDeg`.
-- **`src/world/habitat.ts`** (pure, tested): what grows at a point. It blends forest floor, open meadow, lake shore and trail edge, and adds a dryness value from patch noise, slope aspect (`habitat.dryAspect`) and hollows versus knolls. Settings are in `config.habitat`.
+- **`src/world/habitat.ts`** (pure, tested): what grows at a point. It blends forest floor, open meadow, lake shore and trail edge, and adds a dryness value from patch noise, slope aspect (`habitat.dryAspect`) and hollows versus knolls. The forest density it reads is averaged over `habitat.forestBlur` metres, so the forest floor fades in rather than changing colour at a zone's edge. Far terrain gets no painted canopy inside the map (every tree is drawn there); it fades in across the apron. Settings are in `config.habitat`.
 - **Ground colour** (`WorldFields.groundColor`) follows the habitat:
   - green in hollows, shade and near water, gold on sunny knolls;
   - a browner forest floor with dabs of litter;
@@ -158,16 +161,37 @@ Other tunables are no longer in the panel. Edit them in `src/config.ts`, `src/ar
 - **`src/world/Grass.ts`**: tufts tinted to the ground in a `grass.radius` (55 m) radius on a `grass.cell` (0.48 m) grid, up to `grass.maxInstances`, tiled and cached. Wind sway is scaled per material: `grass.sway` for tufts and `kit.sway` per kit category (tree, bush, grass, flower).
 - **`src/world/GroundCover.ts`**: kit plants within `groundCover.radius`, chosen per spot by habitat. Ferns, clover, leafy plants and mushrooms grow on the forest floor. Clover, short grass and fallen petals grow in meadows, reeds along the shore, and clover and petals on trail edges. They grow in patches (`groundCover.clumping`). Each habitat's mix and density, and each set's scale.
 - **`src/world/props/`**: procedural lookout tower, rock props and the town's simple buildings (`house`, `shop`, `fireStation`, `rangerStation`, `bridge`, and downtown's `storefront` and `streetLamp`). Their size comes from `params.footprint`, and storeys, roofs and colours from `config.buildings`. They are original designs, built from primitives with vertex colours. (The earlier procedural pines and oaks are gone; trees are kit models.)
-- **The town** follows the approved layout in `reference/map/` (read `LAYOUT.md`). `node scripts/build-town-level.ts` generates `src/data/backups/level-town.json`: the layout spread over an 800 m terrain, a downtown of row storefronts after `reference/town.jpg`, houses along the streets, and a long trail that spirals up the tower hill. The live `src/data/level.json` is the original pre-town world (also in `src/data/backups/level-pre-town.json`); copy the town file over it to play the town.
+- **Placeholder structures** (`src/world/props/placeholders.ts`, prop type `structure`): a block on a plinth with a gable, flat or no roof, a lying tank, an optional striped awning. `params.role` (house, shop, fireStation, careHome, barn, cabin, shed, tank, dock, ...) picks the colour, default size and roof from `config.placeholders.roles`, so the town reads from afar. They stand in until real models are made.
+- **Roads** (`src/world/Roads.ts`): paved paths are drawn as ribbons draped over the ground: asphalt with shoulders, a yellow line inset from each edge and a dashed white centre line, after the look of the "Modular Roads - Base" pack in `asset-inbox/` (used as a visual reference only: the pack has no licence file, so none of its files are imported). Markings stop at junctions; `"markings": false` gives plain asphalt (parking lots). A path's `smooth` (metres) evens out its long profile: the ground under it follows a moving average of the land, cutting through rises and filling dips, but never more than `height.roadMaxCut` from the land, so a road climbs over a hill's shoulder instead of running through it in a trench. The banks (`height.roadBankBlend`) stay grassed (`habitat.bankRock`); a paved road's banks widen with the cut (`roadBankRun` metres per metre, up to `roadBankMax`). Where banks overlap (two turns of the trail, a junction) the heights blend toward the nearer path, so there is no step between them, and other paths meet a smoothed road at its level. The highway uses 320 m and the lookout trail 80 m. Sizes and colours are in `config.roads`. Gravel and dirt paths stay painted into the ground.
 - **`src/world/kit/`**: kit models (Quaternius Stylized Nature MegaKit, CC0) in `public/models/kit/`.
   - `manifest.ts` lists each model's category (tree, bush, grass, flower, rock, ground), its collision, and named sets such as `oak`, `chaparral` and `poppy`.
   - `KitLibrary.ts` loads them at boot. `KitDressing.ts` draws one `InstancedMesh` per model part for bushes, grass, flowers and stones, refilled with what is inside each category's fade distance (`kit.far`) and, for models that cast no shadow, the view cone. Dressing trees go to `Vegetation`.
   - Colour comes from `config.kit.materials`: a palette tint over the kit's baked AO, with `mapColor` mixing in the texture's own colour (leaf, needle and petal textures are cut-out shapes only; bark and rock use their painted texture, as in the kit's preview images in `reference/`). Tints, fade distances and the alpha cut-off are set in `config.groundCover`.
   - To re-import or add models, edit the lists in `scripts/import-kit.ts` and `manifest.ts`, then run `node scripts/import-kit.ts`.
 
-### Level data
+## Maps
 
-The level lives in `src/data/level.json` (schema in `src/world/levelTypes.ts`).
+Each map is its own level in `src/data/maps/<id>.json` (schema in `src/world/levelTypes.ts`), loaded, played and edited on its own.
+
+- **Play area:** `terrain.playArea` is the polygon the player may walk (without one, the whole square). Invisible walls stand on its edges, and the player is also held `physics.boundsInset` inside it (`src/world/playArea.ts`, pure, tested). The debug minimap and the editor's overview map show it dashed.
+  - **Lake and Lookout:** the trailhead (with the stretch of highway past the lot), the trail and the lookout hill, down to the lake's east shore.
+  - **Fire Camp:** the highway at the fire road's junction, the fire road north to the fire, the cabin, and the lake road east to a pull-out above the lake's west shore.
+  - **Town:** its whole square.
+  - The middle of the lake is in neither play area. There is no road south from the highway to the lake.
+- **Detail follows the play area:** the square (`terrain.center`, `terrain.size`) is fitted around it. Only chunks within `world.nearMargin` of the play area get the near terrain LOD. Fine tree scatter (`vegetation.cellInner`), tree and rock colliders and kit dressing reach `world.detailMargin` past it; the rest of the square scatters at `vegetation.cellEdge`.
+
+The rest of the world is still there in the distance, so the lookout sees the town and the town sees the lookout (`composeWorld` in `src/world/worldDef.ts`):
+- **One landscape:** the ground is shaped by `world.json`'s shared patches, paths and zones, then every map's in menu order. The active map's outer landscape is therefore the real rest of the world.
+- **Scenery:** the other maps' props stand where they are as one merged mesh with no colliders or shadows (kit models left out).
+- **No seam:** the detailed chunks run `world.apron` past the square (near LOD only within `world.nearMargin`). The coarse outer mesh is lined up with them and stitched to their edge. Its canopy paint deepens over `world.canopyFade`, and its trees use `vegetation.cellEdge` within `vegetation.edgeRing`. Paved roads run on `world.roadReach` past the chunks. `src/data/world.json` lists them (id and name, in menu order) and names the start map (`src/world/worldDef.ts`, pure, tested).
+
+- **Pick a map** in the title or pause menu (the page reloads on it), or open `?map=town`. The editor has the same menu in its toolbar. Without one the game opens `world.start` (`lake-lookout`).
+- **Where a map is:** `terrain.center` and `terrain.size` give its square (a whole number of `world.chunkSize` chunks). Squares may overlap (the lake lies in two). The valley walls rise `height.basinMargin` past the edge of all the maps together.
+- **The lake** is held by Lake and Lookout and comes to the Fire Camp through the world (`composeWorld`). Both maps dress the shoreline (`"path": "@lake"`); each keeps only the stretch near its own play area.
+- **Generated:** `node scripts/build-world.ts` writes `world.json` and the three maps from the layout in code (the play areas, the lookout trail, the town's houses), plus `scripts/shot-views.json`. It fails if a spawn, a screenshot view, the trail, the fire road or the lake road falls outside its map's play area. The maps are laid out in one frame as in `world-map.png`. What lies between them (the highway, the hills and woods) is in `world.json`. It prints the trail's, the lake road's and the highway's grades, the lake-shore view's height above the water and the sightlines between the landmarks. `--check` writes nothing. Hand edits in the editor are lost if you regenerate.
+- **Backups:** `src/data/backups/level-original.json` is the single-map world from before the split.
+
+### Level data
 
 - **Prop and marker heights:** for props and markers, `position[1]` is an offset above the ground at (x, z). This keeps them on the terrain when terrain settings change.
 - **Biome:** `biome` selects the palette and scatter rules in `src/art/palette.ts`. `speciesRemap` lets the same zones become oak country in `californiaFoothills`, and `groveThreshold` leaves most ground open with trees in groves.
@@ -195,19 +219,19 @@ The controls follow Unity's Scene view. The camera looks at a pivot point: it or
 | Duplicate, delete | ⌘/Ctrl D, Delete |
 | Undo / redo | ⌘/Ctrl Z, ⌘/Ctrl Shift Z |
 | Save | ⌘/Ctrl S or **Save**. Saving is never automatic: the toolbar shows "Unsaved changes" and the tab title gets a •. |
-| Stats | F3 (shown in the top-left of the view). The minimap is always on; click or drag on it to centre the view there (the ring marks the point the camera looks at). |
+| Stats | F3 (shown in the top-left of the view). The minimap is always on and outlines the dressing areas and triggers; click or drag on it to centre the view there (the ring marks the point the camera looks at). |
 
 - **Layout:** the Hierarchy is on the left (every entity in the level, grouped and searchable), the Inspector on the right, and the minimap in the bottom-right.
 - **What you can edit:**
   - props: every kit model, plus the procedural lookout tower, rock and boulder;
-  - markers: spawn, vantage, actor spawn, camera point;
+  - markers: spawn, actor spawn, camera point;
   - triggers: box or sphere, with tags;
   - dressing areas: centre, radius, seed (Reroll), clear-trees.
 
-  The Inspector edits the numbers. Area layers are edited in `level.json`, and four starting mixes (wildflowers, shrubs, rock outcrop, oak grove) are in `src/editor/areaPresets.ts`.
-- **Heights follow the ground.** Sliding an object keeps its height above the terrain (`position[1]` in `level.json`). Dragging the gizmo's Y axis changes that height.
+  The Inspector edits the numbers. Area layers are edited in the map's JSON, and four starting mixes (wildflowers, shrubs, rock outcrop, oak grove) are in `src/editor/areaPresets.ts`.
+- **Heights follow the ground.** Sliding an object keeps its height above the terrain (`position[1]` in the map file). Dragging the gizmo's Y axis changes that height.
 - **Instant feedback:** the editor draws hand-placed props itself (`src/editor/EntityViews.ts`; the World is built with `drawHandPlaced: false`), so a drag shows at once. Scatter, clearances and dressing rebuild about 0.6 s after an edit settles (`config.editor.rebuildDelay`; a rebuild takes about 0.5 s).
-- **Save** validates the level (`src/world/levelValidate.ts`), formats it (`src/world/levelFormat.ts`: short arrays on one line, coordinates in millimetres) and writes `src/data/level.json` through a dev-server endpoint (`vite.config.ts`). The editor page ignores the hot update of its own save. An open game tab reloads with the new level, and **Play ↗** opens one. A production build has no endpoint, so Save downloads `level.json` instead.
+- **Save** validates the level (`src/world/levelValidate.ts`), formats it (`src/world/levelFormat.ts`: short arrays on one line, coordinates in millimetres) and writes the open map's `src/data/maps/<id>.json` through a dev-server endpoint (`vite.config.ts`). The editor page ignores the hot update of its own save. An open game tab reloads with the new level, and **Play ↗** opens one. A production build has no endpoint, so Save downloads `<id>.json` instead.
 - **Code:** the document (`LevelDoc`) and its snapshot undo (`History`) are pure and tested (`tests/editor.test.ts`). `EditorCamera.ts` is the pivot camera on top of `CameraRig` free mode (flying goes through the `editor` input context). `Editor.ts` wires picking, the `TransformControls` gizmo and placement. `EditorUI.ts` is the DOM. `Thumbnails.ts` renders the Add menu's pictures once, a few per frame, the first time the menu opens.
 - **Next:** narrative sequences get their own mode on the same base (see PLAN.md 5.6).
 
@@ -215,7 +239,7 @@ The controls follow Unity's Scene view. The camera looks at a pivot point: it or
 
 1. Write a builder that returns a vertex-coloured `BufferGeometry` (origin at the base centre, Y up, metres). See `src/world/props/buildings.ts`.
 2. Register it in `src/world/PropRegistry.ts` with a `clearRadius`. Add `collision` for static colliders, or `dynamic` for a pushable rigid body.
-3. Place it in `level.json`, or from the editor's **Add › Structures** list (it appears there automatically).
+3. Place it in a map file, or from the editor's **Add › Structures** list (it appears there automatically).
 
 ## Performance (M0, measured)
 
@@ -242,6 +266,6 @@ The GPU is now fill-bound (overlapping leaf cards), not triangle-bound. CPU: a n
 ## Rules
 
 - All assets are original, procedural or CC0. Nothing is copied or traced from Firewatch.
-- Pure logic (`EventBus`, `InputContexts`, `HeightSampler`, `noise`, `fields`, `scatter`, `vegLod`, `lakeShape`, `habitat`, `presetMath`, `color`, `physics/shapes`, `player/movement`, `levelValidate`, `levelFormat`, and the editor's `History`, `LevelDoc`, `groundRay`, `palette`) imports no Three.js and has tests in `tests/`.
-- `level.json` is validated at load (the game refuses to start on errors, listing each one) and before every editor save.
+- Pure logic (`EventBus`, `InputContexts`, `HeightSampler`, `noise`, `fields`, `scatter`, `vegLod`, `lakeShape`, `habitat`, `presetMath`, `color`, `physics/shapes`, `player/movement`, `levelValidate`, `levelFormat`, `worldDef`, and the editor's `History`, `LevelDoc`, `groundRay`, `palette`) imports no Three.js and has tests in `tests/`.
+- `world.json` and every map are validated at load (the game refuses to start on errors, listing each one) and before every editor save.
 - Every art and feel number lives in `src/config.ts`, `src/art/` or `src/data/art-presets.json`.

@@ -11,6 +11,7 @@ import type { World } from '../world/World';
 import type { CollisionSource } from '../world/Vegetation';
 import { buildHeightfield, transformShape, type ColliderShape, type Surface } from './shapes';
 import { hullFrom } from '../world/PropRegistry';
+import { pointInPolygon } from '../world/playArea';
 
 export const Group = { WORLD: 1, PLAYER: 2, TRIGGER: 8 } as const;
 /** Rapier interaction groups: membership in the high 16 bits, filter in the low 16. */
@@ -57,23 +58,38 @@ export class PhysicsWorld {
 
     const size = world.level.terrain.size;
     const half = size / 2;
+    const [cx, cz] = world.level.terrain.center ?? [0, 0];
     // Terrain heightfield: same spacing and diagonal as the near terrain mesh.
-    const hf = buildHeightfield(world.sampler, size, config.world.nearRes);
+    const hf = buildHeightfield(world.sampler, size, config.world.nearRes, [cx, cz]);
     const terrain = this.world.createCollider(
-      RAPIER.ColliderDesc.heightfield(hf.nrows, hf.ncols, hf.heights, hf.scale).setCollisionGroups(WORLD_GROUPS).setFriction(config.physics.groundFriction),
+      RAPIER.ColliderDesc.heightfield(hf.nrows, hf.ncols, hf.heights, hf.scale).setTranslation(cx, 0, cz).setCollisionGroups(WORLD_GROUPS).setFriction(config.physics.groundFriction),
     );
     this.terrainHandle = terrain.handle;
 
-    // Invisible boundary walls at the edge of the playable area.
+    // Invisible walls on the play area's edges, standing just outside it.
     const wallH = 400;
-    for (const [x, z, hx, hz] of [[0, -half, half, 1], [0, half, half, 1], [-half, 0, 1, half], [half, 0, 1, half]]) {
-      this.world.createCollider(RAPIER.ColliderDesc.cuboid(hx, wallH, hz).setTranslation(x, 0, z).setCollisionGroups(WORLD_GROUPS));
+    const wallT = 1;
+    const area = world.fields.playArea;
+    for (let i = 0; i < area.length; i++) {
+      const [ax, az] = area[i];
+      const [bx, bz] = area[(i + 1) % area.length];
+      const len = Math.hypot(bx - ax, bz - az);
+      if (len < 1e-6) continue;
+      // Outward is away from the polygon's inside: test a point just off the edge's middle.
+      let ox = (bz - az) / len, oz = -(bx - ax) / len;
+      if (pointInPolygon((ax + bx) / 2 + ox * 0.5, (az + bz) / 2 + oz * 0.5, area)) [ox, oz] = [-ox, -oz];
+      const yaw = Math.atan2(-(bz - az), bx - ax);
+      const desc = RAPIER.ColliderDesc.cuboid(len / 2 + wallT, wallH, wallT)
+        .setTranslation((ax + bx) / 2 + ox * wallT, 0, (az + bz) / 2 + oz * wallT)
+        .setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) })
+        .setCollisionGroups(WORLD_GROUPS);
+      this.world.createCollider(desc);
     }
 
     this.addLakeBlocker(world);
     for (const c of world.staticCollision) for (const s of c.shapes) this.addShape(s, c.surface);
 
-    this.sources = world.vegetation.collisionSources((x, z) => Math.abs(x) < half && Math.abs(z) < half);
+    this.sources = world.vegetation.collisionSources((x, z) => Math.abs(x - cx) < half && Math.abs(z - cz) < half && world.fields.playDistance(x, z) <= config.world.detailMargin);
     this.hullSource = hullSource;
   }
 

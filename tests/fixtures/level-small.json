@@ -553,46 +553,10 @@
   },
   "markers": [
     {
-      "id": "vantage_meadow",
-      "kind": "vantage",
-      "position": [146.2, 1.65, 138.1],
-      "rotationY": 0.83
-    },
-    {
       "id": "spawn",
       "kind": "playerSpawn",
       "position": [24, 1.65, 48],
       "rotationY": 0.72
-    },
-    {
-      "id": "vantage_lake",
-      "kind": "vantage",
-      "position": [30, 1.65, 60],
-      "rotationY": -1.98
-    },
-    {
-      "id": "vantage_trail",
-      "kind": "vantage",
-      "position": [-47.6, 1.65, -133.4],
-      "rotationY": 1.76
-    },
-    {
-      "id": "vantage_tower",
-      "kind": "vantage",
-      "position": [-65.7, 1.65, -41.5],
-      "rotationY": 0.23
-    },
-    {
-      "id": "vantage_tower_trail",
-      "kind": "vantage",
-      "position": [-74.4, 1.65, -28.3],
-      "rotationY": -0.14
-    },
-    {
-      "id": "vantage_summit",
-      "kind": "vantage",
-      "position": [-63.3, 1.65, -54],
-      "rotationY": -2.31
     }
   ],
   "triggers": [],

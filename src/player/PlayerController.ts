@@ -14,6 +14,7 @@ import type { PhysicsWorld } from '../physics/PhysicsWorld';
 import { PLAYER_GROUPS } from '../physics/PhysicsWorld';
 import type { Surface } from '../physics/shapes';
 import type { WorldFields } from '../world/fields';
+import { clampToPolygon } from '../world/playArea';
 import { approach, smoothVelocity, targetVelocity, uphillRampScale } from './movement';
 
 export class PlayerController {
@@ -120,6 +121,8 @@ export class PlayerController {
 
     const t = this.body.translation();
     const next = { x: t.x + m.x, y: t.y + m.y, z: t.z + m.z };
+    // Never past the play area's edge, whatever the colliders let through.
+    [next.x, next.z] = clampToPolygon(this.fields.playArea, next.x, next.z, config.physics.boundsInset);
     this.body.setNextKinematicTranslation(next);
     this.curr.set(next.x, next.y, next.z);
 

@@ -3,11 +3,15 @@
  * physics collider both read from it so they always agree. Pure: no Three.js.
  *
  * Layers, in order: rolling hills + valley walls (noise) -> authored patches
- * -> trails flattened along their splines -> lake basin carved to below the
- * water line.
+ * -> trails flattened along their splines (roads with `smooth` follow an
+ * evened-out long profile) -> lake basin carved to below the water line.
+ *
+ * The valley walls rise beyond the valley floor: the world's maps
+ * (worldDef.ts) or, for a lone level, its own square, plus `basinMargin`.
  */
 import type { Config } from '../config';
-import type { Level, LevelPath, Patch, PathSurface, Vec2 } from './levelTypes';
+import type { Level, LevelPath, Patch, PathSurface, Rect, Vec2 } from './levelTypes';
+import { playableRect, rectDistance } from './levelTypes';
 import { Noise2D, clamp, lerp, smoothstep } from './noise';
 import { LakeShape } from './lakeShape';
 
@@ -15,16 +19,31 @@ type HeightConfig = Config['height'];
 
 interface Segment {
   ax: number; az: number; bx: number; bz: number;
+  /** Centreline ground height at a and b, for paths with a smoothed profile. */
+  ya: number; yb: number;
+  /** Bank blend at a and b: wider where the smoothed profile cuts or fills more. */
+  ba: number; bb: number;
   minX: number; maxX: number; minZ: number; maxZ: number;
 }
 
 interface PreparedPath {
   surface: PathSurface;
   halfWidth: number;
+  /** Widest reach of any segment (centreline to where the banks meet the land). */
   reach: number;
+  /** Has a smoothed long profile (Segment.ya/yb). */
+  profiled: boolean;
   segments: Segment[];
   minX: number; maxX: number; minZ: number; maxZ: number;
 }
+
+/** The nearest path found while working the paths in (for the worn-trail dip). */
+interface NearestOut {
+  d: number;
+  halfWidth: number;
+  surface: PathSurface;
+}
+const _nearest: NearestOut = { d: Infinity, halfWidth: 0, surface: 'dirt' };
 
 export interface PathHit {
   /** Distance from the centreline. */
@@ -34,6 +53,10 @@ export interface PathHit {
   z: number;
   halfWidth: number;
   surface: PathSurface;
+  /** Blend distance beyond the edge (pathBlend, or for smoothed roads roadBankBlend widened by the cut). */
+  blend: number;
+  /** Centreline ground height, when the path has a smoothed profile. */
+  y?: number;
 }
 
 /** Sample a Catmull-Rom spline through the points at roughly `step` spacing. */
@@ -69,10 +92,18 @@ export class HeightSampler {
   private paths: PreparedPath[];
   private patchCentreHeights: number[];
 
+  /** The valley floor: the walls start past its edge. */
+  private basin: Rect;
+
+  /** `basin`: the world's valley floor (WorldContext.basin); by default the level's square plus basinMargin. */
   constructor(
     level: Pick<Level, 'terrain' | 'paths'>,
     private cfg: HeightConfig,
+    basin?: Rect,
   ) {
+    const r = playableRect(level);
+    const m = cfg.basinMargin;
+    this.basin = basin ?? { minX: r.minX - m, minZ: r.minZ - m, maxX: r.maxX + m, maxZ: r.maxZ + m };
     this.noise = new Noise2D(level.terrain.seed);
     this.detail = new Noise2D(level.terrain.seed + 101);
     this.patches = level.terrain.patches;
@@ -88,22 +119,79 @@ export class HeightSampler {
   private preparePath(path: LevelPath): PreparedPath {
     const pts = resampleSpline(path.points, this.cfg.pathSampleStep);
     const halfWidth = path.width / 2;
-    const reach = halfWidth + this.cfg.pathBlend;
+    const profiled = (path.smooth ?? 0) > 0;
+    const c = this.cfg;
+    const ys = profiled ? this.smoothedProfile(pts, path.smooth!) : null;
+    // A road's deep cut or fill gets long, gentle banks (roadBankRun metres out per metre of height), not a wall.
+    const wide = profiled && path.surface === 'paved';
+    const banks = pts.map(([x, z], i) =>
+      !ys ? c.pathBlend : wide ? Math.min(c.roadBankMax, Math.max(c.roadBankBlend, Math.abs(this.patchedHeight(x, z) - ys[i]) * c.roadBankRun)) : c.roadBankBlend,
+    );
+    let reach = 0;
     const segments: Segment[] = [];
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
     for (let i = 0; i < pts.length - 1; i++) {
       const [ax, az] = pts[i];
       const [bx, bz] = pts[i + 1];
+      const r = halfWidth + Math.max(banks[i], banks[i + 1]);
+      reach = Math.max(reach, r);
       const s: Segment = {
         ax, az, bx, bz,
-        minX: Math.min(ax, bx) - reach, maxX: Math.max(ax, bx) + reach,
-        minZ: Math.min(az, bz) - reach, maxZ: Math.max(az, bz) + reach,
+        ya: ys ? ys[i] : 0, yb: ys ? ys[i + 1] : 0,
+        ba: banks[i], bb: banks[i + 1],
+        minX: Math.min(ax, bx) - r, maxX: Math.max(ax, bx) + r,
+        minZ: Math.min(az, bz) - r, maxZ: Math.max(az, bz) + r,
       };
       segments.push(s);
       minX = Math.min(minX, s.minX); maxX = Math.max(maxX, s.maxX);
       minZ = Math.min(minZ, s.minZ); maxZ = Math.max(maxZ, s.maxZ);
     }
-    return { surface: path.surface ?? 'dirt', halfWidth, reach, segments, minX, maxX, minZ, maxZ };
+    return { surface: path.surface ?? 'dirt', halfWidth, reach, profiled, segments, minX, maxX, minZ, maxZ };
+  }
+
+  /**
+   * The ground along `pts` with bumps shorter than about `window` metres
+   * evened out (a moving average over arc length, run twice), so a road or
+   * trail cuts through rises and fills dips instead of following every one.
+   * Past the ends the line is taken to carry on level at its end heights,
+   * and a gentle linear correction puts both ends back on the ground. The
+   * result stays within `roadMaxCut` of the land (eased over
+   * `roadMaxCutEase` metres), so a road climbs over a hill's shoulder
+   * rather than running through it in a trench.
+   */
+  private smoothedProfile(pts: Vec2[], window: number): number[] {
+    const ground = pts.map(([x, z]) => this.patchedHeight(x, z));
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const total = cum[cum.length - 1];
+    /** Moving average of the piecewise-linear profile over `w` metres, level beyond the ends. */
+    const average = (src: number[], w: number) =>
+      src.map((_, i) => {
+        const a = cum[i] - w / 2;
+        const b = cum[i] + w / 2;
+        let sum = Math.max(0, -a) * src[0] + Math.max(0, b - total) * src[src.length - 1];
+        for (let j = 0; j < src.length - 1; j++) {
+          const lo = Math.max(a, cum[j]);
+          const hi = Math.min(b, cum[j + 1]);
+          if (hi <= lo) continue;
+          const len = cum[j + 1] - cum[j] || 1;
+          const y0 = lerp(src[j], src[j + 1], (lo - cum[j]) / len);
+          const y1 = lerp(src[j], src[j + 1], (hi - cum[j]) / len);
+          sum += ((y0 + y1) / 2) * (hi - lo);
+        }
+        return sum / w;
+      });
+    let ys = average(average(ground, window), window);
+    const y0 = ground[0] - ys[0];
+    const y1 = ground[ground.length - 1] - ys[ys.length - 1];
+    ys = ys.map((y, i) => y + lerp(y0, y1, total > 0 ? cum[i] / total : 0));
+    // Follow the big landforms: cut or fill at most roadMaxCut, then ease the kinks that leaves.
+    const m = this.cfg.roadMaxCut;
+    const k = this.cfg.roadMaxCutEase;
+    ys = average(ys.map((y, i) => ground[i] + clamp(y - ground[i], -m, m)), k);
+    const e0 = ground[0] - ys[0];
+    const e1 = ground[ground.length - 1] - ys[ys.length - 1];
+    return ys.map((y, i) => y + lerp(e0, e1, total > 0 ? cum[i] / total : 0));
   }
 
   /** Rolling hills plus the valley walls. */
@@ -112,7 +200,7 @@ export class HeightSampler {
     const n = this.noise;
     let h = n.fbm(x / c.hillScale, z / c.hillScale, 4) * c.hillAmp;
     h += this.detail.fbm(x / c.detailScale, z / c.detailScale, 3) * c.detailAmp;
-    const r = Math.hypot(x, z);
+    const r = c.bowlStart + rectDistance(this.basin, x, z);
     const bowl = smoothstep(c.bowlStart, c.bowlEnd, r);
     if (bowl > 0) {
       const wall = 0.55 + 0.45 * n.fbm(x / c.bowlNoiseScale + 40, z / c.bowlNoiseScale - 20, 3);
@@ -156,8 +244,9 @@ export class HeightSampler {
         const px = s.ax + dx * t;
         const pz = s.az + dz * t;
         const d = Math.hypot(x - px, z - pz);
-        if (d < p.reach && (!best || d < best.distance)) {
-          best = { distance: d, x: px, z: pz, halfWidth: p.halfWidth, surface: p.surface };
+        const blend = lerp(s.ba, s.bb, t);
+        if (d < p.halfWidth + blend && (!best || d < best.distance)) {
+          best = { distance: d, x: px, z: pz, halfWidth: p.halfWidth, surface: p.surface, blend, y: p.profiled ? lerp(s.ya, s.yb, t) : undefined };
         }
       }
     }
@@ -176,16 +265,69 @@ export class HeightSampler {
     return 1 - smoothstep(hit.halfWidth * e.inner, hit.halfWidth + e.outer, hit.distance);
   }
 
-  private pathedHeight(x: number, z: number): number {
-    let h = this.patchedHeight(x, z);
-    const hit = this.nearestPath(x, z);
-    if (hit) {
-      const centre = this.patchedHeight(hit.x, hit.z);
-      const w = 1 - smoothstep(hit.halfWidth, hit.halfWidth + this.cfg.pathBlend, hit.distance);
-      h = lerp(h, centre, w);
-      // A worn trail sits a little below its banks; roads are level.
-      h -= this.cfg.pathDip[hit.surface] * (1 - smoothstep(0, hit.halfWidth, hit.distance));
+  /** Weighted sum of path heights over overlapping banks; the nearer path dominates. */
+  private static blendAdd(acc: { wSum: number; ySum: number; wMax: number }, w: number, y: number): void {
+    const k = w * w * w * w;
+    acc.wSum += k;
+    acc.ySum += k * y;
+    acc.wMax = Math.max(acc.wMax, w);
+  }
+
+  /**
+   * The land with the smoothed roads and trails (`smooth`) worked in. Where their banks overlap (two
+   * turns of a winding trail, a junction) the heights are averaged, weighted toward the nearer, so the
+   * ground between them is a smooth slope rather than a step where one takes over.
+   */
+  private profiledHeight(x: number, z: number, nearest?: NearestOut): number {
+    const land = this.patchedHeight(x, z);
+    const acc = { wSum: 0, ySum: 0, wMax: 0 };
+    for (const p of this.paths) {
+      if (!p.profiled || x < p.minX || x > p.maxX || z < p.minZ || z > p.maxZ) continue;
+      for (const s of p.segments) {
+        if (x < s.minX || x > s.maxX || z < s.minZ || z > s.maxZ) continue;
+        const dx = s.bx - s.ax;
+        const dz = s.bz - s.az;
+        const t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1);
+        const d = Math.hypot(x - s.ax - dx * t, z - s.az - dz * t);
+        const blend = lerp(s.ba, s.bb, t);
+        if (d >= p.halfWidth + blend) continue;
+        HeightSampler.blendAdd(acc, 1 - smoothstep(p.halfWidth, p.halfWidth + blend, d), lerp(s.ya, s.yb, t));
+        if (nearest && d < nearest.d) [nearest.d, nearest.halfWidth, nearest.surface] = [d, p.halfWidth, p.surface];
+      }
     }
+    return acc.wSum > 0 ? lerp(land, acc.ySum / acc.wSum, acc.wMax) : land;
+  }
+
+  /**
+   * Then the other paths: each levels its banks to the ground at its nearest centreline point
+   * (that ground already has the smoothed roads in, so a lane meets the highway at its level).
+   */
+  private pathedHeight(x: number, z: number): number {
+    const nearest = _nearest;
+    nearest.d = Infinity;
+    const base = this.profiledHeight(x, z, nearest);
+    const acc = { wSum: 0, ySum: 0, wMax: 0 };
+    for (const p of this.paths) {
+      if (p.profiled || x < p.minX || x > p.maxX || z < p.minZ || z > p.maxZ) continue;
+      let near: { d: number; px: number; pz: number; blend: number } | null = null;
+      for (const s of p.segments) {
+        if (x < s.minX || x > s.maxX || z < s.minZ || z > s.maxZ) continue;
+        const dx = s.bx - s.ax;
+        const dz = s.bz - s.az;
+        const t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1);
+        const px = s.ax + dx * t;
+        const pz = s.az + dz * t;
+        const d = Math.hypot(x - px, z - pz);
+        const blend = lerp(s.ba, s.bb, t);
+        if (d < p.halfWidth + blend && (!near || d < near.d)) near = { d, px, pz, blend };
+      }
+      if (!near) continue;
+      HeightSampler.blendAdd(acc, 1 - smoothstep(p.halfWidth, p.halfWidth + near.blend, near.d), this.profiledHeight(near.px, near.pz));
+      if (near.d < nearest.d) [nearest.d, nearest.halfWidth, nearest.surface] = [near.d, p.halfWidth, p.surface];
+    }
+    let h = acc.wSum > 0 ? lerp(base, acc.ySum / acc.wSum, acc.wMax) : base;
+    // A worn trail sits a little below its banks; roads are level.
+    if (nearest.d < Infinity) h -= this.cfg.pathDip[nearest.surface] * (1 - smoothstep(0, nearest.halfWidth, nearest.d));
     return h;
   }
 

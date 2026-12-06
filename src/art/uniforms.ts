@@ -34,6 +34,8 @@ export const artUniforms = {
   uHemiSky: { value: new Color() },
   uHemiGround: { value: new Color() },
   uAmbient: { value: 0.5 },
+  /** The sun's (or moon's) light intensity, as on the directional light. */
+  uSunLight: { value: 1 },
   uShadowTint: { value: new Color() },
   uShadowTintAmt: { value: 0.8 },
   uWrap: { value: 0.4 },

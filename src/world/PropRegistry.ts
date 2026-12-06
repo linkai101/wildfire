@@ -14,6 +14,7 @@ import {
   footprintOf, storeysOf, wallHeightOf, type TownBuildingKind,
 } from './props/buildings';
 import { buildRock } from './props/rocks';
+import { buildPlaceholder, placeholderSpec, placeholderTop } from './props/placeholders';
 
 export interface PropDef {
   build(pal: LinearPalette, params: Record<string, unknown>): BufferGeometry;
@@ -56,6 +57,23 @@ function townBuilding(kind: TownBuildingKind, build: PropDef['build'], porchDept
 }
 
 export const propTypes: Record<string, PropDef> = {
+  /** A placeholder block for any building or structure (props/placeholders.ts). */
+  structure: {
+    build: buildPlaceholder,
+    clearRadius: (p) => {
+      const s = placeholderSpec(p);
+      return Math.hypot(s.w, s.d) / 2 + 1.5;
+    },
+    castShadow: true,
+    collision: (_geo, p) => {
+      const s = placeholderSpec(p);
+      const h = placeholderTop(s);
+      const sink = config.placeholders.plinthDepth;
+      // Docks and pads are walked on: their top is the surface.
+      const surface = s.role === 'tank' || s.role === 'gate' ? 'rock' : 'wood';
+      return { surface, shapes: [{ kind: 'box', center: [0, (h - sink) / 2, 0], half: [s.w / 2, (h + sink) / 2, s.d / 2] }] };
+    },
+  },
   house: townBuilding('house', buildHouse),
   shop: townBuilding('shop', buildShop),
   fireStation: townBuilding('fireStation', buildFireStation),

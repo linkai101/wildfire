@@ -115,7 +115,7 @@ type Level = {
   paths: { id: string; points: [number,number][]; width: number }[];
   zones: { id: string; polygon: [number,number][]; species: Record<string, number>; density: number; seed: number }[];
   props: { id: string; type: string; position: [number,number,number]; rotationY: number; scale: number; params?: Record<string, unknown> }[];
-  markers: { id: string; kind: 'playerSpawn'|'vantage'|'actorSpawn'|'cameraPoint'; position: [number,number,number]; rotationY?: number }[];
+  markers: { id: string; kind: 'playerSpawn'|'actorSpawn'|'cameraPoint'; position: [number,number,number]; rotationY?: number }[];
   triggers: { id: string; shape: 'box'|'sphere'; position: [number,number,number]; size: number[]; tags: string[] }[];
   defaultArtPreset: string;
 };
@@ -190,8 +190,8 @@ Build as **tested, content-free infrastructure**. Dev fixtures live in `src/data
 
 ### 5.8 Verification and dev tools
 
-- **Screenshot harness:** `npm run shots` starts the dev server, opens it with Playwright (headless Chromium; use software GL flags such as `--use-gl=angle --use-angle=swiftshader` if the machine has no GPU), loads each `vantage` marker from `level.json` at a fixed time of day and preset, waits for a ready signal (`window.__gameReady`), and saves PNGs to `screenshots/`. Compare them to `reference/` by eye every time you change the look. **A visual task is not done until you have looked at the screenshots.**
-- A `?shot=<markerId>` query string freezes animation time and positions the camera for deterministic captures.
+- **Screenshot harness:** `npm run shots` starts the dev server, opens it with Playwright (headless Chromium; use software GL flags such as `--use-gl=angle --use-angle=swiftshader` if the machine has no GPU), loads each camera view from `scripts/shot-views.json` at a fixed time of day and preset, waits for a ready signal (`window.__gameReady`), and saves PNGs to `screenshots/`. Compare them to `reference/` by eye every time you change the look. **A visual task is not done until you have looked at the screenshots.**
+- A `?cam=x,h,z,yaw,pitch` query string freezes animation time and positions the camera for deterministic captures.
 - **Tests (Vitest):** event bus, state store (save/load/migration), input context stack balance, level validator, `HeightSampler` determinism, sequencer and every step type (with a fake clock), dialogue runner (timeouts and branches), trigger enter/exit logic.
 - **Debug:** `F3` overlay, `M` minimap of the playable area (debug only; the game itself stays HUD-free), `` ` `` free cam, a preset dropdown, `?biome=`, `?dev=1`. The editor is the `/editor` route.
 

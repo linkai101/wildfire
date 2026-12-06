@@ -90,6 +90,7 @@ export class ArtDirector {
     this.sun.light.color.set(p.sun.color);
     this.sun.light.intensity = p.sun.intensity * Math.min(1, Math.max(0, (p.sun.elevation + 2) / 4));
     u.uSunColor.value.set(p.sun.color);
+    u.uSunLight.value = this.sun.light.intensity;
     u.uSunDisc.value.set(p.sun.discSize, p.sun.discStrength);
 
     u.uSkyHorizon.value.set(p.sky.horizon);

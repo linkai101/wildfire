@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dressArea, dressPath, type DressingEnv } from '../src/world/dressing';
 import { kitModels, kitSets, resolveModels, styleKey } from '../src/world/kit/manifest';
-import level from '../src/data/level.json';
 import type { DressingArea, Level, PathDressing, Vec2 } from '../src/world/levelTypes';
 
 const always: DressingEnv = { accept: () => true };
@@ -80,10 +79,13 @@ describe('dressing', () => {
     for (const i of left) expect(i.z).toBeGreaterThan(0);
   });
 
-  it('level dressing names real paths and models', () => {
-    const l = level as unknown as Level;
+  const mapFiles = Object.entries(import.meta.glob('../src/data/maps/*.json', { eager: true, import: 'default' }));
+  /** The world's lake is held by one map; every map's ground has it (worldDef.composeWorld). */
+  const worldHasLake = mapFiles.some(([, l]) => !!(l as Level).terrain.lake);
+  it.each(mapFiles)('dressing in %s names real paths and models', (_file, data) => {
+    const l = data as Level;
     const paths = new Set(l.paths.map((p) => p.id));
-    for (const pd of l.dressing?.paths ?? []) expect(paths.has(pd.path) || (pd.path === '@lake' && !!l.terrain.lake), pd.id).toBe(true);
+    for (const pd of l.dressing?.paths ?? []) expect(paths.has(pd.path) || (pd.path === '@lake' && worldHasLake), pd.id).toBe(true);
     const layers = [...(l.dressing?.areas ?? []).flatMap((a) => a.layers.map((x) => x.models)), ...(l.dressing?.paths ?? []).map((p) => p.models)];
     for (const m of layers) for (const name of Object.keys(m)) expect(resolveModels(name).length, name).toBeGreaterThan(0);
     for (const p of l.props.filter((p) => p.type === 'kit')) expect(resolveModels(String(p.params?.model)).length, p.id).toBeGreaterThan(0);

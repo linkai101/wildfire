@@ -1,0 +1,1817 @@
+{
+  "version": 1,
+  "biome": "californiaFoothills",
+  "terrain": {
+    "size": 500,
+    "center": [-890, 80],
+    "seed": 1987,
+    "patches": [
+      {
+        "kind": "flatten",
+        "center": [-900, 80],
+        "radius": 300,
+        "falloff": 0.6
+      },
+      {
+        "kind": "flatten",
+        "center": [-1040, 71.7],
+        "radius": 30,
+        "falloff": 0.5
+      }
+    ]
+  },
+  "paths": [
+    {
+      "id": "main_street",
+      "points": [
+        [-871, -95],
+        [-870, -10],
+        [-870, 87],
+        [-869, 180],
+        [-868, 272]
+      ],
+      "width": 7,
+      "surface": "paved"
+    },
+    {
+      "id": "lane_nw_1",
+      "points": [
+        [-1090, -32.5],
+        [-1001, -41],
+        [-918, -45],
+        [-872, -42]
+      ],
+      "width": 4.5,
+      "surface": "gravel"
+    },
+    {
+      "id": "lane_nw_2",
+      "points": [
+        [-1092, 19],
+        [-1001, 22],
+        [-918, 15],
+        [-872, 18]
+      ],
+      "width": 4.5,
+      "surface": "gravel"
+    },
+    {
+      "id": "lane_west",
+      "points": [
+        [-1090, -32],
+        [-1095.5, 24.4],
+        [-1091, 94],
+        [-1087, 181]
+      ],
+      "width": 4.5,
+      "surface": "gravel"
+    },
+    {
+      "id": "lane_ne_1",
+      "points": [
+        [-868, -43.6],
+        [-807, -48],
+        [-751, -39.5],
+        [-729, -24]
+      ],
+      "width": 4.5,
+      "surface": "gravel"
+    },
+    {
+      "id": "lane_ne_2",
+      "points": [
+        [-868, 8],
+        [-807, 2],
+        [-751, 10.6],
+        [-723, 24]
+      ],
+      "width": 4.5,
+      "surface": "gravel"
+    },
+    {
+      "id": "lane_sw_1",
+      "points": [
+        [-1089, 131],
+        [-1015, 140],
+        [-946, 147],
+        [-872, 147]
+      ],
+      "width": 4.5,
+      "surface": "gravel"
+    },
+    {
+      "id": "lane_se_1",
+      "points": [
+        [-866, 145],
+        [-807, 148],
+        [-739, 137]
+      ],
+      "width": 4.5,
+      "surface": "gravel"
+    },
+    {
+      "id": "lane_sw_2",
+      "points": [
+        [-1085, 179],
+        [-1001, 202],
+        [-932, 210.5],
+        [-872, 209]
+      ],
+      "width": 4.5,
+      "surface": "gravel"
+    },
+    {
+      "id": "lane_se_2",
+      "points": [
+        [-866, 208],
+        [-807, 215],
+        [-729, 194]
+      ],
+      "width": 4.5,
+      "surface": "gravel"
+    },
+    {
+      "id": "lane_sw_diag",
+      "points": [
+        [-1018, 140],
+        [-1027.5, 169],
+        [-1016.4, 200]
+      ],
+      "width": 4.5,
+      "surface": "gravel"
+    },
+    {
+      "id": "fire_station_apron",
+      "points": [
+        [-1040, 82],
+        [-1040, 91]
+      ],
+      "width": 16,
+      "surface": "paved",
+      "markings": false
+    }
+  ],
+  "zones": [
+    {
+      "id": "forest",
+      "polygon": [
+        [-1140, -170],
+        [-640, -170],
+        [-640, 330],
+        [-1140, 330]
+      ],
+      "species": {
+        "pine": 0.55,
+        "oak": 0.38,
+        "rock": 0.07
+      },
+      "density": 0.85,
+      "seed": 500
+    },
+    {
+      "id": "east_woods",
+      "polygon": [
+        [-760, -170],
+        [-640, -170],
+        [-640, 330],
+        [-760, 330]
+      ],
+      "species": {
+        "pine": 0.55,
+        "oak": 0.38,
+        "rock": 0.07
+      },
+      "density": 0.5,
+      "seed": 503
+    },
+    {
+      "id": "town_yards",
+      "polygon": [
+        [-1112, -62],
+        [-860, -72],
+        [-722, -62],
+        [-712, 40],
+        [-732, 132],
+        [-722, 226],
+        [-1112, 228]
+      ],
+      "species": {
+        "oak": 0.7,
+        "pine": 0.3
+      },
+      "density": 0.1,
+      "clearings": 0,
+      "seed": 501
+    },
+    {
+      "id": "east_fields",
+      "polygon": [
+        [-735, 40],
+        [-640, 40],
+        [-640, 165],
+        [-735, 165]
+      ],
+      "species": {
+        "oak": 0.6,
+        "pine": 0.25,
+        "rock": 0.15
+      },
+      "density": 0,
+      "seed": 504
+    },
+    {
+      "id": "paddock",
+      "polygon": [
+        [-714, 163],
+        [-652, 163],
+        [-652, 230],
+        [-714, 230]
+      ],
+      "species": {
+        "oak": 0.6,
+        "pine": 0.25,
+        "rock": 0.15
+      },
+      "density": 0,
+      "seed": 502
+    }
+  ],
+  "props": [
+    {
+      "id": "fire_station",
+      "type": "structure",
+      "position": [-1040, 0, 71.7],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "role": "fireStation",
+        "footprint": [26, 17],
+        "label": "Fire station"
+      }
+    },
+    {
+      "id": "care_home",
+      "type": "structure",
+      "position": [-788, 0, 42],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "role": "careHome",
+        "footprint": [37.5, 22],
+        "label": "Care home"
+      }
+    },
+    {
+      "id": "shop_01",
+      "type": "structure",
+      "position": [-922, 0, 68],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "role": "shop",
+        "footprint": [20, 13],
+        "awning": true,
+        "label": "Shop"
+      }
+    },
+    {
+      "id": "shop_02",
+      "type": "structure",
+      "position": [-850, 0, 67.5],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "role": "shop",
+        "footprint": [18, 13],
+        "awning": true,
+        "label": "Shop"
+      }
+    },
+    {
+      "id": "shop_03",
+      "type": "structure",
+      "position": [-826, 0, 69],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "role": "shop",
+        "footprint": [18, 13],
+        "awning": true,
+        "label": "Shop"
+      }
+    },
+    {
+      "id": "shop_04",
+      "type": "structure",
+      "position": [-893, 0, 108],
+      "rotationY": 3.142,
+      "scale": 1,
+      "params": {
+        "role": "shop",
+        "footprint": [19, 13],
+        "awning": true,
+        "label": "Shop"
+      }
+    },
+    {
+      "id": "shop_05",
+      "type": "structure",
+      "position": [-846, 0, 109],
+      "rotationY": 3.142,
+      "scale": 1,
+      "params": {
+        "role": "shop",
+        "footprint": [19, 13],
+        "awning": true,
+        "label": "Shop"
+      }
+    },
+    {
+      "id": "barn",
+      "type": "structure",
+      "position": [-695, 0, 178],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "role": "barn",
+        "footprint": [26, 14],
+        "label": "Barn"
+      }
+    },
+    {
+      "id": "trailer",
+      "type": "structure",
+      "position": [-672, 0, 214],
+      "rotationY": 0.3,
+      "scale": 1,
+      "params": {
+        "role": "trailer",
+        "footprint": [9, 2.6],
+        "label": "Trailer"
+      }
+    },
+    {
+      "id": "house_001",
+      "type": "structure",
+      "position": [-1077.8, 0, -17.6],
+      "rotationY": -3.046,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [10.3, 11.9],
+        "variant": 1
+      }
+    },
+    {
+      "id": "house_002",
+      "type": "structure",
+      "position": [-1049.3, 0, -23.2],
+      "rotationY": -3.046,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12, 9.9],
+        "variant": 2
+      }
+    },
+    {
+      "id": "house_003",
+      "type": "structure",
+      "position": [-1018.4, 0, -26.9],
+      "rotationY": -3.046,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [13.6, 9],
+        "variant": 3
+      }
+    },
+    {
+      "id": "house_004",
+      "type": "structure",
+      "position": [-985, 0, -28.6],
+      "rotationY": -3.093,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.6, 8.8],
+        "variant": 4
+      }
+    },
+    {
+      "id": "house_005",
+      "type": "structure",
+      "position": [-957.5, 0, -27.3],
+      "rotationY": -3.093,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.7, 9.2],
+        "variant": 5
+      }
+    },
+    {
+      "id": "house_006",
+      "type": "structure",
+      "position": [-929.9, 0, -32.2],
+      "rotationY": -3.093,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.4, 8.8],
+        "variant": 6
+      }
+    },
+    {
+      "id": "house_007",
+      "type": "structure",
+      "position": [-905.6, 0, -28.8],
+      "rotationY": 3.076,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [11.5, 10.2],
+        "variant": 7
+      }
+    },
+    {
+      "id": "house_008",
+      "type": "structure",
+      "position": [-1080.6, 0, -47.7],
+      "rotationY": 0.095,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [10.4, 11.1],
+        "variant": 8
+      }
+    },
+    {
+      "id": "house_009",
+      "type": "structure",
+      "position": [-1052.9, 0, -52.1],
+      "rotationY": 0.095,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.3, 11.8],
+        "variant": 9
+      }
+    },
+    {
+      "id": "house_010",
+      "type": "structure",
+      "position": [-1020.8, 0, -51.7],
+      "rotationY": 0.095,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [11.7, 9.4],
+        "variant": 10
+      }
+    },
+    {
+      "id": "house_011",
+      "type": "structure",
+      "position": [-994.4, 0, -54],
+      "rotationY": 0.048,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.6, 9.3],
+        "variant": 11
+      }
+    },
+    {
+      "id": "house_012",
+      "type": "structure",
+      "position": [-962.2, 0, -57],
+      "rotationY": 0.048,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [11.7, 8.2],
+        "variant": 12
+      }
+    },
+    {
+      "id": "house_013",
+      "type": "structure",
+      "position": [-927.1, 0, -60.1],
+      "rotationY": 0.048,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.7, 11.3],
+        "variant": 13
+      }
+    },
+    {
+      "id": "house_014",
+      "type": "structure",
+      "position": [-890.9, 0, -58.2],
+      "rotationY": -0.065,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [10.6, 10.1],
+        "variant": 14
+      }
+    },
+    {
+      "id": "house_015",
+      "type": "structure",
+      "position": [-1073.7, 0, 35.9],
+      "rotationY": 3.109,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.2, 10.4],
+        "variant": 15
+      }
+    },
+    {
+      "id": "house_016",
+      "type": "structure",
+      "position": [-1036.6, 0, 33.7],
+      "rotationY": 3.109,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.7, 11.3],
+        "variant": 16
+      }
+    },
+    {
+      "id": "house_017",
+      "type": "structure",
+      "position": [-1006.8, 0, 36.7],
+      "rotationY": 3.109,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [11.6, 10.9],
+        "variant": 17
+      }
+    },
+    {
+      "id": "house_018",
+      "type": "structure",
+      "position": [-971, 0, 35.2],
+      "rotationY": -3.057,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.9, 10.2],
+        "variant": 18
+      }
+    },
+    {
+      "id": "house_019",
+      "type": "structure",
+      "position": [-940.5, 0, 31.9],
+      "rotationY": -3.057,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [13.2, 11],
+        "variant": 19
+      }
+    },
+    {
+      "id": "house_020",
+      "type": "structure",
+      "position": [-915.3, 0, 26.6],
+      "rotationY": 3.076,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [11.2, 8],
+        "variant": 20
+      }
+    },
+    {
+      "id": "house_021",
+      "type": "structure",
+      "position": [-1075.3, 0, 4.3],
+      "rotationY": -0.033,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [10.7, 12],
+        "variant": 21
+      }
+    },
+    {
+      "id": "house_022",
+      "type": "structure",
+      "position": [-1046.2, 0, 7.6],
+      "rotationY": -0.033,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [10.8, 9.6],
+        "variant": 22
+      }
+    },
+    {
+      "id": "house_023",
+      "type": "structure",
+      "position": [-1012, 0, 6.3],
+      "rotationY": -0.033,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.3, 10.9],
+        "variant": 23
+      }
+    },
+    {
+      "id": "house_024",
+      "type": "structure",
+      "position": [-976.5, 0, 3.3],
+      "rotationY": 0.084,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [13, 10.9],
+        "variant": 24
+      }
+    },
+    {
+      "id": "house_025",
+      "type": "structure",
+      "position": [-947.1, 0, 1.8],
+      "rotationY": 0.084,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [11.1, 10.3],
+        "variant": 25
+      }
+    },
+    {
+      "id": "house_026",
+      "type": "structure",
+      "position": [-911.8, 0, 1.1],
+      "rotationY": -0.065,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [10.9, 10.2],
+        "variant": 26
+      }
+    },
+    {
+      "id": "house_027",
+      "type": "structure",
+      "position": [-883.1, 0, 3.7],
+      "rotationY": -0.065,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [10.9, 9],
+        "variant": 27
+      }
+    },
+    {
+      "id": "house_028",
+      "type": "structure",
+      "position": [-1102.8, 0, -21.6],
+      "rotationY": 1.474,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [10, 8.7],
+        "variant": 28
+      }
+    },
+    {
+      "id": "house_029",
+      "type": "structure",
+      "position": [-1106.9, 0, 2.7],
+      "rotationY": 1.474,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.4, 11.9],
+        "variant": 29
+      }
+    },
+    {
+      "id": "house_030",
+      "type": "structure",
+      "position": [-1110.3, 0, 31.4],
+      "rotationY": 1.635,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12, 10],
+        "variant": 30
+      }
+    },
+    {
+      "id": "house_031",
+      "type": "structure",
+      "position": [-1109, 0, 59.1],
+      "rotationY": 1.635,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [11.8, 11.2],
+        "variant": 31
+      }
+    },
+    {
+      "id": "house_032",
+      "type": "structure",
+      "position": [-1103.6, 0, 113.2],
+      "rotationY": 1.617,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.8, 9.7],
+        "variant": 32
+      }
+    },
+    {
+      "id": "house_033",
+      "type": "structure",
+      "position": [-1104.1, 0, 143.4],
+      "rotationY": 1.617,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [11.5, 11.5],
+        "variant": 33
+      }
+    },
+    {
+      "id": "house_034",
+      "type": "structure",
+      "position": [-1101.1, 0, 179.9],
+      "rotationY": 1.617,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.2, 10],
+        "variant": 34
+      }
+    },
+    {
+      "id": "house_035",
+      "type": "structure",
+      "position": [-1080.6, 0, 54.4],
+      "rotationY": -1.506,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14, 10.9],
+        "variant": 35
+      }
+    },
+    {
+      "id": "house_036",
+      "type": "structure",
+      "position": [-1076.6, 0, 114.6],
+      "rotationY": -1.525,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.6, 8.3],
+        "variant": 36
+      }
+    },
+    {
+      "id": "house_037",
+      "type": "structure",
+      "position": [-1074.1, 0, 144.3],
+      "rotationY": -1.525,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [13.9, 8.6],
+        "variant": 37
+      }
+    },
+    {
+      "id": "house_038",
+      "type": "structure",
+      "position": [-1072.3, 0, 170],
+      "rotationY": -1.525,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [11.2, 8.8],
+        "variant": 38
+      }
+    },
+    {
+      "id": "house_039",
+      "type": "structure",
+      "position": [-853.9, 0, -29.6],
+      "rotationY": -3.07,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.7, 11.7],
+        "variant": 39
+      }
+    },
+    {
+      "id": "house_040",
+      "type": "structure",
+      "position": [-821.5, 0, -33.3],
+      "rotationY": -3.07,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [13.5, 8.7],
+        "variant": 40
+      }
+    },
+    {
+      "id": "house_041",
+      "type": "structure",
+      "position": [-799.8, 0, -30.6],
+      "rotationY": 2.991,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [13, 10.9],
+        "variant": 41
+      }
+    },
+    {
+      "id": "house_042",
+      "type": "structure",
+      "position": [-774.7, 0, -30.7],
+      "rotationY": 2.991,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.9, 9.5],
+        "variant": 42
+      }
+    },
+    {
+      "id": "house_043",
+      "type": "structure",
+      "position": [-747.7, 0, -21.6],
+      "rotationY": 2.528,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [11.4, 8.6],
+        "variant": 43
+      }
+    },
+    {
+      "id": "house_044",
+      "type": "structure",
+      "position": [-851.5, 0, -60.9],
+      "rotationY": 0.072,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.1, 11.5],
+        "variant": 44
+      }
+    },
+    {
+      "id": "house_045",
+      "type": "structure",
+      "position": [-817.1, 0, -62.6],
+      "rotationY": 0.072,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.3, 10.6],
+        "variant": 45
+      }
+    },
+    {
+      "id": "house_046",
+      "type": "structure",
+      "position": [-781.2, 0, -58.9],
+      "rotationY": -0.151,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [11.5, 9.6],
+        "variant": 46
+      }
+    },
+    {
+      "id": "house_047",
+      "type": "structure",
+      "position": [-754.9, 0, -54.9],
+      "rotationY": -0.151,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [11.2, 10],
+        "variant": 47
+      }
+    },
+    {
+      "id": "house_048",
+      "type": "structure",
+      "position": [-722.5, 0, -36.1],
+      "rotationY": -0.614,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.1, 10.8],
+        "variant": 48
+      }
+    },
+    {
+      "id": "house_049",
+      "type": "structure",
+      "position": [-851.6, 0, 21.8],
+      "rotationY": -3.044,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.2, 9.6],
+        "variant": 49
+      }
+    },
+    {
+      "id": "house_050",
+      "type": "structure",
+      "position": [-826.6, 0, 19],
+      "rotationY": -3.044,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.8, 10.2],
+        "variant": 50
+      }
+    },
+    {
+      "id": "house_051",
+      "type": "structure",
+      "position": [-800, 0, 19.1],
+      "rotationY": 2.989,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [10.4, 9.7],
+        "variant": 51
+      }
+    },
+    {
+      "id": "house_052",
+      "type": "structure",
+      "position": [-768.3, 0, 22],
+      "rotationY": 2.989,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.6, 10.8],
+        "variant": 52
+      }
+    },
+    {
+      "id": "house_053",
+      "type": "structure",
+      "position": [-739.5, 0, 32.2],
+      "rotationY": 2.695,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [10.3, 11.1],
+        "variant": 53
+      }
+    },
+    {
+      "id": "house_054",
+      "type": "structure",
+      "position": [-855.5, 0, -10.3],
+      "rotationY": 0.098,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [11.1, 11.4],
+        "variant": 54
+      }
+    },
+    {
+      "id": "house_055",
+      "type": "structure",
+      "position": [-824.4, 0, -9.9],
+      "rotationY": 0.098,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.7, 8.7],
+        "variant": 55
+      }
+    },
+    {
+      "id": "house_056",
+      "type": "structure",
+      "position": [-795.2, 0, -12.1],
+      "rotationY": -0.152,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [10.2, 10.8],
+        "variant": 56
+      }
+    },
+    {
+      "id": "house_057",
+      "type": "structure",
+      "position": [-771.6, 0, -7.6],
+      "rotationY": -0.152,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [10, 9.9],
+        "variant": 57
+      }
+    },
+    {
+      "id": "house_058",
+      "type": "structure",
+      "position": [-741.9, 0, -0.9],
+      "rotationY": -0.446,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.7, 11.8],
+        "variant": 58
+      }
+    },
+    {
+      "id": "house_059",
+      "type": "structure",
+      "position": [-1056.4, 0, 151.5],
+      "rotationY": 3.021,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [13.6, 11.5],
+        "variant": 59
+      }
+    },
+    {
+      "id": "house_060",
+      "type": "structure",
+      "position": [-1011.9, 0, 155.6],
+      "rotationY": 3.04,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [11.6, 10.8],
+        "variant": 60
+      }
+    },
+    {
+      "id": "house_061",
+      "type": "structure",
+      "position": [-985.7, 0, 158.7],
+      "rotationY": 3.04,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [10.5, 9.2],
+        "variant": 61
+      }
+    },
+    {
+      "id": "house_062",
+      "type": "structure",
+      "position": [-962.9, 0, 160.1],
+      "rotationY": 3.04,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [10.8, 9],
+        "variant": 62
+      }
+    },
+    {
+      "id": "house_063",
+      "type": "structure",
+      "position": [-938.3, 0, 162.2],
+      "rotationY": 3.142,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [13.6, 8],
+        "variant": 63
+      }
+    },
+    {
+      "id": "house_064",
+      "type": "structure",
+      "position": [-906.5, 0, 161],
+      "rotationY": 3.142,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.9, 10.4],
+        "variant": 64
+      }
+    },
+    {
+      "id": "house_065",
+      "type": "structure",
+      "position": [-1062.8, 0, 121.8],
+      "rotationY": -0.121,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [10.8, 9.3],
+        "variant": 65
+      }
+    },
+    {
+      "id": "house_066",
+      "type": "structure",
+      "position": [-1034.6, 0, 122.1],
+      "rotationY": -0.121,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.7, 11.6],
+        "variant": 66
+      }
+    },
+    {
+      "id": "house_067",
+      "type": "structure",
+      "position": [-1000.4, 0, 129.3],
+      "rotationY": -0.101,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.3, 8.1],
+        "variant": 67
+      }
+    },
+    {
+      "id": "house_068",
+      "type": "structure",
+      "position": [-973.6, 0, 131.3],
+      "rotationY": -0.101,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.1, 9.8],
+        "variant": 68
+      }
+    },
+    {
+      "id": "house_069",
+      "type": "structure",
+      "position": [-945, 0, 135.7],
+      "rotationY": -0.101,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [11.8, 8],
+        "variant": 69
+      }
+    },
+    {
+      "id": "house_070",
+      "type": "structure",
+      "position": [-914.9, 0, 135],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.1, 9.2],
+        "variant": 70
+      }
+    },
+    {
+      "id": "house_071",
+      "type": "structure",
+      "position": [-885.2, 0, 131.9],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [13.9, 11.5],
+        "variant": 71
+      }
+    },
+    {
+      "id": "house_072",
+      "type": "structure",
+      "position": [-847.5, 0, 161.3],
+      "rotationY": 3.091,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.8, 9.3],
+        "variant": 72
+      }
+    },
+    {
+      "id": "house_073",
+      "type": "structure",
+      "position": [-811.5, 0, 163.7],
+      "rotationY": 3.091,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14, 11.7],
+        "variant": 73
+      }
+    },
+    {
+      "id": "house_074",
+      "type": "structure",
+      "position": [-775.7, 0, 158.2],
+      "rotationY": -2.981,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [11.6, 9.2],
+        "variant": 74
+      }
+    },
+    {
+      "id": "house_075",
+      "type": "structure",
+      "position": [-748.2, 0, 152.3],
+      "rotationY": -2.981,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [13.8, 8.2],
+        "variant": 75
+      }
+    },
+    {
+      "id": "house_076",
+      "type": "structure",
+      "position": [-852, 0, 129.5],
+      "rotationY": -0.051,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.3, 10.7],
+        "variant": 76
+      }
+    },
+    {
+      "id": "house_077",
+      "type": "structure",
+      "position": [-826, 0, 132.7],
+      "rotationY": -0.051,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [10.1, 10.3],
+        "variant": 77
+      }
+    },
+    {
+      "id": "house_078",
+      "type": "structure",
+      "position": [-807.1, 0, 135.1],
+      "rotationY": 0.16,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [10.3, 9.6],
+        "variant": 78
+      }
+    },
+    {
+      "id": "house_079",
+      "type": "structure",
+      "position": [-776.3, 0, 126.9],
+      "rotationY": 0.16,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [13.7, 11.2],
+        "variant": 79
+      }
+    },
+    {
+      "id": "house_080",
+      "type": "structure",
+      "position": [-742.6, 0, 120.6],
+      "rotationY": 0.16,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.5, 11.7],
+        "variant": 80
+      }
+    },
+    {
+      "id": "house_081",
+      "type": "structure",
+      "position": [-1070.8, 0, 199],
+      "rotationY": 2.874,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.6, 9.4],
+        "variant": 81
+      }
+    },
+    {
+      "id": "house_082",
+      "type": "structure",
+      "position": [-1036.5, 0, 205.9],
+      "rotationY": 2.874,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.5, 9.6],
+        "variant": 82
+      }
+    },
+    {
+      "id": "house_083",
+      "type": "structure",
+      "position": [-1006.8, 0, 215],
+      "rotationY": 2.874,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.8, 10.9],
+        "variant": 83
+      }
+    },
+    {
+      "id": "house_084",
+      "type": "structure",
+      "position": [-970.1, 0, 221.3],
+      "rotationY": 3.019,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [13.7, 10.5],
+        "variant": 84
+      }
+    },
+    {
+      "id": "house_085",
+      "type": "structure",
+      "position": [-937.3, 0, 224.5],
+      "rotationY": 3.019,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.1, 8.3],
+        "variant": 85
+      }
+    },
+    {
+      "id": "house_086",
+      "type": "structure",
+      "position": [-899.7, 0, 224.7],
+      "rotationY": -3.117,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [10.9, 9.6],
+        "variant": 86
+      }
+    },
+    {
+      "id": "house_087",
+      "type": "structure",
+      "position": [-1054.8, 0, 174.6],
+      "rotationY": -0.267,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.2, 8.4],
+        "variant": 87
+      }
+    },
+    {
+      "id": "house_088",
+      "type": "structure",
+      "position": [-1009.4, 0, 184.6],
+      "rotationY": -0.267,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [10.3, 10.5],
+        "variant": 88
+      }
+    },
+    {
+      "id": "house_089",
+      "type": "structure",
+      "position": [-986.5, 0, 187.9],
+      "rotationY": -0.123,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14, 11.7],
+        "variant": 89
+      }
+    },
+    {
+      "id": "house_090",
+      "type": "structure",
+      "position": [-963.1, 0, 193.2],
+      "rotationY": -0.123,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [10.9, 10.4],
+        "variant": 90
+      }
+    },
+    {
+      "id": "house_091",
+      "type": "structure",
+      "position": [-936.9, 0, 197.8],
+      "rotationY": -0.123,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.2, 8.7],
+        "variant": 91
+      }
+    },
+    {
+      "id": "house_092",
+      "type": "structure",
+      "position": [-908.8, 0, 194.2],
+      "rotationY": 0.025,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [13.4, 11.8],
+        "variant": 92
+      }
+    },
+    {
+      "id": "house_093",
+      "type": "structure",
+      "position": [-855.8, 0, 225.7],
+      "rotationY": 3.024,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.4, 10.8],
+        "variant": 93
+      }
+    },
+    {
+      "id": "house_094",
+      "type": "structure",
+      "position": [-830.6, 0, 227.3],
+      "rotationY": 3.024,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [13.8, 11.8],
+        "variant": 94
+      }
+    },
+    {
+      "id": "house_095",
+      "type": "structure",
+      "position": [-789.8, 0, 223.2],
+      "rotationY": -2.879,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.2, 9.9],
+        "variant": 95
+      }
+    },
+    {
+      "id": "house_096",
+      "type": "structure",
+      "position": [-762.4, 0, 216.5],
+      "rotationY": -2.879,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14, 8.6],
+        "variant": 96
+      }
+    },
+    {
+      "id": "house_097",
+      "type": "structure",
+      "position": [-728.3, 0, 208.4],
+      "rotationY": -2.879,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [13.4, 9.6],
+        "variant": 97
+      }
+    },
+    {
+      "id": "house_098",
+      "type": "structure",
+      "position": [-847.9, 0, 197.5],
+      "rotationY": -0.118,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [13.3, 9.2],
+        "variant": 98
+      }
+    },
+    {
+      "id": "house_099",
+      "type": "structure",
+      "position": [-811, 0, 200.5],
+      "rotationY": -0.118,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.1, 9.5],
+        "variant": 99
+      }
+    },
+    {
+      "id": "house_100",
+      "type": "structure",
+      "position": [-783.4, 0, 196.6],
+      "rotationY": 0.263,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.2, 8.4],
+        "variant": 100
+      }
+    },
+    {
+      "id": "house_101",
+      "type": "structure",
+      "position": [-757, 0, 184.2],
+      "rotationY": 0.263,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.4, 11.3],
+        "variant": 101
+      }
+    },
+    {
+      "id": "house_102",
+      "type": "structure",
+      "position": [-1034.2, 0, 149.7],
+      "rotationY": 1.254,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [11.6, 9.5],
+        "variant": 102
+      }
+    },
+    {
+      "id": "house_103",
+      "type": "structure",
+      "position": [-887.3, 0, -79.4],
+      "rotationY": 1.583,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [14.2, 9.8],
+        "variant": 103
+      }
+    },
+    {
+      "id": "house_104",
+      "type": "structure",
+      "position": [-885.2, 0, -31.7],
+      "rotationY": 1.583,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.9, 9.1],
+        "variant": 104
+      }
+    },
+    {
+      "id": "house_105",
+      "type": "structure",
+      "position": [-885.3, 0, 29.1],
+      "rotationY": 1.571,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [10.9, 10.7],
+        "variant": 105
+      }
+    },
+    {
+      "id": "house_106",
+      "type": "structure",
+      "position": [-885.8, 0, 59.6],
+      "rotationY": 1.571,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [13.6, 8.8],
+        "variant": 106
+      }
+    },
+    {
+      "id": "house_107",
+      "type": "structure",
+      "position": [-886.5, 0, 158.9],
+      "rotationY": 1.582,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [11.8, 10.1],
+        "variant": 107
+      }
+    },
+    {
+      "id": "house_108",
+      "type": "structure",
+      "position": [-883.1, 0, 184.3],
+      "rotationY": 1.582,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.8, 8.3],
+        "variant": 108
+      }
+    },
+    {
+      "id": "house_109",
+      "type": "structure",
+      "position": [-884.7, 0, 221.6],
+      "rotationY": 1.582,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [13.9, 11.5],
+        "variant": 109
+      }
+    },
+    {
+      "id": "house_110",
+      "type": "structure",
+      "position": [-884.8, 0, 247.3],
+      "rotationY": 1.582,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [11.4, 11.5],
+        "variant": 110
+      }
+    },
+    {
+      "id": "house_111",
+      "type": "structure",
+      "position": [-855.9, 0, -77.3],
+      "rotationY": -1.559,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.3, 9.3],
+        "variant": 111
+      }
+    },
+    {
+      "id": "house_112",
+      "type": "structure",
+      "position": [-852.6, 0, 38.3],
+      "rotationY": -1.571,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.6, 10.3],
+        "variant": 112
+      }
+    },
+    {
+      "id": "house_113",
+      "type": "structure",
+      "position": [-854.2, 0, 177.8],
+      "rotationY": -1.56,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [13.1, 9.8],
+        "variant": 113
+      }
+    },
+    {
+      "id": "house_114",
+      "type": "structure",
+      "position": [-852.5, 0, 241.8],
+      "rotationY": -1.56,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [12.6, 10.3],
+        "variant": 114
+      }
+    },
+    {
+      "id": "house_115",
+      "type": "structure",
+      "position": [-852, 0, 268.2],
+      "rotationY": -1.56,
+      "scale": 1,
+      "params": {
+        "role": "house",
+        "footprint": [11.4, 8.7],
+        "variant": 115
+      }
+    }
+  ],
+  "dressing": {
+    "areas": [],
+    "paths": [
+      {
+        "id": "main_street_trees",
+        "path": "main_street",
+        "seed": 81,
+        "from": 0,
+        "to": 1,
+        "spacing": 20,
+        "offset": [5.5, 8],
+        "sides": "both",
+        "chance": 0.7,
+        "models": {
+          "broadleaf": 3,
+          "oak": 1
+        },
+        "scale": [0.7, 1],
+        "pathMargin": 0.5
+      },
+      {
+        "id": "lane_sw_1_trees",
+        "path": "lane_sw_1",
+        "seed": 82,
+        "from": 0,
+        "to": 1,
+        "spacing": 18,
+        "offset": [3.5, 5.5],
+        "sides": "both",
+        "chance": 0.5,
+        "models": {
+          "broadleaf": 3,
+          "oak": 1
+        },
+        "scale": [0.7, 1],
+        "pathMargin": 0.5
+      },
+      {
+        "id": "lane_nw_1_trees",
+        "path": "lane_nw_1",
+        "seed": 83,
+        "from": 0,
+        "to": 1,
+        "spacing": 18,
+        "offset": [3.5, 5.5],
+        "sides": "both",
+        "chance": 0.5,
+        "models": {
+          "broadleaf": 3,
+          "oak": 1
+        },
+        "scale": [0.7, 1],
+        "pathMargin": 0.5
+      },
+      {
+        "id": "main_street_verge",
+        "path": "main_street",
+        "seed": 84,
+        "from": 0,
+        "to": 1,
+        "spacing": 1.6,
+        "offset": [4, 6],
+        "sides": "both",
+        "chance": 0.5,
+        "models": {
+          "grassWispy": 3,
+          "grassTall": 1
+        },
+        "scale": [0.45, 0.75],
+        "pathMargin": 0.1
+      }
+    ]
+  },
+  "markers": [
+    {
+      "id": "spawn",
+      "kind": "playerSpawn",
+      "position": [-842, 0, 96],
+      "rotationY": 1.545
+    }
+  ],
+  "triggers": [],
+  "defaultArtPreset": "goldenHour"
+}

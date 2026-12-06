@@ -1,18 +1,19 @@
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
-const LEVEL_FILE = `${root}src/data/level.json`;
+const MAPS_DIR = `${root}src/data/maps/`;
 /** Largest level the save endpoint accepts. */
 const MAX_LEVEL_BYTES = 8 * 1024 * 1024;
 
 /**
- * Dev-only save endpoint for the editor: POST /__editor/level with the
- * formatted level JSON writes src/data/level.json. It must parse as JSON with
- * version 1; the editor validates fully before sending. A production build
- * has no endpoint, so the editor downloads the file instead.
+ * Dev-only save endpoint for the editor: POST /__editor/level?map=<id> with
+ * the formatted level JSON writes src/data/maps/<id>.json. The map must
+ * already exist (no new files), and the body must parse as JSON with version
+ * 1; the editor validates fully before sending. A production build has no
+ * endpoint, so the editor downloads the file instead.
  */
 function editorSave(): Plugin {
   return {
@@ -32,11 +33,13 @@ function editorSave(): Plugin {
         });
         req.on('end', () => {
           try {
+            const id = new URLSearchParams((req.url ?? '').split('?')[1] ?? '').get('map') ?? '';
+            if (!/^[a-z0-9-]+$/.test(id) || !existsSync(`${MAPS_DIR}${id}.json`)) throw new Error(`no map "${id}"`);
             if (size > MAX_LEVEL_BYTES) throw new Error('level too large');
             const text = Buffer.concat(chunks).toString('utf8');
             const level = JSON.parse(text) as { version?: unknown };
             if (level.version !== 1) throw new Error('not a version 1 level');
-            writeFileSync(LEVEL_FILE, text.endsWith('\n') ? text : `${text}\n`);
+            writeFileSync(`${MAPS_DIR}${id}.json`, text.endsWith('\n') ? text : `${text}\n`);
             res.statusCode = 200;
             res.end('ok');
           } catch (e) {

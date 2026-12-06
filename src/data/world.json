@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "maps": [
+    {
+      "id": "lake-lookout",
+      "name": "Lake and Lookout"
+    },
+    {
+      "id": "town",
+      "name": "Town"
+    },
+    {
+      "id": "fire-camp",
+      "name": "Fire Camp"
+    }
+  ],
+  "start": "lake-lookout",
+  "patches": [
+    {
+      "kind": "raise",
+      "center": [-300, -440],
+      "radius": 290,
+      "amount": 78
+    },
+    {
+      "kind": "raise",
+      "center": [-573, 23],
+      "radius": 75,
+      "amount": 9
+    },
+    {
+      "kind": "raise",
+      "center": [-573, 250],
+      "radius": 80,
+      "amount": 12
+    },
+    {
+      "kind": "raise",
+      "center": [-913, -235],
+      "radius": 170,
+      "amount": 34
+    },
+    {
+      "kind": "raise",
+      "center": [-1130, 390],
+      "radius": 160,
+      "amount": 26
+    },
+    {
+      "kind": "raise",
+      "center": [-700, 395],
+      "radius": 130,
+      "amount": 20
+    },
+    {
+      "kind": "raise",
+      "center": [420, 60],
+      "radius": 160,
+      "amount": 22
+    }
+  ],
+  "paths": [
+    {
+      "id": "highway",
+      "points": [
+        [-1190, 92],
+        [-1140, 92.5],
+        [-1057, 95],
+        [-973, 90],
+        [-871, 87],
+        [-779, 95],
+        [-696, 106],
+        [-640, 109],
+        [-560, 108],
+        [-480, 106],
+        [-400, 105],
+        [-320, 105],
+        [-230, 107],
+        [-150, 109],
+        [-36, 104],
+        [36, 89],
+        [107, 54],
+        [179, 0],
+        [250, -39],
+        [321, -75],
+        [390, -112]
+      ],
+      "width": 7.5,
+      "surface": "paved",
+      "smooth": 320
+    }
+  ],
+  "zones": [
+    {
+      "id": "valley_woodland",
+      "polygon": [
+        [-1490, -725],
+        [680, -725],
+        [680, 680],
+        [-1490, 680]
+      ],
+      "species": {
+        "pine": 0.55,
+        "oak": 0.38,
+        "rock": 0.07
+      },
+      "density": 0.5,
+      "seed": 601
+    },
+    {
+      "id": "corridor_woodland",
+      "polygon": [
+        [-660, -20],
+        [-330, -20],
+        [-330, 340],
+        [-660, 340]
+      ],
+      "species": {
+        "pine": 0.55,
+        "oak": 0.38,
+        "rock": 0.07
+      },
+      "density": 0.4,
+      "seed": 600
+    },
+    {
+      "id": "east_fields_beyond",
+      "polygon": [
+        [-640, 30],
+        [-530, 20],
+        [-530, 170],
+        [-640, 175]
+      ],
+      "species": {
+        "oak": 0.6,
+        "pine": 0.25,
+        "rock": 0.15
+      },
+      "density": 0.02,
+      "seed": 602
+    }
+  ]
+}

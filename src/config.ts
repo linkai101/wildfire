@@ -35,22 +35,34 @@ export const config = {
     chunkSize: 100,
     /** Vegetation chunk edge inside the playable area (bigger = fewer draw calls). */
     vegChunkSize: 200,
+    /** Far-LOD terrain chunks around the map's square (m): the detailed ground runs on past the edge. */
+    apron: 200,
+    /** Chunks within this distance of the map's play area get the near LOD (the rest of the square and the apron are far only). */
+    nearMargin: 100,
+    /** Fine tree scatter, tree and rock colliders and kit dressing reach this far past the play area (m); beyond it the square scatters at vegetation.cellEdge. */
+    detailMargin: 60,
+    /** The outer landscape's canopy paint deepens from farCanopy to outerCanopy over this distance (m). */
+    canopyFade: 700,
     /** Vertex spacing for near and far terrain LODs. */
     nearRes: 2,
     farRes: 10,
     /** Camera distance at which a chunk switches to the far LOD. */
     terrainLodDistance: 190,
+    /** Edge of the vegetation chunks outside the playable area (m). */
+    outerVegChunk: 300,
     /** Half-size of the low-detail landscape around the playable area. */
     outerExtent: 2500,
-    /** Vertex spacing of the outer landscape (must divide half the playable size). */
+    /** Paved roads run on as ribbons this far past the chunk terrain, over the outer landscape (m). */
+    roadReach: 1500,
+    /** Vertex spacing of the outer landscape (must divide the chunk size). */
     outerRes: 50,
     /** Depth of the skirts that hide cracks between chunks and LODs. */
     skirtDepth: 6,
-    /** How strongly far terrain is painted with forest canopy colour. */
+    /** How strongly far terrain is painted with forest canopy colour at the apron's outer edge (none inside the map). */
     farCanopy: 0.6,
     outerCanopy: 0.9,
-    /** Half-size of the area that gets outer tree instances (beyond: painted canopy only). */
-    outerTreeExtent: 1200,
+    /** Half-size of the area around the playable centre that gets outer tree instances (beyond: painted canopy only). */
+    outerTreeExtent: 1300,
   },
 
   height: {
@@ -58,7 +70,9 @@ export const config = {
     hillAmp: 9,
     detailScale: 55,
     detailAmp: 1.6,
-    /** Distance from centre where the valley walls start and reach full height. */
+    /** Valley floor kept around the map's square before the valley walls start (m). */
+    basinMargin: 120,
+    /** The walls reach full height bowlEnd - bowlStart past the valley floor (m). */
     bowlStart: 210,
     bowlEnd: 1000,
     bowlAmp: 120,
@@ -80,6 +94,14 @@ export const config = {
     lakeFreeboard: 0.4,
     /** Extra width over which trails blend back into natural ground. */
     pathBlend: 7,
+    /** Bank blend beside roads with a smoothed profile (`smooth`), which cut and fill more (m). */
+    /** A smoothed road cuts or fills at most this much (m), eased over roadMaxCutEase (m) of its length. */
+    roadMaxCut: 5,
+    roadMaxCutEase: 80,
+    roadBankBlend: 20,
+    /** ...widened where the road cuts or fills: this many metres out per metre of height, up to roadBankMax (m). */
+    roadBankRun: 7,
+    roadBankMax: 90,
     /** Spacing when resampling path splines. */
     pathSampleStep: 4,
     /** How far each path surface sits below its banks at the centreline (m): trails are worn in, roads are level. */
@@ -99,6 +121,9 @@ export const config = {
     /** Jittered-grid cell size inside and outside the playable area. */
     cellInner: 5,
     cellOuter: 11,
+    /** Outer tree chunks within edgeRing (m) of the map's square use cellEdge instead, so density carries on past the edge. */
+    cellEdge: 6,
+    edgeRing: 300,
     /** LOD boundaries (metres) and dithered crossfade width. */
     lod01: 60,
     lod12: 170,
@@ -144,6 +169,10 @@ export const config = {
    * and the ground cover. Rebuild to see ground colour changes.
    */
   habitat: {
+    /** Forest density is averaged over this radius (m) for the ground's colour, so the forest floor fades in at zone edges. */
+    forestBlur: 28,
+    /** ...sampled on a grid this fine (m) and interpolated. */
+    forestBlurGrid: 8,
     forestFrom: 0.15,
     forestTo: 0.55,
     shoreWidth: 7,
@@ -162,6 +191,8 @@ export const config = {
     litterAmount: 0.7,
     /** How strongly trail edges look trampled, and the shore wet and green. */
     trampled: 0.55,
+    /** How much of the steep-ground rock colour shows on a path's own banks (0 = grassed, 1 = full rock). */
+    bankRock: 0.2,
     /** How much worn patches show on the paved road, and dirt shows through gravel. */
     asphaltWear: 0.6,
     gravelDirt: 0.45,
@@ -282,10 +313,79 @@ export const config = {
     streetLamp: { height: 4.2, post: '#2C3632', glass: '#F6E2AE' },
   },
 
+  /**
+   * Paved road ribbons (src/world/Roads.ts), after the Modular Roads pack:
+   * asphalt, a yellow line inset from each edge, a dashed white centre line,
+   * pale shoulders. Rebuild to see changes.
+   */
+  roads: {
+    /** Sample spacing along the road (m). */
+    step: 1,
+    /** Height above the ground (m), plus this much per metre of half-width (wider roads win overlaps). */
+    lift: 0.07,
+    liftPerMetre: 0.002,
+    /** Markings sit this much above the asphalt, shoulders this much below. */
+    markLift: 0.012,
+    asphalt: '#6A6670',
+    edgeLine: '#D9A43A',
+    centreLine: '#EEE8DA',
+    shoulder: '#A49C90',
+    shoulderWidth: 0.7,
+    lineWidth: 0.16,
+    /** Edge lines this far in from the road edge (m). */
+    edgeInset: 0.45,
+    dashLength: 3,
+    dashGap: 6,
+    /** Roads narrower than this get no centre line. */
+    centreMinWidth: 5,
+    /** Markings stop this far (m) before running onto another paved road. */
+    junctionMargin: 0.6,
+    /** Depth offset that keeps the ribbon over coarse far terrain. */
+    polygonOffset: -4,
+  },
+
+  /**
+   * Placeholder structures (`structure` props, src/world/props/placeholders.ts):
+   * plain blocks until real buildings replace them. Per role: wall colours
+   * (one picked per building), roof colour and shape, and the default size.
+   * Rebuild to see changes.
+   */
+  placeholders: {
+    plinthHeight: 0.3,
+    /** How far the plinth reaches below the base, hiding sloping ground (m), and its colour. */
+    plinthDepth: 1.2,
+    plinth: '#8A7E70',
+    overhang: 0.4,
+    /** Gable rise as a fraction of the roof's depth, and the thickness of flat roofs. */
+    roofPitch: 0.3,
+    flatRoof: 0.35,
+    /** Random brightness shift per building (fraction). */
+    colorJitter: 0.06,
+    awning: { colorA: '#B8452E', colorB: '#EFE6D2', stripe: 1.2, depth: 2, height: 2.9 },
+    roles: {
+      house: { walls: ['#D9C9A3', '#CDBB98', '#C9B48E', '#D6C3A6', '#BFB59A'], roofColor: '#6A5A4E', roof: 'gable', height: 3.4, footprint: [11, 9] },
+      shop: { walls: ['#E3BD84', '#D9AE73'], roofColor: '#5E5048', roof: 'flat', height: 4.6, footprint: [18, 12] },
+      fireStation: { walls: ['#D98E68'], roofColor: '#5A4A44', roof: 'flat', height: 6.5, footprint: [26, 17] },
+      careHome: { walls: ['#DDBFA3'], roofColor: '#6A5A50', roof: 'gable', height: 6, footprint: [37, 22] },
+      barn: { walls: ['#B98A55'], roofColor: '#5E4A3E', roof: 'gable', height: 6, footprint: [26, 14] },
+      cabin: { walls: ['#B48650'], roofColor: '#6E3E30', roof: 'gable', height: 3, footprint: [11, 8] },
+      hut: { walls: ['#C99A5A'], roofColor: '#A8483A', roof: 'gable', height: 2.8, footprint: [6, 5] },
+      shed: { walls: ['#B8B0A2'], roofColor: '#6A6662', roof: 'flat', height: 3.2, footprint: [14, 8] },
+      trailer: { walls: ['#D8D2C4'], roofColor: '#B8B2A6', roof: 'flat', height: 2.6, footprint: [9, 2.6] },
+      tank: { walls: ['#D6D2C8'], roofColor: '#D6D2C8', roof: 'none', height: 1.4, footprint: [4.5, 1.6] },
+      woodpile: { walls: ['#8A6440'], roofColor: '#8A6440', roof: 'none', height: 1.3, footprint: [6, 1.6] },
+      dock: { walls: ['#9A7650'], roofColor: '#9A7650', roof: 'none', height: 0.3, footprint: [3, 16] },
+      gate: { walls: ['#B8452E'], roofColor: '#B8452E', roof: 'none', height: 0.25, footprint: [6, 0.25] },
+      sign: { walls: ['#8A6440'], roofColor: '#4A5A44', roof: 'flat', height: 2, footprint: [2.4, 0.3] },
+    } as Record<string, { walls: string[]; roofColor: string; roof: 'gable' | 'flat' | 'none'; height: number; footprint: [number, number] }>,
+  },
+
   water: {
     rippleScale: 0.35,
     rippleSpeed: 0.5,
     foamWidth: 0.35,
+    /** Light (sky ambient + sun) at which the shore foam shows its full colour; less light dims it (night). */
+    foamLightRef: 0.55,
     shallowDepth: 2.5,
     fresnelPower: 3,
     glitter: 0.8,
@@ -401,6 +501,11 @@ export const config = {
     /** Trees and rocks within this radius of the player get colliders. */
     streamRadius: 60,
     streamRefreshDistance: 5,
+    /**
+     * The player never gets closer than this to the map's edge (m). Invisible walls stop them about
+     * 1.3 m in; this hard limit is a backstop behind them.
+     */
+    boundsInset: 1,
     /** Players may wade until the water is this deep. */
     lakeWadeDepth: 0.55,
     /** Grid cell (m) of the deep-water blockers. */
@@ -477,7 +582,7 @@ export const config = {
 
   camera: {
     eyeHeight: 1.65,
-    /** Default pitch for screenshot vantage points (degrees, positive = up). */
+    /** Default pitch for ?cam captures (degrees, positive = up). */
     shotPitchDeg: 3,
   },
 
@@ -503,6 +608,8 @@ export const config = {
     contourStep: 10,
     contourStrength: 0.18,
     waterColor: '#5D8FA0',
+    /** Dashed outline of the play area (the ground the player can walk). */
+    playAreaColor: 'rgba(255,243,220,.85)',
     treeColor: '#2E3B26',
     rockColor: '#8C8478',
     /** Tree dot radius (map pixels at `resolution`). */
@@ -513,7 +620,6 @@ export const config = {
     viewAlpha: 0.22,
     markerColors: {
       playerSpawn: '#7CE07C',
-      vantage: '#F2C14E',
       actorSpawn: '#E07CC5',
       cameraPoint: '#7CC0E0',
     } as Record<string, string>,

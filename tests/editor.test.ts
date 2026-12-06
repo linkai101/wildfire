@@ -25,8 +25,8 @@ describe('level validator', () => {
     const errors = validateLevel(l);
     expect(errors).toContain('props[1] (rock_9).scale must be > 0');
     expect(errors.some((e) => e.includes('duplicate id "rock_9"'))).toBe(true);
-    expect(errors.some((e) => e.startsWith('markers[7] (m).kind'))).toBe(true);
-    expect(errors.some((e) => e.includes('markers[7] (m).position'))).toBe(true);
+    expect(errors.some((e) => e.startsWith('markers[1] (m).kind'))).toBe(true);
+    expect(errors.some((e) => e.includes('markers[1] (m).position'))).toBe(true);
     expect(errors.some((e) => e.includes('triggers[0] (t).size must be [radius]'))).toBe(true);
     expect(() => assertLevel(l)).toThrow(/level.json is invalid/);
   });

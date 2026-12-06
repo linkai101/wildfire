@@ -1,15 +1,20 @@
 /**
- * Screenshot harness: starts the Vite dev server, opens each vantage marker
- * in headless Chromium at a fixed time/preset, waits for window.__gameReady,
- * and writes PNGs to screenshots/. Compare them with reference/ by eye.
+ * Screenshot harness: starts the Vite dev server, opens each view in
+ * scripts/shot-views.json (written by scripts/build-world.ts: a camera per
+ * view, x, height above ground, z, yaw in radians, pitch in degrees) in
+ * headless Chromium at a fixed time/preset, waits for window.__gameReady, and
+ * writes PNGs to screenshots/ named <map>__<view>__<preset>.png. Compare them
+ * with reference/ by eye.
  *
- *   npm run shots                       golden hour from every vantage + every preset from the first vantage
- *   npm run shots -- --preset dusk      one preset from every vantage
+ *   npm run shots                       golden hour from every view + every preset from the start map's first view
+ *   npm run shots -- --map town         only the town's views
+ *   npm run shots -- --preset dusk      one preset from every view
  *   npm run shots -- --biome californiaFoothills
- *   npm run shots -- --only vantage_lake
- *   npm run shots -- --editor           the world editor (/editor) from its default view
+ *   npm run shots -- --only lookout     one view (with --map, or searched in every map)
+ *   npm run shots -- --cam "x,h,z,yaw,pitch"     from anywhere (with --map; ';' separates several)
+ *   npm run shots -- --editor           the world editor (/editor) from its default view (with --map)
  */
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
 
@@ -20,31 +25,37 @@ const arg = (name: string) => {
 };
 
 const root = new URL('..', import.meta.url).pathname;
-const level = JSON.parse(readFileSync(`${root}src/data/level.json`, 'utf8'));
+const world = JSON.parse(readFileSync(`${root}src/data/world.json`, 'utf8')) as { start: string };
+const mapIds = readdirSync(`${root}src/data/maps`).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, ''));
+const mapArg = arg('map');
+if (mapArg && !mapIds.includes(mapArg)) throw new Error(`No map "${mapArg}" (maps: ${mapIds.join(', ')})`);
+type View = { map: string; id: string; cam: number[] };
+const allViews = JSON.parse(readFileSync(`${root}scripts/shot-views.json`, 'utf8')) as View[];
 const presets = Object.keys(JSON.parse(readFileSync(`${root}src/data/art-presets.json`, 'utf8')).presets);
-const vantages: string[] = level.markers.filter((m: { kind: string }) => m.kind === 'vantage').map((m: { id: string }) => m.id);
 const only = arg('only');
 const biome = arg('biome');
 const presetArg = arg('preset');
 const width = Number(arg('width') ?? 1280);
 const height = Number(arg('height') ?? 720);
 
-type Shot = { marker: string; preset: string; cam?: string; editor?: boolean };
+type Shot = { map: string; name: string; preset: string; cam?: string; editor?: boolean };
 const shots: Shot[] = [];
 const editorShot = args.includes('--editor');
-const views = only ? [only] : vantages;
+const maps = mapArg ? [mapArg] : [world.start, ...mapIds.filter((m) => m !== world.start)];
+const views = maps.flatMap((map) => allViews.filter((v) => v.map === map && (!only || v.id === only)).map((v) => ({ map, name: v.id, cam: v.cam.join(',') })));
 const camArg = arg('cam');
 if (editorShot) {
-  shots.push({ marker: 'editor', preset: 'default', editor: true });
+  shots.push({ map: maps[0], name: 'editor', preset: 'default', editor: true });
 } else if (camArg) {
   // e.g. --cam "0,400,600,0,-35" (repeatable with ';')
-  camArg.split(';').forEach((c, i) => shots.push({ marker: `cam${i}`, preset: presetArg ?? 'goldenHour', cam: c }));
+  camArg.split(';').forEach((c, i) => shots.push({ map: maps[0], name: `cam${i}`, preset: presetArg ?? 'goldenHour', cam: c }));
 } else if (presetArg) {
-  for (const v of views) shots.push({ marker: v, preset: presetArg });
+  for (const v of views) shots.push({ ...v, preset: presetArg });
 } else {
-  for (const v of views) shots.push({ marker: v, preset: 'goldenHour' });
-  if (!only) for (const p of presets) if (p !== 'goldenHour') shots.push({ marker: views[0], preset: p });
+  for (const v of views) shots.push({ ...v, preset: 'goldenHour' });
+  if (!only && !mapArg && views[0]) for (const p of presets) if (p !== 'goldenHour') shots.push({ ...views[0], preset: p });
 }
+if (!shots.length) throw new Error(`No shots (${only ? `no view "${only}"` : 'no views'})`);
 
 mkdirSync(`${root}screenshots`, { recursive: true });
 const server = await createServer({ root, server: { port: 5199, strictPort: false }, logLevel: 'error' });
@@ -68,19 +79,19 @@ try {
     const t0 = Date.now();
     if (s.editor) {
       // Fresh camera: the editor remembers its last view in localStorage.
-      await page.goto(`${url}editor`);
-      await page.evaluate(() => localStorage.removeItem('wildfire.editor.camera.v2'));
-      await page.goto(`${url}editor`);
+      await page.goto(`${url}editor?map=${s.map}`);
+      await page.evaluate(() => localStorage.clear());
+      await page.goto(`${url}editor?map=${s.map}`);
       await page.waitForFunction(() => window.__editorReady === true, null, { timeout: 120_000 });
       await page.waitForTimeout(2500); // the minimap bakes over a few hundred frames
     } else {
-      const q = new URLSearchParams(s.cam ? { cam: s.cam, preset: s.preset } : { shot: s.marker, preset: s.preset });
+      const q = new URLSearchParams({ map: s.map, cam: s.cam!, preset: s.preset });
       if (biome) q.set('biome', biome);
       await page.goto(`${url}?${q}`);
       await page.waitForFunction(() => window.__gameReady === true, null, { timeout: 120_000 });
       await page.waitForTimeout(400);
     }
-    const file = s.editor ? `${root}screenshots/editor.png` : `${root}screenshots/${s.marker}__${s.preset}${biome ? `__${biome}` : ''}.png`;
+    const file = s.editor ? `${root}screenshots/${s.map}__editor.png` : `${root}screenshots/${s.map}__${s.name}__${s.preset}${biome ? `__${biome}` : ''}.png`;
     await page.screenshot({ path: file });
     console.log(`${file.replace(root, '')}  (${Date.now() - t0} ms)`);
     written.push(file);

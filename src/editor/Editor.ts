@@ -7,7 +7,9 @@
  *  - tools: Q hand (left-drag pans), W move, E rotate, R scale; X switches the
  *    gizmo between global and local axes; hold Ctrl/Cmd while dragging to snap
  *  - click to select; place from the Add menu; undo/redo, duplicate, delete
- *  - Save is manual (Ctrl/Cmd+S or the button): it writes src/data/level.json
+ *  - one map at a time (?map=<id>, or the toolbar's map menu); the other maps
+ *    of the world stand around it as scenery
+ *  - Save is manual (Ctrl/Cmd+S or the button): it writes src/data/maps/<id>.json
  *    through the dev server (vite.config.ts), or downloads it from a production build
  *
  * Hand-placed props are drawn by EntityViews so edits show at once. The world
@@ -25,6 +27,7 @@ import { Overlay } from '../debug/Overlay';
 import { KitLibrary } from '../world/kit/KitLibrary';
 import { propTypes } from '../world/PropRegistry';
 import type { Level } from '../world/levelTypes';
+import { mapUrl, type WorldContext, type WorldMapEntry } from '../world/worldDef';
 import { validateLevel } from '../world/levelValidate';
 import { formatLevelJson } from '../world/levelFormat';
 import { EditorCamera } from './EditorCamera';
@@ -44,7 +47,8 @@ const TOOLS: Record<EntityKind, Tool[]> = {
 };
 
 /** Last camera (pivot, distance, yaw, pitch), so a reload comes back to the same view. */
-const CAMERA_KEY = 'wildfire.editor.camera.v2';
+/** Last camera per map: `${CAMERA_KEY}.<mapId>`. */
+const CAMERA_KEY = 'wildfire.editor.camera.v3';
 const CLICK_SLOP = 4;
 const DEG = Math.PI / 180;
 /** Left edge of the viewport area (clear of the Hierarchy), for the stats overlay. */
@@ -52,6 +56,16 @@ const VIEWPORT_LEFT = '266px';
 const VIEWPORT_TOP = '42px';
 
 type Drag = 'orbit' | 'pan' | 'zoom';
+
+/** What the editor opens: one map. */
+export interface EditorMap {
+  id: string;
+  level: Level;
+  /** The rest of the world, seen in the distance. */
+  context: WorldContext;
+  /** Every map in the world, for the map menu. */
+  maps: WorldMapEntry[];
+}
 
 interface Placing {
   template: PlaceTemplate;
@@ -61,9 +75,10 @@ interface Placing {
 }
 
 export class Editor {
-  static async create(container: HTMLElement, level: Level): Promise<Editor> {
+  /** Edit one map (its saved level). */
+  static async create(container: HTMLElement, map: EditorMap): Promise<Editor> {
     const kit = await KitLibrary.load();
-    return new Editor(container, level, kit);
+    return new Editor(container, map, kit);
   }
 
   readonly doc: LevelDoc;
@@ -98,14 +113,19 @@ export class Editor {
   private last = performance.now();
   private lastCamSave = 0;
 
-  private constructor(container: HTMLElement, level: Level, kit: KitLibrary) {
-    this.doc = new LevelDoc(level, config.editor.historyLimit);
-    this.stage = new Stage(container, this.doc.level, kit, { drawHandPlaced: false });
+  readonly mapId: string;
+  private maps: WorldMapEntry[];
+
+  private constructor(container: HTMLElement, map: EditorMap, kit: KitLibrary) {
+    this.mapId = map.id;
+    this.maps = map.maps;
+    this.doc = new LevelDoc(map.level, config.editor.historyLimit);
+    this.stage = new Stage(container, this.doc.level, kit, { drawHandPlaced: false, context: map.context });
     const canvas = this.stage.canvas;
     this.input = new Input(canvas, { base: 'menu', dragLook: true });
     this.rig = new CameraRig(this.stage.camera, this.input, null);
     this.rig.freeSpeedScale = config.editor.flySpeeds[this.flySpeed];
-    this.cam = new EditorCamera(this.rig, (x, z) => this.groundAt(x, z), this.doc.level.terrain.size / 2);
+    this.cam = new EditorCamera(this.rig, (x, z) => this.groundAt(x, z), this.doc.level.terrain.size / 2, this.doc.level.terrain.center ?? [0, 0]);
     this.views = new EntityViews(kit, () => this.stage.world);
     this.stage.scene.add(this.views.group);
     this.views.sync(this.doc);
@@ -281,7 +301,10 @@ export class Editor {
       },
       newSeed: () => Math.floor(Math.random() * 1e6),
       thumbnail: (t) => (t.thumb ? this.thumbs.get(t.thumb) : null),
-      playUrl: `${import.meta.env.BASE_URL}?debug=1`,
+      playUrl: `${import.meta.env.BASE_URL}?debug=1&map=${this.mapId}`,
+      maps: this.maps,
+      currentMap: this.mapId,
+      switchMap: (id) => this.switchMap(id),
       keys: KEYS.filter((k) => k.keys).map((k) => ({ keys: k.keys, label: k.label })),
     };
   }
@@ -384,7 +407,17 @@ export class Editor {
     this.ui.setStatus('Ready');
   }
 
-  /** Manual save only: validate, then write level.json (dev) or download it (production). */
+  /** Open another map (reloads the page; asks first if there are unsaved changes). */
+  switchMap(id: string): void {
+    if (id === this.mapId) return;
+    if (this.doc.dirty && !confirm(`Discard unsaved changes to ${this.mapId}?`)) {
+      this.ui.refresh();
+      return;
+    }
+    location.assign(mapUrl(location.href, id));
+  }
+
+  /** Manual save only: validate, then write maps/<id>.json (dev) or download it (production). */
   async save(): Promise<void> {
     if (!this.doc.dirty) return;
     const errors = validateLevel(this.doc.level);
@@ -396,16 +429,16 @@ export class Editor {
     const text = formatLevelJson(this.doc.level);
     try {
       if (import.meta.env.DEV) {
-        const res = await fetch(`${import.meta.env.BASE_URL}__editor/level`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: text });
+        const res = await fetch(`${import.meta.env.BASE_URL}__editor/level?map=${encodeURIComponent(this.mapId)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: text });
         if (!res.ok) throw new Error(await res.text());
-        this.ui.setStatus('Saved src/data/level.json', 'ok');
+        this.ui.setStatus(`Saved src/data/maps/${this.mapId}.json`, 'ok');
       } else {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-        a.download = 'level.json';
+        a.download = `${this.mapId}.json`;
         a.click();
         URL.revokeObjectURL(a.href);
-        this.ui.setStatus('Downloaded level.json', 'ok');
+        this.ui.setStatus(`Downloaded ${this.mapId}.json`, 'ok');
       }
       this.doc.markSaved();
       this.ui.refresh();
@@ -418,7 +451,7 @@ export class Editor {
 
   private placeCamera(): void {
     try {
-      const s = JSON.parse(localStorage.getItem(CAMERA_KEY) ?? 'null') as number[] | null;
+      const s = JSON.parse(localStorage.getItem(`${CAMERA_KEY}.${this.mapId}`) ?? 'null') as number[] | null;
       if (s && s.length === 6 && s.every(Number.isFinite)) {
         this.cam.set(new Vector3(s[0], s[1], s[2]), s[3], s[4], s[5]);
         return;
@@ -592,9 +625,8 @@ export class Editor {
     return this.stage.world.sampler.height(x, z);
   }
 
-  /** Map pins from the document (cheap: a few dozen entities). */
+  /** Map pins from the document: dressing areas and triggers (props and markers are not pinned). */
   private pins(): MapPin[] {
-    const m = config.minimap;
     const sel = this.selection;
     const is = (kind: EntityKind, id: string) => sel?.kind === kind && sel.id === id;
     const out: MapPin[] = [];
@@ -603,8 +635,6 @@ export class Editor {
       for (const a of l.dressing?.areas ?? []) out.push({ x: a.center[0], z: a.center[1], color: config.editor.areaColor, shape: 'circle', radius: a.radius, selected: is('area', a.id) });
     }
     for (const t of l.triggers) out.push({ x: t.position[0], z: t.position[2], color: config.editor.triggerColor, shape: 'square', selected: is('trigger', t.id) });
-    for (const p of l.props) out.push({ x: p.position[0], z: p.position[2], color: m.propColor, shape: 'square', selected: is('prop', p.id) });
-    for (const k of l.markers) out.push({ x: k.position[0], z: k.position[2], color: m.markerColors[k.kind] ?? m.propColor, shape: 'arrow', yaw: k.rotationY ?? 0, selected: is('marker', k.id) });
     return out;
   }
 
@@ -634,7 +664,7 @@ export class Editor {
       this.lastCamSave = now;
       const { pivot, distance } = this.cam;
       const f = this.rig.free;
-      localStorage.setItem(CAMERA_KEY, JSON.stringify([pivot.x, pivot.y, pivot.z, distance, f.yaw, f.pitch].map((v) => Math.round(v * 1000) / 1000)));
+      localStorage.setItem(`${CAMERA_KEY}.${this.mapId}`, JSON.stringify([pivot.x, pivot.y, pivot.z, distance, f.yaw, f.pitch].map((v) => Math.round(v * 1000) / 1000)));
     }
   }
 }
@@ -663,7 +693,7 @@ const KEYS: { codes: string[]; keys: string; label: string; mod?: boolean; shift
   { codes: ['KeyZ'], mod: true, shift: false, keys: '⌘/Ctrl Z', label: 'Undo', run: (ed) => ed.doc.undo() },
   { codes: ['KeyZ'], mod: true, shift: true, keys: '⌘/Ctrl Shift Z', label: 'Redo', run: (ed) => ed.doc.redo() },
   { codes: ['KeyY'], mod: true, keys: '', label: '', run: (ed) => ed.doc.redo() },
-  { codes: ['KeyS'], mod: true, keys: '⌘/Ctrl S', label: 'Save level.json', run: (ed) => void ed.save() },
+  { codes: ['KeyS'], mod: true, keys: '⌘/Ctrl S', label: 'Save the map', run: (ed) => void ed.save() },
   { codes: ['Escape'], keys: 'Esc', label: 'Close menu / cancel placing / clear selection', run: (ed) => ed.escape() },
   { codes: [], keys: 'F3', label: 'Stats overlay', run: () => {} },
 ];

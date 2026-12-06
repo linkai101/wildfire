@@ -1,15 +1,25 @@
 /**
  * Builds the environment from level data: terrain, lake, ridgelines,
- * vegetation, grass, props and kit dressing. `rebuild()` tears it down and builds again
- * (palette or terrain edits in the tuning panel).
+ * vegetation, grass, roads, props and kit dressing. `rebuild()` tears it down
+ * and builds again (palette or terrain edits in the tuning panel).
+ *
+ * One map at a time. With a world context (worldDef.ts) the ground, the
+ * lake and the forest beyond the map's square come from the whole world, and
+ * the other maps' buildings stand there as one merged scenery mesh (no
+ * colliders, no shadows), so distant landmarks show without being built in
+ * detail.
  */
-import { Group, Mesh, type Scene, type Vector3, type WebGLRenderer } from 'three';
+import { BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, Quaternion, Vector3, type Scene, type WebGLRenderer } from 'three';
 import { config } from '../config';
 import { biomes, type BiomeName } from '../art/palette';
 import { createStylisedMaterial, type StylisedMaterialHandle } from '../art/StylisedMaterial';
 import { HeightSampler } from './HeightSampler';
 import { WorldFields } from './fields';
-import type { Level } from './levelTypes';
+import type { Level, LevelProp } from './levelTypes';
+import { growRect, playableRect } from './levelTypes';
+import { playAreaOf } from './playArea';
+import { mergeGround, mergeZones, type WorldContext } from './worldDef';
+import { Roads } from './Roads';
 import { Terrain } from './Terrain';
 import { Water } from './Water';
 import { Ridgelines } from './Ridgelines';
@@ -33,6 +43,8 @@ export interface WorldOptions {
    * them itself so they move instantly; their scatter clearances still apply.
    */
   drawHandPlaced?: boolean;
+  /** The rest of the world, when the level is one map of several. */
+  context?: WorldContext | null;
 }
 
 export class World {
@@ -45,11 +57,14 @@ export class World {
   grass!: Grass;
   groundCover!: GroundCover;
   dressing!: KitDressing;
+  roads!: Roads;
   private kitStyles!: KitStyles;
   readonly root = new Group();
   private props = new Group();
+  private scenery: Mesh | null = null;
   private propMat: StylisedMaterialHandle;
   private terrainMat: StylisedMaterialHandle;
+  private roadMat: StylisedMaterialHandle;
   biomeName: BiomeName;
   /** Static collision for props, already in world space. */
   staticCollision: PropCollision[] = [];
@@ -66,6 +81,8 @@ export class World {
     this.biomeName = (biomeOverride && biomeOverride in biomes ? biomeOverride : level.biome) as BiomeName;
     this.propMat = createStylisedMaterial({});
     this.terrainMat = createStylisedMaterial({});
+    this.roadMat = createStylisedMaterial({});
+    this.roadMat.material.polygonOffset = true;
     this.scene.add(this.root);
     this.build();
   }
@@ -74,14 +91,21 @@ export class World {
     const t0 = performance.now();
     const level = this.level;
     const biome = biomes[this.biomeName];
-    this.sampler = new HeightSampler(level, config.height);
-    this.fields = new WorldFields(this.sampler, level.zones, biome, config.vegetation, level.terrain.size, level.terrain.seed);
+    const ctx = this.opts.context ?? null;
+    const playable = playableRect(level);
+    this.sampler = new HeightSampler(mergeGround(level, ctx), config.height, ctx?.basin);
+    this.fields = new WorldFields(this.sampler, mergeZones(level, ctx), biome, config.vegetation, playable, level.terrain.seed, playAreaOf(level));
 
-    this.terrain = new Terrain(this.fields, level.terrain.size, this.terrainMat.material, this.terrainMat.depth);
+    this.terrain = new Terrain(this.fields, playable, this.terrainMat.material, this.terrainMat.depth);
     this.root.add(this.terrain.group);
 
     this.water = new Water(this.fields);
     if (this.water.mesh) this.root.add(this.water.mesh);
+
+    this.roadMat.material.polygonOffsetFactor = config.roads.polygonOffset;
+    this.roadMat.material.polygonOffsetUnits = config.roads.polygonOffset;
+    this.roads = new Roads(this.sampler, [...(ctx?.paths ?? []), ...level.paths], this.roadMat.material, growRect(Terrain.extentOf(playable), config.world.roadReach));
+    this.root.add(this.roads.group);
 
     this.ridges = new Ridgelines();
     this.root.add(this.ridges.group);
@@ -130,6 +154,11 @@ export class World {
       }
     }
     this.root.add(this.props);
+    if (ctx) {
+      this.scenery = this.buildScenery(ctx.props, clearances, extraTrees);
+      if (this.scenery) this.root.add(this.scenery);
+      clearances.push(...ctx.clearings);
+    }
 
     this.kitStyles = new KitStyles(this.kit);
     this.dressing = new KitDressing(this.kit, this.kitStyles, this.dressingItems(clearances));
@@ -139,7 +168,7 @@ export class World {
     if (!draw) clearances.push(...this.kitPropClearances());
     for (const a of level.dressing?.areas ?? []) if (a.clearVegetation) clearances.push({ x: a.center[0], z: a.center[1], r: a.radius });
 
-    this.vegetation = new Vegetation(this.fields, level.terrain.size, clearances, [...extraTrees, ...this.dressing.treeInstances], this.kit, this.kitStyles, this.renderer);
+    this.vegetation = new Vegetation(this.fields, playable, clearances, [...extraTrees, ...this.dressing.treeInstances], this.kit, this.kitStyles, this.renderer);
     this.root.add(this.vegetation.group);
 
     this.grass = new Grass(this.fields);
@@ -148,13 +177,45 @@ export class World {
     console.info(`World built in ${(performance.now() - t0).toFixed(0)} ms (${this.vegetation.instanceCount} near-LOD instances, ${this.dressing.count} kit models)`);
   }
 
+  /**
+   * The other maps' props as one mesh (one draw call for a whole town):
+   * no colliders, no shadow casting. Their footprints clear the scatter, and
+   * tree props join the vegetation.
+   */
+  private buildScenery(props: LevelProp[], clearances: Clearance[], trees: ScatterInstance[]): Mesh | null {
+    const parts: BufferGeometry[] = [];
+    const m = new Matrix4();
+    const q = new Quaternion();
+    for (const p of props) {
+      const [x, y, z] = p.position;
+      const ground = this.sampler.height(x, z);
+      if (treePropTypes.has(p.type)) {
+        trees.push({ species: p.type, x, y: ground, z, rotY: p.rotationY, scale: p.scale, tint: 1, variant: Number(p.params?.variant ?? 0) });
+        continue;
+      }
+      const def = propTypes[p.type];
+      if (!def) continue;
+      const g = def.build(this.fields.pal, p.params ?? {});
+      g.applyMatrix4(m.compose(_v.set(x, ground + y, z), q.setFromAxisAngle(_up, p.rotationY), _s.setScalar(p.scale)));
+      parts.push(g);
+      clearances.push({ x, z, r: clearRadiusOf(def, p.params ?? {}, p.scale) });
+    }
+    const merged = mergeFlat(parts);
+    for (const g of parts) g.dispose();
+    if (!merged) return null;
+    const mesh = new Mesh(merged, this.propMat.material);
+    mesh.receiveShadow = true;
+    mesh.name = 'scenery';
+    return mesh;
+  }
+
   /** Kit models from level dressing (areas, trail edges) and `kit` props. */
   private dressingItems(propClearances: Clearance[]): PlacedKitItem[] {
     const s = this.sampler;
     const nrm: [number, number, number] = [0, 1, 0];
     const env: DressingEnv = {
       accept: (x, z, rules) => {
-        if (!this.fields.isPlayable(x, z)) return false;
+        if (!this.fields.isPlayable(x, z) || this.fields.playDistance(x, z) > config.world.detailMargin) return false;
         if (s.waterLevel !== null && s.height(x, z) < s.waterLevel + config.kit.waterClearance) return false;
         const hit = s.nearestPath(x, z);
         if (hit && hit.distance < hit.halfWidth + rules.pathMargin) return false;
@@ -238,6 +299,7 @@ export class World {
   private disposeContent(): void {
     this.terrain.dispose();
     this.water.dispose();
+    this.roads.dispose();
     this.ridges.dispose();
     this.vegetation.dispose();
     this.grass.dispose();
@@ -247,6 +309,33 @@ export class World {
     this.props.traverse((o) => {
       if (o instanceof Mesh) o.geometry.dispose();
     });
+    this.scenery?.geometry.dispose();
+    this.scenery = null;
     this.root.clear();
   }
+}
+
+const _v = new Vector3();
+const _s = new Vector3();
+const _up = new Vector3(0, 1, 0);
+
+/** Concatenate non-indexed geometries that share the same attributes (the prop builders' output). */
+function mergeFlat(parts: BufferGeometry[]): BufferGeometry | null {
+  if (!parts.length) return null;
+  const names = Object.keys(parts[0].attributes);
+  const out = new BufferGeometry();
+  for (const name of names) {
+    const size = parts[0].getAttribute(name).itemSize;
+    const arrays = parts.map((g) => g.getAttribute(name)?.array as Float32Array | undefined);
+    if (arrays.some((a) => !a)) continue;
+    const data = new Float32Array(arrays.reduce((n, a) => n + a!.length, 0));
+    let o = 0;
+    for (const a of arrays) {
+      data.set(a!, o);
+      o += a!.length;
+    }
+    out.setAttribute(name, new BufferAttribute(data, size));
+  }
+  out.computeBoundingSphere();
+  return out;
 }

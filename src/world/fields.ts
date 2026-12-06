@@ -7,20 +7,15 @@ import type { Config } from '../config';
 import type { BiomeDef } from '../art/palette';
 import { hexToLinear, type RGB } from '../art/color';
 import type { HeightSampler } from './HeightSampler';
-import type { LevelZone, Vec2 } from './levelTypes';
+import type { LevelZone, Rect, Vec2 } from './levelTypes';
+import { inRect } from './levelTypes';
 import { Noise2D, clamp, lerp, smoothstep } from './noise';
 import { config } from '../config';
 import { habitatAt, type Habitat, type HabitatInputs, type HabitatRules } from './habitat';
 
-export function pointInPolygon(x: number, z: number, poly: Vec2[]): boolean {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, zi] = poly[i];
-    const [xj, zj] = poly[j];
-    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
-  }
-  return inside;
-}
+import { pointInPolygon, polygonDistance } from './playArea';
+
+export { pointInPolygon };
 
 export type LinearPalette = { [K in keyof BiomeDef['palette']]: RGB };
 
@@ -28,32 +23,47 @@ export class WorldFields {
   readonly pal: LinearPalette;
   private clearNoise: Noise2D;
   private colorNoise: Noise2D;
-  private half: number;
+  private zoneBoxes: Rect[];
 
+  /**
+   * Wherever a zone lies, it sets the forest, in the map's square or out of it.
+   * `playable` is the map's square, `playArea` the polygon the player walks inside it.
+   */
   constructor(
     readonly sampler: HeightSampler,
     readonly zones: LevelZone[],
     readonly biome: BiomeDef,
     readonly veg: Config['vegetation'],
-    playableSize: number,
+    readonly playable: Rect,
     seed: number,
+    readonly playArea: Vec2[] = [[playable.minX, playable.minZ], [playable.maxX, playable.minZ], [playable.maxX, playable.maxZ], [playable.minX, playable.maxZ]],
   ) {
     this.pal = Object.fromEntries(
       Object.entries(biome.palette).map(([k, v]) => [k, hexToLinear(v)]),
     ) as LinearPalette;
     this.clearNoise = new Noise2D(seed + 7);
     this.colorNoise = new Noise2D(seed + 13);
-    this.half = playableSize / 2;
+    this.zoneBoxes = zones.map((zn) => ({
+      minX: Math.min(...zn.polygon.map((p) => p[0])),
+      minZ: Math.min(...zn.polygon.map((p) => p[1])),
+      maxX: Math.max(...zn.polygon.map((p) => p[0])),
+      maxZ: Math.max(...zn.polygon.map((p) => p[1])),
+    }));
   }
 
   isPlayable(x: number, z: number): boolean {
-    return Math.abs(x) <= this.half && Math.abs(z) <= this.half;
+    return inRect(this.playable, x, z);
+  }
+
+  /** Distance from the play area (0 inside it). */
+  playDistance(x: number, z: number): number {
+    return polygonDistance(this.playArea, x, z);
   }
 
   /** The zone that owns this point (last listed wins), if any. */
   zoneAt(x: number, z: number): LevelZone | null {
     for (let i = this.zones.length - 1; i >= 0; i--) {
-      if (pointInPolygon(x, z, this.zones[i].polygon)) return this.zones[i];
+      if (inRect(this.zoneBoxes[i], x, z) && pointInPolygon(x, z, this.zones[i].polygon)) return this.zones[i];
     }
     return null;
   }
@@ -70,20 +80,21 @@ export class WorldFields {
   forestDensity(x: number, z: number): number {
     let base: number;
     let open = 1;
-    if (this.isPlayable(x, z)) {
-      const zone = this.zoneAt(x, z);
-      base = zone ? zone.density : 0;
-      open = zone?.clearings ?? 1;
+    const zone = this.zoneAt(x, z);
+    if (zone) {
+      base = zone.density;
+      open = zone.clearings ?? 1;
     } else {
-      base = this.veg.outerDensity;
+      // Unzoned playable ground is open; beyond it the biome's outer forest grows.
+      base = this.isPlayable(x, z) ? 0 : this.veg.outerDensity;
     }
     return clamp(base * this.biome.density * lerp(1, this.clearing(x, z), open), 0, 1);
   }
 
   speciesAt(x: number, z: number): Record<string, number> {
-    if (!this.isPlayable(x, z)) return this.biome.outerSpecies;
-    const base = this.zoneAt(x, z)?.species ?? this.biome.defaultSpecies;
-    return this.remap(base);
+    const zone = this.zoneAt(x, z);
+    if (!zone && !this.isPlayable(x, z)) return this.biome.outerSpecies;
+    return this.remap(zone?.species ?? this.biome.defaultSpecies);
   }
 
   private remapCache = new Map<Record<string, number>, Record<string, number>>();
@@ -116,6 +127,35 @@ export class WorldFields {
     return out;
   }
 
+  /**
+   * Forest density averaged over a ring of `habitat.forestBlur` metres: the forest floor fades in over
+   * that distance instead of switching colour at a zone's edge (zone density steps there).
+   */
+  forestCover(x: number, z: number): number {
+    // Smooth by construction, so it is sampled on a grid (cached) and interpolated.
+    const g = config.habitat.forestBlurGrid;
+    const fx = x / g, fz = z / g;
+    const ix = Math.floor(fx), iz = Math.floor(fz);
+    const tx = fx - ix, tz = fz - iz;
+    const a = this.coverAt(ix, iz), b = this.coverAt(ix + 1, iz), c = this.coverAt(ix, iz + 1), d = this.coverAt(ix + 1, iz + 1);
+    return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
+  }
+
+  private coverCache = new Map<number, number>();
+  private coverAt(ix: number, iz: number): number {
+    const key = (ix + 32768) * 65536 + (iz + 32768);
+    let v = this.coverCache.get(key);
+    if (v !== undefined) return v;
+    const g = config.habitat.forestBlurGrid;
+    const r = config.habitat.forestBlur;
+    const x = ix * g, z = iz * g;
+    let sum = this.forestDensity(x, z);
+    for (let i = 0; i < FOREST_TAPS; i++) sum += this.forestDensity(x + RING[i][0] * r, z + RING[i][1] * r);
+    v = sum / (FOREST_TAPS + 1);
+    this.coverCache.set(key, v);
+    return v;
+  }
+
   /** What grows here (habitat.ts). `h` is the ground height at (x, z). */
   habitat(x: number, z: number, h: number, out: Habitat): Habitat {
     const c = config.habitat;
@@ -126,7 +166,7 @@ export class WorldFields {
     const [ax, az] = c.dryAspect;
     const al = Math.hypot(ax, az) || 1;
     const hit = s.nearestPath(x, z);
-    this.habitatIn.forest = this.forestDensity(x, z);
+    this.habitatIn.forest = this.forestCover(x, z);
     this.habitatIn.shore = s.lake ? s.lake.distance(x, z) : Infinity;
     this.habitatIn.trailEdge = hit ? hit.distance - hit.halfWidth : Infinity;
     this.habitatIn.relief = h - mean;
@@ -184,9 +224,12 @@ export class WorldFields {
       mixInto(out, p.mudWet, wet * c.shoreWet);
     }
 
-    // Rock on steep ground; higher slopes go cooler.
+    // Rock on steep ground; higher slopes go cooler. A path's own cut and
+    // fill banks stay mostly grassed, so they do not read as a second path.
+    const hit = this.sampler.nearestPath(x, z);
+    const bank = hit ? 1 - smoothstep(hit.halfWidth + hit.blend * 0.7, hit.halfWidth + hit.blend, hit.distance) : 0;
     const slope = 1 - ny;
-    const rockT = smoothstep(0.22, 0.42, slope + (mottle - 0.5) * 0.08);
+    const rockT = smoothstep(0.22, 0.42, slope + (mottle - 0.5) * 0.08) * lerp(1, c.bankRock, bank);
     if (rockT > 0) {
       const rock: RGB = [0, 0, 0];
       lerpInto(p.rockLit, p.rockShade, smoothstep(0.35, 0.7, slope), rock);
@@ -194,7 +237,6 @@ export class WorldFields {
     }
 
     // Paths: dirt trails, gravel streets, the paved road.
-    const hit = this.sampler.nearestPath(x, z);
     const cover = this.sampler.pathCover(hit);
     if (hit && cover > 0) {
       const t: RGB = [0, 0, 0];
@@ -216,6 +258,8 @@ export class WorldFields {
 }
 
 const _n: [number, number, number] = [0, 1, 0];
+const FOREST_TAPS = 8;
+const RING: [number, number][] = Array.from({ length: FOREST_TAPS }, (_, i) => [Math.cos((i / FOREST_TAPS) * Math.PI * 2), Math.sin((i / FOREST_TAPS) * Math.PI * 2)]);
 const _hab: Habitat = { forestFloor: 0, meadow: 0, shore: 0, trailEdge: 0, dryness: 0 };
 
 function lerpInto(a: RGB, b: RGB, t: number, out: RGB): RGB {

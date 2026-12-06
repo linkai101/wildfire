@@ -37,7 +37,6 @@ const CATEGORY_GROUPS: Record<KitCategory, string> = {
 
 const MARKERS: { kind: MarkerKind; label: string }[] = [
   { kind: 'playerSpawn', label: 'Player spawn' },
-  { kind: 'vantage', label: 'Vantage (screenshot view)' },
   { kind: 'actorSpawn', label: 'Actor spawn' },
   { kind: 'cameraPoint', label: 'Camera point' },
 ];
