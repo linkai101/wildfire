@@ -5,7 +5,7 @@
  * render mesh).
  * (M2 adds .glb overrides from public/models/<type>.glb.)
  */
-import type { BufferGeometry } from 'three';
+import { BufferAttribute, type BufferGeometry } from 'three';
 import type { LinearPalette } from './fields';
 import type { ColliderShape, PropCollision } from '../physics/shapes';
 import { config } from '../config';
@@ -15,6 +15,25 @@ import {
 } from './props/buildings';
 import { buildRock } from './props/rocks';
 import { buildPlaceholder, placeholderSpec, placeholderTop } from './props/placeholders';
+import { townModel } from './town/TownModels';
+import { townModels } from './town/townManifest';
+import { BoxGeometry } from 'three';
+
+/** A loaded town model's geometry (a copy), or a small marker box before the models load. */
+function townModelGeometry(params: Record<string, unknown>): BufferGeometry {
+  const m = townModel(String(params.model));
+  if (m) return m.geometry.clone();
+  const g = new BoxGeometry(1, 1, 1).translate(0, 0.5, 0).toNonIndexed();
+  const n = g.getAttribute('position').count;
+  g.setAttribute('color', new BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+  g.deleteAttribute('uv');
+  return g;
+}
+
+/** A town model's footprint box (model space), or a 1 m box before the models load. */
+function townBox(params: Record<string, unknown>): { min: [number, number, number]; max: [number, number, number] } {
+  return townModel(String(params.model)) ?? { min: [-0.5, 0, -0.5], max: [0.5, 1, 0.5] };
+}
 
 export interface PropDef {
   build(pal: LinearPalette, params: Record<string, unknown>): BufferGeometry;
@@ -57,6 +76,32 @@ function townBuilding(kind: TownBuildingKind, build: PropDef['build'], porchDept
 }
 
 export const propTypes: Record<string, PropDef> = {
+  /** An imported town model (src/world/town/townManifest.ts), by `params.model`. */
+  model: {
+    build: (_pal, p) => townModelGeometry(p),
+    clearRadius: (p) => {
+      const { min, max } = townBox(p);
+      const kind = townModels[String(p.model)]?.kind;
+      // Houses keep a yard clear of trees; street furniture only its own spot.
+      const pad = kind === 'house' || kind === 'civic' || kind === 'store' ? config.town.yardClearance : 0.3;
+      return Math.hypot(max[0] - min[0], max[2] - min[2]) / 2 + pad;
+    },
+    castShadow: true,
+    collision: (_geo, p) => {
+      const { min, max } = townBox(p);
+      const kind = townModels[String(p.model)]?.kind ?? 'streetProp';
+      const c: [number, number, number] = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2];
+      const half: [number, number, number] = [(max[0] - min[0]) / 2, (max[1] - min[1]) / 2, (max[2] - min[2]) / 2];
+      if (kind === 'streetProp') {
+        // A post: lamps, hydrants and benches block only near their base.
+        const r = Math.min(half[0], half[2], config.town.postRadius);
+        return { surface: 'rock', shapes: [{ kind: 'cylinder', center: [c[0], half[1], c[2]], radius: Math.max(0.1, r), halfHeight: half[1] }] };
+      }
+      // Buildings and cars: their box, shrunk a little so eaves and mirrors do not catch the player.
+      const k = config.town.colliderShrink;
+      return { surface: kind === 'car' ? 'rock' : 'wood', shapes: [{ kind: 'box', center: c, half: [half[0] * k, half[1], half[2] * k] }] };
+    },
+  },
   /** A placeholder block for any building or structure (props/placeholders.ts). */
   structure: {
     build: buildPlaceholder,

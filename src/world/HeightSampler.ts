@@ -28,7 +28,10 @@ interface Segment {
 
 interface PreparedPath {
   surface: PathSurface;
+  /** Half the width, sidewalks included. */
   halfWidth: number;
+  /** Has sidewalks (a curb is its drawn edge; otherwise a shoulder). */
+  curbed: boolean;
   /** Widest reach of any segment (centreline to where the banks meet the land). */
   reach: number;
   /** Has a smoothed long profile (Segment.ya/yb). */
@@ -118,7 +121,8 @@ export class HeightSampler {
 
   private preparePath(path: LevelPath): PreparedPath {
     const pts = resampleSpline(path.points, this.cfg.pathSampleStep);
-    const halfWidth = path.width / 2;
+    const curbed = path.surface === 'paved' && (path.sidewalk ?? 0) > 0;
+    const halfWidth = path.width / 2 + (curbed ? path.sidewalk! : 0);
     const profiled = (path.smooth ?? 0) > 0;
     const c = this.cfg;
     const ys = profiled ? this.smoothedProfile(pts, path.smooth!) : null;
@@ -146,7 +150,7 @@ export class HeightSampler {
       minX = Math.min(minX, s.minX); maxX = Math.max(maxX, s.maxX);
       minZ = Math.min(minZ, s.minZ); maxZ = Math.max(maxZ, s.maxZ);
     }
-    return { surface: path.surface ?? 'dirt', halfWidth, reach, profiled, segments, minX, maxX, minZ, maxZ };
+    return { surface: path.surface ?? 'dirt', halfWidth, curbed, reach, profiled, segments, minX, maxX, minZ, maxZ };
   }
 
   /**
@@ -248,6 +252,27 @@ export class HeightSampler {
         if (d < p.halfWidth + blend && (!best || d < best.distance)) {
           best = { distance: d, x: px, z: pz, halfWidth: p.halfWidth, surface: p.surface, blend, y: p.profiled ? lerp(s.ya, s.yb, t) : undefined };
         }
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Distance (m) from the outer edge of the nearest paved road as drawn:
+   * its sidewalks, or else `shoulder` metres past the asphalt. Negative on
+   * the road; Infinity when no paved road is within reach.
+   */
+  pavedEdgeDistance(x: number, z: number, shoulder: number): number {
+    let best = Infinity;
+    for (const p of this.paths) {
+      if (p.surface !== 'paved' || x < p.minX || x > p.maxX || z < p.minZ || z > p.maxZ) continue;
+      const outer = p.halfWidth + (p.curbed ? 0 : shoulder);
+      for (const s of p.segments) {
+        if (x < s.minX || x > s.maxX || z < s.minZ || z > s.maxZ) continue;
+        const dx = s.bx - s.ax;
+        const dz = s.bz - s.az;
+        const t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1);
+        best = Math.min(best, Math.hypot(x - s.ax - dx * t, z - s.az - dz * t) - outer);
       }
     }
     return best;

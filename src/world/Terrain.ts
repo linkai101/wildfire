@@ -92,6 +92,8 @@ export function buildTerrainGrid(f: WorldFields, s: GridSpec): BufferGeometry {
     }
   }
 
+  // Triangles of the surface itself (the skirt's follow), for shadow casting.
+  const surfaceCount = idx.length;
   // Skirt: a ring of vertices dropped below each edge vertex.
   if (s.skirt > 0) {
     const edge: number[] = [];
@@ -127,7 +129,21 @@ export function buildTerrainGrid(f: WorldFields, s: GridSpec): BufferGeometry {
   g.setIndex(idx);
   g.computeBoundingSphere();
   g.computeBoundingBox();
+  g.userData.surfaceCount = surfaceCount;
   return g;
+}
+
+/**
+ * Let a terrain mesh cast shadows from its surface only: its skirt's top edge
+ * would otherwise cast a thin straight shadow along each chunk border when the
+ * sun is low. The draw range is cut to the surface for the shadow pass alone.
+ */
+function castFromSurface(m: Mesh, depth: Material): void {
+  const surface = m.geometry.userData.surfaceCount as number;
+  m.castShadow = true;
+  m.customDepthMaterial = depth;
+  m.onBeforeShadow = (_r, _o, _c, _s, geometry) => geometry.setDrawRange(0, surface);
+  m.onAfterShadow = (_r, _o, _c, _s, geometry) => geometry.setDrawRange(0, Infinity);
 }
 
 type Attrs = { pos: Float32Array<ArrayBuffer>; nor: Float32Array<ArrayBuffer>; col: Float32Array<ArrayBuffer> };
@@ -229,8 +245,7 @@ export class Terrain {
           near.translate(-cx0, 0, -cz0);
           const mNear = new Mesh(near, material);
           mNear.receiveShadow = true;
-          mNear.castShadow = true;
-          mNear.customDepthMaterial = depth;
+          castFromSurface(mNear, depth);
           lod.addLevel(mNear, 0);
         }
         const mFar = new Mesh(far, material);

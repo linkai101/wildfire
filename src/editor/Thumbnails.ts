@@ -20,7 +20,7 @@ import { propTypes } from '../world/PropRegistry';
 import type { LinearPalette } from '../world/fields';
 
 /** What to draw: a kit model or a procedural prop type. */
-export type ThumbSource = { kit: string } | { prop: string };
+export type ThumbSource = { kit: string } | { prop: string; params?: Record<string, unknown> };
 
 const VIEW_YAW = 0.7;
 const VIEW_PITCH = 0.32;
@@ -130,7 +130,7 @@ export class Thumbnails {
     }
     const def = propTypes[src.prop];
     if (!def) return null;
-    const mesh = new Mesh(def.build(this.pal(), {}), this.material('vertex', () => new MeshLambertMaterial({ vertexColors: true })));
+    const mesh = new Mesh(def.build(this.pal(), src.params ?? {}), this.material('vertex', () => new MeshLambertMaterial({ vertexColors: true })));
     mesh.userData.ownsGeometry = true;
     g.add(mesh);
     return g;
@@ -192,5 +192,5 @@ export class Thumbnails {
 }
 
 function keyOf(src: ThumbSource): string {
-  return 'kit' in src ? `kit:${src.kit}` : `prop:${src.prop}`;
+  return 'kit' in src ? `kit:${src.kit}` : `prop:${src.prop}:${JSON.stringify(src.params ?? {})}`;
 }

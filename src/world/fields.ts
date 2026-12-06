@@ -236,12 +236,16 @@ export class WorldFields {
       mixInto(out, rock, rockT);
     }
 
-    // Paths: dirt trails, gravel streets, the paved road.
+    // Paths: dirt trails and gravel streets. Paved roads are meshes (Roads.ts): under them the ground is
+    // road grey well inside the asphalt edge only, so none shows past it.
+    if (hit && hit.surface === 'paved') {
+      const edge = hit.halfWidth - c.underRoadInset;
+      if (edge > 0) mixInto(out, p.underRoad, 1 - smoothstep(edge - 0.5, edge, hit.distance));
+    }
     const cover = this.sampler.pathCover(hit);
-    if (hit && cover > 0) {
+    if (hit && cover > 0 && hit.surface !== 'paved') {
       const t: RGB = [0, 0, 0];
-      if (hit.surface === 'paved') lerpInto(p.asphalt, p.asphaltWorn, smoothstep(0.3, 1, mottle) * c.asphaltWear, t);
-      else if (hit.surface === 'gravel') lerpInto(p.gravel, p.dirt, mottle * c.gravelDirt, t);
+      if (hit.surface === 'gravel') lerpInto(p.gravel, p.dirt, mottle * c.gravelDirt, t);
       else lerpInto(p.trail, p.dirt, mottle * 0.7, t);
       mixInto(out, t, cover);
     }

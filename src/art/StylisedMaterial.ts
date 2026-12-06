@@ -41,6 +41,12 @@ export interface StylisedOptions {
   map?: Texture;
   /** Discard below this alpha (with `map`). */
   alphaTest?: number;
+  /**
+   * Pull the depth toward the camera by this fraction of the distance (the
+   * screen position is unchanged): draped ribbons such as roads then win over
+   * coarse terrain between their vertices. Edit `depthPull.value` later.
+   */
+  depthPull?: number;
 }
 
 export interface StylisedMaterialHandle {
@@ -54,6 +60,8 @@ export interface StylisedMaterialHandle {
   mapMipBoost: { value: number };
   /** Multiplies the global wind sway for this material (e.g. calmer grass); edit `.value`. */
   windScale: { value: number };
+  /** See StylisedOptions.depthPull; edit `.value`. */
+  depthPull: { value: number };
 }
 
 const VERT_PARS = /* glsl */ `
@@ -63,6 +71,7 @@ uniform float uWindScale;
 uniform vec3 uCamPos;
 uniform vec3 uFlatten;
 uniform vec4 uLod;
+uniform float uDepthPull;
 varying vec3 vStWorld;
 varying vec2 vStLod;
 #ifdef ST_WIND
@@ -116,6 +125,10 @@ vStWorld = stWp.xyz;
 #endif
 vec4 mvPosition = viewMatrix * stWp;
 gl_Position = projectionMatrix * mvPosition;
+#ifdef ST_DEPTH_PULL
+  vec4 stPulled = projectionMatrix * vec4(mvPosition.xyz * (1.0 - uDepthPull), 1.0);
+  gl_Position.z = stPulled.z / stPulled.w * gl_Position.w;
+#endif
 #ifdef ST_LOD
   if (stTn <= 0.0 || stTf >= 1.0) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
 #endif
@@ -227,6 +240,7 @@ function definesFor(o: StylisedOptions, depth: boolean): Record<string, string> 
   if (o.lod) d.ST_LOD = '';
   if (o.unlit) d.ST_UNLIT = '';
   if (o.billboard || o.noFlip) d.ST_NOFLIP = '';
+  if (o.depthPull !== undefined && !depth) d.ST_DEPTH_PULL = '';
   if (depth) d.ST_DEPTH = '';
   return d;
 }
@@ -244,6 +258,7 @@ export function createStylisedMaterial(opts: StylisedOptions = {}): StylisedMate
   const mapColor = { value: 1 };
   const mapMipBoost = { value: 0 };
   const windScale = { value: 1 };
+  const depthPull = { value: opts.depthPull ?? 0 };
   const defs = definesFor(opts, false);
   const key = `styl:${Object.keys(defs).sort().join(',')}`;
 
@@ -257,7 +272,7 @@ export function createStylisedMaterial(opts: StylisedOptions = {}): StylisedMate
   }
   material.defines = defs;
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, artUniforms, { uLod: lodUniform, uMapColor: mapColor, uMapMipBoost: mapMipBoost, uWindScale: windScale });
+    Object.assign(shader.uniforms, artUniforms, { uLod: lodUniform, uMapColor: mapColor, uMapMipBoost: mapMipBoost, uWindScale: windScale, uDepthPull: depthPull });
     patchVertex(shader);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAG_PARS}`)
@@ -292,5 +307,5 @@ export function createStylisedMaterial(opts: StylisedOptions = {}): StylisedMate
   };
   depth.customProgramCacheKey = () => `depth:${key}`;
 
-  return { material, depth, lod, mapColor, mapMipBoost, windScale };
+  return { material, depth, lod, mapColor, mapMipBoost, windScale, depthPull };
 }

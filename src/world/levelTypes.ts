@@ -27,6 +27,19 @@ export interface LevelPath {
   /** Paved only: draw lane markings (default true). Off for parking lots and pads. */
   markings?: boolean;
   /**
+   * Paved only: a raised sidewalk this wide (m) on each side, behind a curb
+   * (town streets). The ground is level under it and nothing grows on it.
+   */
+  sidewalk?: number;
+  /** Paved only: a concrete driveway (no shoulders or markings); sidewalks run on across its mouth. */
+  driveway?: boolean;
+  /**
+   * Paved only: a round turnaround (cul-de-sac) centred on the first point,
+   * `width` across (plus `sidewalk` around it). Give a second point a few
+   * centimetres away; the street ends at the centre.
+   */
+  culdesac?: boolean;
+  /**
    * Even out the road's long profile over about this many metres: it cuts
    * through rises and fills dips instead of following every bump. Off when
    * absent; for roads, not trails.

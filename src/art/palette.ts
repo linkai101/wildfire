@@ -11,10 +11,10 @@ export interface Palette {
   forestFloorDark: string;
   dirt: string;
   trail: string;
-  /** Gravel streets and the paved main road (worn, sun-faded asphalt). */
+  /** Gravel streets. */
   gravel: string;
-  asphalt: string;
-  asphaltWorn: string;
+  /** Ground under paved roads (they are meshes, see Roads.ts): road grey, so ground poking through a road never shows. */
+  underRoad: string;
   rockLit: string;
   rockShade: string;
   lakeBed: string;
@@ -72,8 +72,7 @@ const pineMeadowPalette: Palette = {
   dirt: '#9E7448',
   trail: '#C0905C',
   gravel: '#B09A7A',
-  asphalt: '#5E5862',
-  asphaltWorn: '#7C7270',
+  underRoad: '#5E5862',
   rockLit: '#A08070',
   rockShade: '#5C5A78',
   lakeBed: '#5A6A58',

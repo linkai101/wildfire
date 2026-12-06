@@ -113,6 +113,19 @@ describe('HeightSampler', () => {
     expect(Math.abs(s.height(p[0] + w * 0.3, p[1]) - s.height(p[0] - w * 0.3, p[1]))).toBeLessThan(0.6);
   });
 
+  it('measures the distance from a paved road\'s drawn edge (shoulder, or sidewalk)', () => {
+    const road = (extra: object) =>
+      new HeightSampler({ ...lv, paths: [{ id: 'r', points: [[0, -50], [0, 50]], width: 6, surface: 'paved', ...extra }] } as Level, config.height);
+    const open = road({});
+    expect(open.pavedEdgeDistance(0, 0, 0.7)).toBeLessThan(0);
+    expect(open.pavedEdgeDistance(5, 0, 0.7)).toBeCloseTo(5 - 3 - 0.7, 5);
+    const street = road({ sidewalk: 2 });
+    expect(street.pavedEdgeDistance(5, 0, 0.7)).toBeCloseTo(0, 5);
+    expect(street.pavedEdgeDistance(200, 0, 0.7)).toBe(Infinity);
+    // Nothing grows on a sidewalk: it counts as path.
+    expect(street.trailWeight(4.5, 0)).toBeGreaterThan(0.9);
+  });
+
   it('returns unit normals', () => {
     const s = new HeightSampler(lv, config.height);
     const n = s.normal(37, -91);

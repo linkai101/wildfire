@@ -69,6 +69,9 @@ export function validateLevel(data: unknown): string[] {
     if (o.surface !== undefined && !PATH_SURFACES.includes(o.surface as never)) err(`${at}.surface must be one of ${PATH_SURFACES.join(', ')}`);
     if (o.markings !== undefined && typeof o.markings !== 'boolean') err(`${at}.markings must be true or false`);
     if (o.smooth !== undefined && !(typeof o.smooth === 'number' && o.smooth >= 0)) err(`${at}.smooth must be a number of metres (0 or more)`);
+    if (o.culdesac !== undefined && typeof o.culdesac !== 'boolean') err(`${at}.culdesac must be true or false`);
+    if (o.driveway !== undefined && typeof o.driveway !== 'boolean') err(`${at}.driveway must be true or false`);
+    if (o.sidewalk !== undefined && !(typeof o.sidewalk === 'number' && o.sidewalk >= 0)) err(`${at}.sidewalk must be a number of metres (0 or more)`);
   });
   list('zones', d.zones, (o, at) => {
     if (!Array.isArray(o.polygon) || o.polygon.length < 3 || !o.polygon.every((p) => isVec(p, 2))) err(`${at}.polygon must be 3 or more [x, z] points`);

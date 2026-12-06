@@ -9,7 +9,7 @@
  * colliders, no shadows), so distant landmarks show without being built in
  * detail.
  */
-import { BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, Quaternion, Vector3, type Scene, type WebGLRenderer } from 'three';
+import { BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, Quaternion, Vector3, type Scene, type Texture, type WebGLRenderer } from 'three';
 import { config } from '../config';
 import { biomes, type BiomeName } from '../art/palette';
 import { createStylisedMaterial, type StylisedMaterialHandle } from '../art/StylisedMaterial';
@@ -20,6 +20,7 @@ import { growRect, playableRect } from './levelTypes';
 import { playAreaOf } from './playArea';
 import { mergeGround, mergeZones, type WorldContext } from './worldDef';
 import { Roads } from './Roads';
+import { roadKit } from './RoadKitAssets';
 import { Terrain } from './Terrain';
 import { Water } from './Water';
 import { Ridgelines } from './Ridgelines';
@@ -64,7 +65,8 @@ export class World {
   private scenery: Mesh | null = null;
   private propMat: StylisedMaterialHandle;
   private terrainMat: StylisedMaterialHandle;
-  private roadMat: StylisedMaterialHandle;
+  /** One road material per kit texture. */
+  private roadMats = new Map<Texture, StylisedMaterialHandle>();
   biomeName: BiomeName;
   /** Static collision for props, already in world space. */
   staticCollision: PropCollision[] = [];
@@ -81,8 +83,6 @@ export class World {
     this.biomeName = (biomeOverride && biomeOverride in biomes ? biomeOverride : level.biome) as BiomeName;
     this.propMat = createStylisedMaterial({});
     this.terrainMat = createStylisedMaterial({});
-    this.roadMat = createStylisedMaterial({});
-    this.roadMat.material.polygonOffset = true;
     this.scene.add(this.root);
     this.build();
   }
@@ -102,9 +102,19 @@ export class World {
     this.water = new Water(this.fields);
     if (this.water.mesh) this.root.add(this.water.mesh);
 
-    this.roadMat.material.polygonOffsetFactor = config.roads.polygonOffset;
-    this.roadMat.material.polygonOffsetUnits = config.roads.polygonOffset;
-    this.roads = new Roads(this.sampler, [...(ctx?.paths ?? []), ...level.paths], this.roadMat.material, growRect(Terrain.extentOf(playable), config.world.roadReach));
+    const roadMaterial = (map: Texture) => {
+      let h = this.roadMats.get(map);
+      if (!h) {
+        h = createStylisedMaterial({ depthPull: config.roads.depthPull, map });
+        h.material.polygonOffset = true;
+        this.roadMats.set(map, h);
+      }
+      h.material.polygonOffsetFactor = config.roads.polygonOffset;
+      h.material.polygonOffsetUnits = config.roads.polygonOffset;
+      h.depthPull.value = config.roads.depthPull;
+      return h.material;
+    };
+    this.roads = new Roads(this.sampler, [...(ctx?.paths ?? []), ...level.paths], roadKit(), roadMaterial, growRect(Terrain.extentOf(playable), config.world.roadReach));
     this.root.add(this.roads.group);
 
     this.ridges = new Ridgelines();
@@ -117,9 +127,11 @@ export class World {
     const clearances: Clearance[] = [];
     const extraTrees: ScatterInstance[] = [];
     const draw = this.opts.drawHandPlaced ?? true;
+    const chunks = new Map<string, { castShadow: boolean; parts: BufferGeometry[] }>();
     for (const p of level.props) {
       const [x, y, z] = p.position;
-      const ground = this.sampler.height(x, z);
+      // On a road or sidewalk, the ground is its surface.
+      const ground = Math.max(this.sampler.height(x, z), this.roads.heightAt(x, z) ?? -Infinity);
       if (!draw) {
         // Editor: keep the clearance, skip the mesh and colliders (kit props are cleared below).
         const def = propTypes[p.type];
@@ -136,22 +148,32 @@ export class World {
         console.warn(`Unknown prop type "${p.type}" (${p.id})`);
         continue;
       }
-      const mesh = new Mesh(def.build(this.fields.pal, p.params ?? {}), this.propMat.material);
-      mesh.customDepthMaterial = this.propMat.depth;
+      const geo = def.build(this.fields.pal, p.params ?? {});
       // y in level data is an offset above the ground at (x, z).
-      mesh.position.set(x, ground + y, z);
-      mesh.rotation.y = p.rotationY;
-      mesh.scale.setScalar(p.scale);
-      mesh.castShadow = def.castShadow;
-      mesh.receiveShadow = true;
-      mesh.name = p.id;
-      this.props.add(mesh);
+      const pos: [number, number, number] = [x, ground + y, z];
       clearances.push({ x, z, r: clearRadiusOf(def, p.params ?? {}, p.scale) });
       if (def.collision) {
-        const c = def.collision(mesh.geometry, p.params ?? {});
-        const pos: [number, number, number] = [mesh.position.x, mesh.position.y, mesh.position.z];
+        const c = def.collision(geo, p.params ?? {});
         this.staticCollision.push({ surface: c.surface, shapes: c.shapes.map((s) => transformShape(s, pos, p.rotationY, p.scale)) });
       }
+      geo.applyMatrix4(_m.compose(_v.set(...pos), _q.setFromAxisAngle(_up, p.rotationY), _s.setScalar(p.scale)));
+      // One merged mesh per chunk (and shadow casting and attribute set): a town is a few draw calls.
+      const k = config.town.propChunk;
+      const key = `${Math.floor(x / k)},${Math.floor(z / k)},${def.castShadow},${Object.keys(geo.attributes).sort().join('+')}`;
+      let bucket = chunks.get(key);
+      if (!bucket) chunks.set(key, (bucket = { castShadow: def.castShadow, parts: [] }));
+      bucket.parts.push(geo);
+    }
+    for (const [key, b] of chunks) {
+      const merged = mergeFlat(b.parts);
+      for (const g of b.parts) g.dispose();
+      if (!merged) continue;
+      const mesh = new Mesh(merged, this.propMat.material);
+      mesh.customDepthMaterial = this.propMat.depth;
+      mesh.castShadow = b.castShadow;
+      mesh.receiveShadow = true;
+      mesh.name = `props_${key}`;
+      this.props.add(mesh);
     }
     this.root.add(this.props);
     if (ctx) {
@@ -219,6 +241,7 @@ export class World {
         if (s.waterLevel !== null && s.height(x, z) < s.waterLevel + config.kit.waterClearance) return false;
         const hit = s.nearestPath(x, z);
         if (hit && hit.distance < hit.halfWidth + rules.pathMargin) return false;
+        if (rules.pathMargin >= 0 && s.pavedEdgeDistance(x, z, config.roads.shoulderWidth) < config.roads.plantGap) return false;
         s.normal(x, z, 1, nrm);
         if (1 - nrm[1] > rules.maxSlope) return false;
         for (const c of propClearances) if ((x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r) return false;
@@ -317,6 +340,8 @@ export class World {
 
 const _v = new Vector3();
 const _s = new Vector3();
+const _m = new Matrix4();
+const _q = new Quaternion();
 const _up = new Vector3(0, 1, 0);
 
 /** Concatenate non-indexed geometries that share the same attributes (the prop builders' output). */

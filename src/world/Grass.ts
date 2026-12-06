@@ -1,7 +1,7 @@
 /**
  * Grass tufts near the camera: deterministic per-tile scatter (cached), one
- * InstancedMesh refilled when the camera crosses a tile, dither-faded at the
- * edge of the radius. Tufts take the ground colour so they blend into it.
+ * InstancedMesh refilled as tiles stream in (nearest first, a few ms per
+ * frame: tileStream.ts), dither-faded at the edge of the radius. Tufts take the ground colour so they blend into it.
  */
 import { Color, InstancedMesh, Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
 import { config } from '../config';
@@ -10,6 +10,7 @@ import type { RGB } from '../art/color';
 import type { WorldFields } from './fields';
 import { hash2, mulberry32, smoothstep } from './noise';
 import { GeoBuilder } from './props/geomKit';
+import { TileStream } from './tileStream';
 
 const TILE = 16;
 
@@ -55,8 +56,8 @@ const _up = new Vector3(0, 1, 0);
 export class Grass {
   readonly mesh: InstancedMesh;
   private handle: StylisedMaterialHandle;
-  private cache = new Map<string, Tile>();
-  private lastKey = '';
+  private tiles: TileStream<Tile>;
+  private configKey = '';
   private dryColor: RGB;
   private greenColor: RGB;
 
@@ -72,6 +73,7 @@ export class Grass {
     this.mesh.setColorAt(0, new Color(1, 1, 1));
     this.dryColor = fields.pal.tuftDry;
     this.greenColor = fields.pal.tuftGreen;
+    this.tiles = new TileStream({ tile: TILE, build: (tx, tz) => this.buildTile(tx, tz) });
   }
 
   private buildTile(tx: number, tz: number): Tile {
@@ -81,8 +83,9 @@ export class Grass {
     const n = Math.round(TILE / g.cell);
     const mats: number[] = [];
     const cols: number[] = [];
-    const ground: RGB = [0, 0, 0];
-    const nrm: [number, number, number] = [0, 1, 0];
+    const { colorGrid: grid, gridN } = this.colourGrid(tx, tz);
+    const step = TILE / gridN;
+    const road = config.roads;
     for (let i = 0; i < n; i++) {
       for (let j = 0; j < n; j++) {
         const r = mulberry32(hash2(tx * n + i, tz * n + j, 4242));
@@ -94,62 +97,76 @@ export class Grass {
         if (r() > meadow * 0.95) continue;
         const trail = s.trailWeight(x, z);
         if (trail > 0.35) continue;
+        if (s.pavedEdgeDistance(x, z, road.shoulderWidth) < road.plantGap) continue;
         const h = s.height(x, z);
         if (s.waterLevel !== null && h < s.waterLevel + 0.15) continue;
-        s.normal(x, z, 1, nrm);
-        if (nrm[1] < 0.8) continue;
+        // Slope and ground colour from the tile's coarse grid (bilinear), like the terrain's own vertex colours.
+        const gx = Math.min(gridN - 1e-6, (x - tx * TILE) / step);
+        const gz = Math.min(gridN - 1e-6, (z - tz * TILE) / step);
+        const ix = Math.floor(gx), iz = Math.floor(gz);
+        const fx = gx - ix, fz = gz - iz;
+        const a = (iz * (gridN + 1) + ix) * 4;
+        const b = a + 4, c = a + (gridN + 1) * 4, d = c + 4;
+        const lerp4 = (k: number) => (grid[a + k] * (1 - fx) + grid[b + k] * fx) * (1 - fz) + (grid[c + k] * (1 - fx) + grid[d + k] * fx) * fz;
+        if (lerp4(3) < 0.8) continue;
         const scale = (0.7 + r() * 0.8) * g.height * (1 - trail);
         _q.setFromAxisAngle(_up, r() * Math.PI * 2);
         _m.compose(_p.set(x, h - 0.05, z), _q, _s.set(scale, scale * (0.8 + r() * 0.5), scale));
         mats.push(..._m.elements);
-        f.groundColor(x, z, h, nrm[1], ground);
         const k = r();
         const tuft = k < 0.5 ? this.dryColor : this.greenColor;
         const mix = 0.2 + r() * 0.35;
-        cols.push(
-          ground[0] + (tuft[0] - ground[0]) * mix,
-          ground[1] + (tuft[1] - ground[1]) * mix,
-          ground[2] + (tuft[2] - ground[2]) * mix,
-        );
+        for (let q = 0; q < 3; q++) {
+          const gc = lerp4(q);
+          cols.push(gc + (tuft[q] - gc) * mix);
+        }
       }
     }
     return { matrices: new Float32Array(mats), colors: new Float32Array(cols), count: cols.length / 3 };
+  }
+
+  /** Ground colour (rgb) and normal-up per node of a coarse grid over the tile (grass.colorStep). */
+  private colourGrid(tx: number, tz: number): { colorGrid: Float32Array; gridN: number } {
+    const f = this.fields;
+    const s = f.sampler;
+    const gridN = Math.max(1, Math.round(TILE / config.grass.colorStep));
+    const step = TILE / gridN;
+    const out = new Float32Array((gridN + 1) * (gridN + 1) * 4);
+    const col: RGB = [0, 0, 0];
+    const nrm: [number, number, number] = [0, 1, 0];
+    for (let j = 0; j <= gridN; j++)
+      for (let i = 0; i <= gridN; i++) {
+        const x = tx * TILE + i * step;
+        const z = tz * TILE + j * step;
+        const h = s.height(x, z);
+        s.normal(x, z, 1, nrm);
+        f.groundColor(x, z, h, nrm[1], col);
+        out.set([col[0], col[1], col[2], nrm[1]], (j * (gridN + 1) + i) * 4);
+      }
+    return { colorGrid: out, gridN };
   }
 
   update(cam: Vector3): void {
     const g = config.grass;
     this.mesh.visible = g.enabled;
     if (!g.enabled) return;
-    const ctx = Math.floor(cam.x / TILE);
-    const ctz = Math.floor(cam.z / TILE);
-    const key = `${ctx},${ctz},${g.radius},${g.cell},${g.height}`;
-    if (key === this.lastKey) return;
-    if (!this.lastKey.endsWith(`${g.radius},${g.cell},${g.height}`)) this.cache.clear();
-    this.lastKey = key;
-    const reach = Math.ceil(g.radius / TILE);
+    const key = `${g.radius},${g.cell},${g.height}`;
+    if (key !== this.configKey) {
+      this.configKey = key;
+      this.tiles.clear();
+    }
+    // Too high to see any tufts (free fly): keep what is there, build nothing.
+    if (cam.y - this.fields.sampler.height(cam.x, cam.z) > g.radius) return;
+    if (!this.tiles.update(cam.x, cam.z, g.radius, g.buildBudgetMs)) return;
     const im = this.mesh.instanceMatrix.array as Float32Array;
     const ic = this.mesh.instanceColor!.array as Float32Array;
     let count = 0;
-    const live = new Set<string>();
-    for (let dx = -reach; dx <= reach; dx++) {
-      for (let dz = -reach; dz <= reach; dz++) {
-        const tx = ctx + dx;
-        const tz = ctz + dz;
-        const nx = Math.max(tx * TILE - cam.x, 0, cam.x - (tx + 1) * TILE);
-        const nz = Math.max(tz * TILE - cam.z, 0, cam.z - (tz + 1) * TILE);
-        if (Math.hypot(nx, nz) > g.radius) continue;
-        const k = `${tx},${tz}`;
-        live.add(k);
-        let tile = this.cache.get(k);
-        if (!tile) this.cache.set(k, (tile = this.buildTile(tx, tz)));
-        const take = Math.min(tile.count, g.maxInstances - count);
-        im.set(tile.matrices.subarray(0, take * 16), count * 16);
-        ic.set(tile.colors.subarray(0, take * 3), count * 3);
-        count += take;
-      }
+    for (const tile of this.tiles.ready()) {
+      const take = Math.min(tile.count, g.maxInstances - count);
+      im.set(tile.matrices.subarray(0, take * 16), count * 16);
+      ic.set(tile.colors.subarray(0, take * 3), count * 3);
+      count += take;
     }
-    // Drop far tiles from the cache.
-    if (this.cache.size > live.size * 3) for (const k of this.cache.keys()) if (!live.has(k)) this.cache.delete(k);
     this.mesh.count = count;
     this.mesh.instanceMatrix.needsUpdate = true;
     this.mesh.instanceColor!.needsUpdate = true;
@@ -159,7 +176,7 @@ export class Grass {
     const g = config.grass;
     this.handle.lod.set(-1, g.radius - (g.radius - g.fadeStart) / 2, Math.max(1, g.radius - g.fadeStart), 0);
     this.handle.windScale.value = g.sway;
-    this.lastKey = '';
+    this.configKey = '';
   }
 
   dispose(): void {

@@ -2,8 +2,8 @@
  * Kit ground cover near the camera: clover, ferns, leafy plants, mushrooms,
  * fallen petals and reeds, chosen per spot by habitat (habitat.ts), so the
  * forest floor, open meadow, lake shore and trail edges each grow their own
- * mix. Scatter is deterministic per 16 m tile (cached) and refilled when the
- * camera crosses a tile, like Grass. One InstancedMesh per model part; the
+ * mix. Scatter is deterministic per 16 m tile (cached), streamed in nearest
+ * first on a per-frame budget and refilled as tiles arrive, like Grass. One InstancedMesh per model part; the
  * outer edge is dither-faded by the material's LOD band.
  */
 import { Color, Euler, InstancedMesh, Matrix4, Quaternion, Vector3, type Group } from 'three';
@@ -16,6 +16,7 @@ import { pickWeighted } from './scatter';
 import type { KitLibrary, KitModel } from './kit/KitLibrary';
 import { prepareKitModel, type Band, type KitStyles } from './kit/KitStyles';
 import { kitModels, resolveModels, styleKey } from './kit/manifest';
+import { TileStream } from './tileStream';
 
 const TILE = 16;
 
@@ -39,8 +40,8 @@ const _n: [number, number, number] = [0, 1, 0];
 
 export class GroundCover {
   private batches = new Map<string, ModelBatch>();
-  private cache = new Map<string, Tile>();
-  private lastKey = '';
+  private tiles = new TileStream<Tile>({ tile: TILE, build: (tx, tz) => this.buildTile(tx, tz) });
+  private enabled = config.groundCover.enabled;
   private clumps = new Noise2D(5151);
 
   constructor(
@@ -104,6 +105,7 @@ export class GroundCover {
         const z = tz * TILE + (j + r()) * cell;
         if (!f.isPlayable(x, z)) continue;
         if (s.trailWeight(x, z) > 0.3) continue;
+        if (s.pavedEdgeDistance(x, z, config.roads.shoulderWidth) < config.roads.plantGap) continue;
         const h = s.height(x, z);
         if (s.waterLevel !== null && h < s.waterLevel + config.kit.waterClearance) continue;
         s.normal(x, z, 1, _n);
@@ -135,32 +137,19 @@ export class GroundCover {
 
   update(cam: Vector3): void {
     const gc = config.groundCover;
-    const ctx = Math.floor(cam.x / TILE);
-    const ctz = Math.floor(cam.z / TILE);
-    const key = `${ctx},${ctz},${gc.enabled}`;
-    if (key === this.lastKey) return;
-    this.lastKey = key;
-    const counts = new Map<string, number>();
-    const live: Tile[] = [];
-    const liveKeys = new Set<string>();
-    if (gc.enabled) {
-      const reach = Math.ceil(gc.radius / TILE);
-      for (let dx = -reach; dx <= reach; dx++)
-        for (let dz = -reach; dz <= reach; dz++) {
-          const tx = ctx + dx;
-          const tz = ctz + dz;
-          const nx = Math.max(tx * TILE - cam.x, 0, cam.x - (tx + 1) * TILE);
-          const nz = Math.max(tz * TILE - cam.z, 0, cam.z - (tz + 1) * TILE);
-          if (Math.hypot(nx, nz) > gc.radius + TILE / 2) continue;
-          const k = `${tx},${tz}`;
-          liveKeys.add(k);
-          let tile = this.cache.get(k);
-          if (!tile) this.cache.set(k, (tile = this.buildTile(tx, tz)));
-          live.push(tile);
-          tile.forEach((v, name) => counts.set(name, (counts.get(name) ?? 0) + v.tints.length));
-        }
+    if (gc.enabled !== this.enabled) {
+      this.enabled = gc.enabled;
+      this.tiles.clear();
     }
-    if (this.cache.size > liveKeys.size * 3) for (const k of this.cache.keys()) if (!liveKeys.has(k)) this.cache.delete(k);
+    let live: Tile[] = [];
+    if (gc.enabled) {
+      // Too high to see any plants (free fly): keep what is there, build nothing.
+      if (cam.y - this.fields.sampler.height(cam.x, cam.z) > gc.radius) return;
+      if (!this.tiles.update(cam.x, cam.z, gc.radius + TILE / 2, gc.buildBudgetMs)) return;
+      live = this.tiles.ready();
+    }
+    const counts = new Map<string, number>();
+    for (const tile of live) tile.forEach((v, name) => counts.set(name, (counts.get(name) ?? 0) + v.tints.length));
 
     // Make sure every batch fits, then fill.
     counts.forEach((c, name) => {
@@ -196,8 +185,7 @@ export class GroundCover {
 
   /** Config changed (tuning panel): rebuild tiles on the next update. */
   syncConfig(): void {
-    this.cache.clear();
-    this.lastKey = '';
+    this.tiles.clear();
   }
 
   /** Instances drawn (debug). */
@@ -213,6 +201,6 @@ export class GroundCover {
       m.dispose();
     }));
     this.batches.clear();
-    this.cache.clear();
+    this.tiles.clear();
   }
 }

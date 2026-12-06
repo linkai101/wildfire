@@ -25,6 +25,8 @@ import { CameraRig } from '../player/CameraRig';
 import { Minimap, type MapPin } from '../debug/Minimap';
 import { Overlay } from '../debug/Overlay';
 import { KitLibrary } from '../world/kit/KitLibrary';
+import { loadTownModels } from '../world/town/TownModels';
+import { loadRoadKit } from '../world/RoadKitAssets';
 import { propTypes } from '../world/PropRegistry';
 import type { Level } from '../world/levelTypes';
 import { mapUrl, type WorldContext, type WorldMapEntry } from '../world/worldDef';
@@ -77,7 +79,7 @@ interface Placing {
 export class Editor {
   /** Edit one map (its saved level). */
   static async create(container: HTMLElement, map: EditorMap): Promise<Editor> {
-    const kit = await KitLibrary.load();
+    const [kit] = await Promise.all([KitLibrary.load(), loadTownModels(), loadRoadKit()]);
     return new Editor(container, map, kit);
   }
 

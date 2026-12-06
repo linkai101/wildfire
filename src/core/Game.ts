@@ -28,6 +28,8 @@ import { PlayerController } from '../player/PlayerController';
 import { PauseMenu } from '../ui/PauseMenu';
 import type { World } from '../world/World';
 import { KitLibrary } from '../world/kit/KitLibrary';
+import { loadTownModels } from '../world/town/TownModels';
+import { loadRoadKit } from '../world/RoadKitAssets';
 import type { Level, LevelMarker } from '../world/levelTypes';
 import { contextFor, loadWorld, resolveMapId } from '../world/maps';
 import { mapUrl, type WorldContext, type WorldMapEntry } from '../world/worldDef';
@@ -50,7 +52,7 @@ export class Game {
     const loaded = loadWorld();
     const mapId = resolveMapId(loaded, new URLSearchParams(location.search).get('map'));
     const level = loaded.maps[mapId];
-    const [physics, kit] = await Promise.all([PhysicsWorld.create(), KitLibrary.load()]);
+    const [physics, kit] = await Promise.all([PhysicsWorld.create(), KitLibrary.load(), loadTownModels(), loadRoadKit()]);
     return new Game(container, mapId, level, contextFor(loaded, mapId), loaded.world.maps, physics, kit);
   }
 

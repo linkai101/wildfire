@@ -9,10 +9,11 @@
  * the hills and woods between maps) are copied into every map they reach.
  * world.json only lists the maps.
  *
- * Buildings and other structures are `structure` placeholders (plain blocks
- * coloured by role). Town houses are generated along the streets (seeded, so
- * the output is stable), skipping any spot that overlaps a road, another
- * building or ground too steep for a plinth. Heights come from the game's own
+ * The town's houses, stores, street furniture and cars are imported models
+ * (`model` props, src/world/town/townManifest.ts), generated along its
+ * streets (seeded, so the output is stable), skipping any spot that overlaps
+ * a road, another building or ground too steep. Other buildings are
+ * `structure` placeholders (plain blocks coloured by role). Heights come from the game's own
  * HeightSampler over the town's level.
  *
  *   node scripts/build-world.ts           writes world.json and every map
@@ -400,57 +401,222 @@ function fireCamp() {
 
 // ================================================================ map 2: town
 
-const TOWN_STREETS: Record<string, Vec2[]> = {
-  main_street: [[-871, -95], [-870, -10], [-870, 87], [-869, 180], [-868, 272]],
-};
-const TOWN_LANES: Record<string, Vec2[]> = {
-  lane_nw_1: [[-1090, -32.5], [-1001, -41], [-918, -45], [-872, -42]],
-  lane_nw_2: [[-1092, 19], [-1001, 22], [-918, 15], [-872, 18]],
-  lane_west: [[-1090, -32], [-1095.5, 24.4], [-1091, 94], [-1087, 181]],
-  lane_ne_1: [[-868, -43.6], [-807, -48], [-751, -39.5], [-729, -24]],
-  lane_ne_2: [[-868, 8], [-807, 2], [-751, 10.6], [-723, 24]],
-  lane_sw_1: [[-1089, 131], [-1015, 140], [-946, 147], [-872, 147]],
-  lane_se_1: [[-866, 145], [-807, 148], [-739, 137]],
-  lane_sw_2: [[-1085, 179], [-1001, 202], [-932, 210.5], [-872, 209]],
-  lane_se_2: [[-866, 208], [-807, 215], [-729, 194]],
-  lane_sw_diag: [[-1018, 140], [-1027.5, 169], [-1016.4, 200]],
-};
+/**
+ * Main Street is the highway's stretch through town (east-west): wider, with
+ * curbed sidewalks, its middle a strip of stores. Residential streets curve
+ * off it to the north and south, with a cross lane and side courts, and end
+ * in cul-de-sacs ringed by houses. A dirt farm road leaves its east end for
+ * the barn to the north.
+ */
+/** Where Main Street takes over from the highway (x), west and east. */
+const MAIN_FROM = -1100, MAIN_TO = -700;
+const WIDTH_TOWN = { main: 10, mainWalk: 3, side: 6.5, sideWalk: 1.6, drive: 3.2, farm: 3.4 };
+/** Street furniture keeps this far (m) along a street past its parent's sidewalk: clear of the rounded curb corner (config.roads.cornerRadius) and the crosswalk. */
+const CORNER_CLEAR = 9;
+/** Cul-de-sac turnaround radius (asphalt, m). */
+const CUL_R = 11;
+/** The store strip: Main Street between these x, on its north and south sides. */
+const STRIP = { north: [-918, -768] as Vec2, south: [-1030, -768] as Vec2 };
 const FIRE_STATION: Vec2 = [-1040, 71.7];
-const PADDOCK = { min: [-714, 163] as Vec2, max: [-652, 230] as Vec2 };
+/** The open ground east of the fire station, kept clear for the game. */
+const FIRE_YARD: Vec2[] = [[-1026, 24], [-924, 24], [-924, 84], [-1026, 84]];
+/** The farm north-east of town: the barn at the end of the farm road, in its paddock. */
+const BARN: Vec2 = [-688, -84];
+const PADDOCK: Vec2[] = [[-742, -130], [-648, -130], [-648, -38], [-742, -38]];
 
-function town(sampler: { height(x: number, z: number): number }) {
+/** Main Street's centreline z at x (the highway's polyline). */
+function mainZ(x: number): number {
+  for (let i = 0; i < HIGHWAY.length - 1; i++) {
+    const [ax, az] = HIGHWAY[i], [bx, bz] = HIGHWAY[i + 1];
+    if (x >= ax && x <= bx) return az + ((x - ax) / (bx - ax)) * (bz - az);
+  }
+  throw new Error(`x ${x} is off the highway`);
+}
+const onMain = (x: number): Vec2 => [x, r1(mainZ(x))];
+/** Main Street and the highway on either side of it (the highway's points, split). */
+const MAIN_STREET: Vec2[] = [onMain(MAIN_FROM), ...HIGHWAY.filter(([x]) => x > MAIN_FROM && x < MAIN_TO), onMain(MAIN_TO)];
+const HIGHWAY_WEST: Vec2[] = [...HIGHWAY.filter(([x]) => x < MAIN_FROM), onMain(MAIN_FROM)];
+const HIGHWAY_EAST: Vec2[] = [onMain(MAIN_TO), ...HIGHWAY.filter(([x]) => x > MAIN_TO + 20)];
+
+/**
+ * Residential streets: from where they leave their parent street (`from`) to
+ * their end, or to the street they join (`to`); `cul` ends in a cul-de-sac.
+ * town() snaps each end onto its parent and runs the street out of it at a
+ * right angle, straight for a stretch, before its own curve (so the junction's
+ * rounded curbs, junctions.ts, sit on straight road).
+ */
+const STREETS: Record<string, { from: string; to?: string; pts: Vec2[]; cul?: boolean }> = {
+  // North of Main Street.
+  cedar_ct: { from: 'main_street', pts: [onMain(-1078), [-1080, 50], [-1076, 12], [-1070, -16]], cul: true },
+  elm_st: { from: 'main_street', pts: [onMain(-905), [-906, 40], [-912, 12], [-922, -12], [-938, -32], [-958, -50], [-984, -63], [-1014, -70]], cul: true },
+  elm_ct: { from: 'elm_st', pts: [[-913, 12], [-956, 18], [-986, 14]], cul: true },
+  maple_st: { from: 'main_street', pts: [onMain(-830), [-829, 40], [-822, -4], [-804, -44], [-784, -86]], cul: true },
+  birch_ln: { from: 'elm_st', to: 'maple_st', pts: [[-936, -31], [-908, -52], [-891, -58], [-873, -60], [-855, -58], [-838, -52], [-809, -34]] },
+  aspen_ct: { from: 'birch_ln', pts: [[-874, -60], [-875, -90], [-874, -116]], cul: true },
+  // South of Main Street.
+  oak_st: { from: 'main_street', pts: [onMain(-985), [-986, 130], [-992, 160], [-1006, 186], [-1028, 204], [-1052, 214]], cul: true },
+  oak_ct: { from: 'oak_st', pts: [[-992, 158], [-952, 168], [-916, 170]], cul: true },
+  pine_st: { from: 'main_street', pts: [onMain(-880), [-880, 140], [-873, 190], [-861, 234], [-852, 266]], cul: true },
+  pine_ct: { from: 'pine_st', pts: [[-876, 176], [-830, 170], [-800, 169]], cul: true },
+  willow_ct: { from: 'main_street', pts: [onMain(-768), [-766, 140], [-758, 176], [-750, 204]], cul: true },
+};
+let streetsJoined = false;
+/** A street runs straight this far (m) past its parent's asphalt before its own curve, so the junction piece sits square. */
+const STRAIGHT_OUT = 13;
+/** Spacing (m) of the points easing a street from its straight into its authored curve. */
+const BLEND_STEP = 9;
+/** The farm road: off Main Street's east end, north to the barn. */
+const FARM_ROAD: Vec2[] = [onMain(-714), [-711, 60], [-704, 14], [-697, -30], [-690, -66]];
+
+/** A town model's bounding box in metres (from its file under public/models/town/; KayKit at config.town.kaykitScale). */
+const modelBoxes = new Map<string, { min: number[]; max: number[] }>();
+function modelBox(name: string, kaykitScale: number) {
+  const hit = modelBoxes.get(name);
+  if (hit) return hit;
+  const kaykit = name.startsWith('building_') || ['watertower', 'streetlight', 'bench', 'firehydrant', 'trash_A', 'dumpster', 'box_A', 'bush', 'trafficlight_C'].includes(name) || name.startsWith('car_');
+  let json: { accessors: { min?: number[]; max?: number[] }[]; meshes: { primitives: { attributes: { POSITION: number } }[] }[]; nodes: { mesh?: number; translation?: number[] }[] };
+  if (kaykit) json = JSON.parse(readFileSync(`${root}public/models/town/kaykit/${name}.gltf`, 'utf8'));
+  else {
+    const b = readFileSync(`${root}public/models/town/village/${name}.glb`);
+    json = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8'));
+  }
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (const n of json.nodes) {
+    if (n.mesh === undefined) continue;
+    const t = n.translation ?? [0, 0, 0];
+    for (const p of json.meshes[n.mesh].primitives) {
+      const a = json.accessors[p.attributes.POSITION];
+      for (let k = 0; k < 3; k++) {
+        min[k] = Math.min(min[k], (a.min![k] + t[k]) * (kaykit ? kaykitScale : 1));
+        max[k] = Math.max(max[k], (a.max![k] + t[k]) * (kaykit ? kaykitScale : 1));
+      }
+    }
+  }
+  const box = { min, max };
+  modelBoxes.set(name, box);
+  return box;
+}
+
+const HOUSE_MODELS: Record<string, number> = {
+  cottage_red: 1, cottage_blue: 1, cottage_yellow: 1, cottage_stone: 0.7, cottage_dormer: 1, cottage_yellow_dormer: 1,
+  cottage_green_porch: 1.2, cottage_teal_porch: 1.2, cottage_stone_porch: 0.8, townhouse_blue: 0.25, townhouse_brick: 0.25,
+};
+/** Store fronts: the 2-storey ones most, a few taller. */
+const STORE_MODELS: Record<string, number> = {
+  building_A_withoutBase: 4, building_B_withoutBase: 4, building_C_withoutBase: 0.8, building_D_withoutBase: 0.8,
+  building_E_withoutBase: 0.6, building_F_withoutBase: 0.6, building_G_withoutBase: 0.6, building_H_withoutBase: 0,
+};
+/** How far a store's front (its awning) reaches over the sidewalk (m). */
+const STORE_AWNING = 0.6;
+const CARS = ['car_sedan', 'car_hatchback', 'car_stationwagon'];
+function pick(weights: Record<string, number>): string {
+  const total = Object.values(weights).reduce((a, b) => a + b, 0);
+  let r = rand() * total;
+  for (const [k, w] of Object.entries(weights)) if ((r -= w) <= 0) return k;
+  return Object.keys(weights)[0];
+}
+const model = (id: string, name: string, at: Vec2, rot: number, scale = 1) => ({ id, type: 'model', position: [r1(at[0]), 0, r1(at[1])], rotationY: r3(rot), scale: r3(scale), params: { model: name } });
+
+function inPolygon(poly: Vec2[], x: number, z: number): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i], [xj, zj] = poly[j];
+    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function town(sampler: { height(x: number, z: number): number }, kaykitScale: number, spline: (pts: Vec2[], step: number) => Vec2[]) {
   const m = MAPS.town;
   const patches = [
     { kind: 'flatten', center: [-900, 80], radius: 300, falloff: 0.6 },
     { kind: 'flatten', center: FIRE_STATION, radius: 30, falloff: 0.5 },
   ];
-  const paths = [
-    ...Object.entries(TOWN_STREETS).map(([id, pts]) => path(id, pts, WIDTH.street, 'paved')),
-    ...Object.entries(TOWN_LANES).map(([id, pts]) => path(id, pts, WIDTH.lane, 'gravel')),
-    path('fire_station_apron', [[FIRE_STATION[0], 82], [FIRE_STATION[0], 91]], 16, 'paved', { markings: false }),
-  ];
+  const sideOuter = WIDTH_TOWN.side / 2 + WIDTH_TOWN.sideWalk;
+  if (!streetsJoined) {
+    streetsJoined = true;
+    const lineOf = new Map<string, { line: Vec2[]; half: number }>([['main_street', { line: spline(MAIN_STREET, 2), half: WIDTH_TOWN.main / 2 }]]);
+    /** `rest` led out of `parent` at a right angle from the point on it nearest `start`. */
+    const leadIn = (parent: string, start: Vec2, rest: Vec2[]): Vec2[] => {
+      const { line, half } = lineOf.get(parent)!;
+      let best = { d: Infinity, j: start, t: [1, 0] as Vec2 };
+      for (let i = 0; i < line.length - 1; i++) {
+        const [ax, az] = line[i], [bx, bz] = line[i + 1];
+        const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz) || 1;
+        const u = Math.max(0, Math.min(1, ((start[0] - ax) * dx + (start[1] - az) * dz) / (len * len)));
+        const j: Vec2 = [ax + dx * u, az + dz * u];
+        const d = Math.hypot(start[0] - j[0], start[1] - j[1]);
+        if (d < best.d) best = { d, j, t: [dx / len, dz / len] };
+      }
+      if (best.d > 8) throw new Error(`town: a street starting at ${start} is ${best.d.toFixed(1)} m off ${parent}`);
+      const { j } = best;
+      let n: Vec2 = [-best.t[1], best.t[0]];
+      if ((rest[0][0] - j[0]) * n[0] + (rest[0][1] - j[1]) * n[1] < 0) n = [-n[0], -n[1]];
+      const straight = half + STRAIGHT_OUT;
+      const out = (k: number): Vec2 => [r1(j[0] + n[0] * k), r1(j[1] + n[1] * k)];
+      const kept = rest.filter((p) => (p[0] - j[0]) * n[0] + (p[1] - j[1]) * n[1] > straight + 4);
+      // Ease from the straight into the authored curve: a Hermite curve leaving along the straight and
+      // arriving heading on toward the next authored point, so the street has no kink where they meet.
+      const p0 = out(straight);
+      const blend: Vec2[] = [];
+      if (kept.length) {
+        const p1 = kept[0];
+        const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+        const next = kept[1] ?? p1;
+        const dl = Math.hypot(next[0] - p0[0], next[1] - p0[1]) || 1;
+        const t0: Vec2 = [n[0] * L, n[1] * L], t1: Vec2 = [((next[0] - p0[0]) / dl) * L, ((next[1] - p0[1]) / dl) * L];
+        const steps = Math.max(1, Math.round(L / BLEND_STEP));
+        for (let k = 1; k < steps; k++) {
+          const t = k / steps, t2 = t * t, t3 = t2 * t;
+          const h = [2 * t3 - 3 * t2 + 1, t3 - 2 * t2 + t, -2 * t3 + 3 * t2, t3 - t2];
+          blend.push([r1(h[0] * p0[0] + h[1] * t0[0] + h[2] * p1[0] + h[3] * t1[0]), r1(h[0] * p0[1] + h[1] * t0[1] + h[2] * p1[1] + h[3] * t1[1])]);
+        }
+      }
+      return [[r1(j[0]), r1(j[1])], out(half + 2), p0, ...blend, ...kept];
+    };
+    for (const [id, st] of Object.entries(STREETS)) {
+      let pts = leadIn(st.from, st.pts[0], st.pts.slice(1));
+      if (st.to) pts = leadIn(st.to, pts[pts.length - 1], pts.slice(0, -1).reverse()).reverse();
+      st.pts = pts;
+      lineOf.set(id, { line: spline(pts, 2), half: WIDTH_TOWN.side / 2 });
+    }
+  }
+  const culOuter = CUL_R + WIDTH_TOWN.sideWalk;
+  // The fire station's apron: from the doors to the back of Main Street's sidewalk (not onto the street, so the two never overlap).
+  const apronEnd = mainZ(FIRE_STATION[0]) - WIDTH_TOWN.main / 2 - WIDTH_TOWN.mainWalk + 0.05;
+  const paths: Obj[] = [path('fire_station_apron', [[FIRE_STATION[0], 82], [FIRE_STATION[0], apronEnd]], 16, 'paved', { markings: false })];
+  for (const [id, st] of Object.entries(STREETS)) {
+    paths.push(path(id, st.pts, WIDTH_TOWN.side, 'paved', { sidewalk: WIDTH_TOWN.sideWalk }));
+    if (st.cul) {
+      const e = st.pts[st.pts.length - 1];
+      paths.push(path(`${id}_turnaround`, [e, [e[0] + 0.1, e[1]]], CUL_R * 2, 'paved', { sidewalk: WIDTH_TOWN.sideWalk, culdesac: true }));
+    }
+  }
+  paths.push(path('farm_road', FARM_ROAD, WIDTH_TOWN.farm, 'dirt'));
 
-  // Landmarks first (reference positions), then houses along every street.
-  interface B { id: string; role: string; x: number; z: number; rot: number; w: number; d: number; params: Obj }
+  interface B { id: string; x: number; z: number; rot: number; w: number; d: number; prop: Obj }
   const blds: B[] = [];
-  const land = (id: string, role: string, at: Vec2, rot: number, w: number, d: number, params: Obj = {}) =>
-    blds.push({ id, role, x: at[0], z: at[1], rot, w, d, params: { footprint: [w, d], ...params } });
+  const props: Obj[] = [];
+  const land = (id: string, role: string, at: Vec2, rot: number, w: number, d: number, params: Obj = {}) => {
+    blds.push({ id, x: at[0], z: at[1], rot, w, d, prop: structure(id, at, rot, role, { footprint: [w, d], ...params }) });
+  };
+  const landModel = (id: string, name: string, at: Vec2, rot: number, s: number) => {
+    const b = modelBox(name, kaykitScale);
+    blds.push({ id, x: at[0], z: at[1], rot, w: (b.max[0] - b.min[0]) * s, d: (b.max[2] - b.min[2]) * s, prop: model(id, name, at, rot, s) });
+  };
   land('fire_station', 'fireStation', FIRE_STATION, 0, 26, 17, { label: 'Fire station' });
-  land('care_home', 'careHome', [-788, 42], 0, 37.5, 22, { label: 'Care home' });
-  land('shop_01', 'shop', [-922, 68], 0, 20, 13, { awning: true, label: 'Shop' });
-  land('shop_02', 'shop', [-850, 67.5], 0, 18, 13, { awning: true, label: 'Shop' });
-  land('shop_03', 'shop', [-826, 69], 0, 18, 13, { awning: true, label: 'Shop' });
-  land('shop_04', 'shop', [-893, 108], Math.PI, 19, 13, { awning: true, label: 'Shop' });
-  land('shop_05', 'shop', [-846, 109], Math.PI, 19, 13, { awning: true, label: 'Shop' });
-  land('barn', 'barn', [-695, 178], 0, 26, 14, { label: 'Barn' });
-  land('trailer', 'trailer', [-672, 214], 0.3, 9, 2.6, { label: 'Trailer' });
+  // The farm: the barn faces the end of the farm road (south), the trailer beside it.
+  landModel('barn', 'barn', BARN, 0, 1.6);
+  land('trailer', 'trailer', [BARN[0] + 22, BARN[1] + 6], -0.35, 9, 2.6, { label: 'Trailer' });
 
+  // Lines buildings keep off (half-widths with sidewalks), as resampled splines like the game draws them.
   const lines = [
-    { id: 'highway', half: WIDTH.highway / 2, line: HIGHWAY },
-    ...paths.map((p) => ({ id: p.id, half: p.width / 2, line: p.points as Vec2[] })),
+    { id: 'highway', half: WIDTH.highway / 2 + 0.7, line: spline(HIGHWAY_WEST, 2) },
+    { id: 'highway_e', half: WIDTH.highway / 2 + 0.7, line: spline(HIGHWAY_EAST, 2) },
+    { id: 'main_street', half: WIDTH_TOWN.main / 2 + WIDTH_TOWN.mainWalk, line: spline(MAIN_STREET, 2) },
+    ...paths.map((p) => ({ id: p.id as string, half: (p.width as number) / 2 + ((p.sidewalk as number) ?? 0), line: spline(p.points as Vec2[], 2) })),
   ];
-  const HOUSE = { width: [10, 15] as Vec2, depth: [8, 12] as Vec2, setback: [5, 9] as Vec2, gap: [11, 24] as Vec2 };
-  const GAP = { road: 1.5, building: 3, edge: 22 };
+  const GAP = { road: 0.6, building: 2.5, house: 6, edge: 22 };
   const half = m.size / 2;
 
   function footprintPoints(b: { x: number; z: number; rot: number; w: number; d: number }): Vec2[] {
@@ -463,16 +629,22 @@ function town(sampler: { height(x: number, z: number): number }) {
       }
     return pts;
   }
-  function fits(b: { x: number; z: number; rot: number; w: number; d: number }): boolean {
+  const insideBuilding = (x: number, z: number, pad: number) =>
+    blds.find((o) => {
+      const c = Math.cos(o.rot), s = Math.sin(o.rot);
+      const dx = x - o.x, dz = z - o.z;
+      return Math.abs(dx * c - dz * s) < o.w / 2 + pad && Math.abs(dx * s + dz * c) < o.d / 2 + pad;
+    });
+  function fits(b: { x: number; z: number; rot: number; w: number; d: number }, gap = GAP.building, ignore?: string): boolean {
     const pts = footprintPoints(b);
     let lo = Infinity, hi = -Infinity;
     for (const [x, z] of pts) {
       if (Math.abs(x - m.center[0]) > half - GAP.edge || Math.abs(z - m.center[1]) > half - GAP.edge) return false;
-      if (x > PADDOCK.min[0] - 4 && x < PADDOCK.max[0] + 4 && z > PADDOCK.min[1] - 4 && z < PADDOCK.max[1] + 4) return false;
+      if (inPolygon(FIRE_YARD, x, z) || inPolygon(PADDOCK, x, z)) return false;
       const h = sampler.height(x, z);
       lo = Math.min(lo, h);
       hi = Math.max(hi, h);
-      for (const l of lines) if (nearest(x, z, l.line).d < l.half + GAP.road) return false;
+      for (const l of lines) if (l.id !== ignore && nearest(x, z, l.line).d < l.half + GAP.road) return false;
     }
     if (hi - lo > 1.1) return false;
     for (const o of blds) {
@@ -480,64 +652,240 @@ function town(sampler: { height(x: number, z: number): number }) {
       for (const [x, z] of pts) {
         const dx = x - o.x, dz = z - o.z;
         const lx = dx * c - dz * s, lz = dx * s + dz * c;
-        if (Math.abs(lx) < o.w / 2 + GAP.building && Math.abs(lz) < o.d / 2 + GAP.building) return false;
+        if (Math.abs(lx) < o.w / 2 + gap && Math.abs(lz) < o.d / 2 + gap) return false;
       }
     }
     return true;
   }
+  const at = (p: { x: number; z: number; tx: number; tz: number }, side: number, off: number, along = 0): Vec2 => {
+    const nx = -p.tz * side, nz = p.tx * side;
+    return [p.x + nx * off + p.tx * along, p.z + nz * off + p.tz * along];
+  };
+  /** Parked cars, kept apart from each other and from buildings. */
+  const cars: Vec2[] = [];
+  const carLift = config.roads.lift + 0.03;
+  const parkCar = (id: string, c: Vec2, rot: number): boolean => {
+    if (cars.some((o) => Math.hypot(o[0] - c[0], o[1] - c[1]) < 5.5) || insideBuilding(c[0], c[1], 1.2)) return false;
+    cars.push(c);
+    props.push({ ...model(id, CARS[Math.floor(rand() * CARS.length)], c, rot), position: [r1(c[0]), r3(carLift), r1(c[1])] });
+    return true;
+  };
+
+  // ---------------------------------------------------------------- the store strip
+  let stores = 0;
+  const mainHalf = WIDTH_TOWN.main / 2;
+  const walkOuter = mainHalf + WIDTH_TOWN.mainWalk;
+  const mainWk = walker(spline(MAIN_STREET, 2));
+  const sAtX = (wk: ReturnType<typeof walker>, x: number) => {
+    let best = 0, bd = Infinity;
+    for (let s = 0; s <= wk.length; s += 0.5) {
+      const d = Math.abs(wk.at(s).x - x);
+      if (d < bd) [bd, best] = [d, s];
+    }
+    return best;
+  };
+  // Side +1 is along (-tz, tx), right of travel; Main Street runs west to east, so +1 is south (+z).
+  for (const [side, range2] of [[-1, STRIP.north], [1, STRIP.south]] as const) {
+    let s = sAtX(mainWk, range2[0]);
+    const s1 = sAtX(mainWk, range2[1]);
+    while (s < s1) {
+      const name = pick(STORE_MODELS);
+      const b = modelBox(name, kaykitScale);
+      const w = b.max[0] - b.min[0], d = b.max[2] - b.min[2];
+      const p = mainWk.at(s + w / 2);
+      const nx = -p.tz * side, nz = p.tx * side;
+      // The awning (local +z max) over the sidewalk, the wall at its back edge.
+      const c = at(p, side, walkOuter - STORE_AWNING + b.max[2]);
+      const fb = { x: c[0], z: c[1], rot: facing(-nx, -nz), w, d: d + 0.6 };
+      if (fits(fb, 0.15, 'main_street')) {
+        stores++;
+        const id = `store_${String(stores).padStart(2, '0')}`;
+        blds.push({ id, ...fb, prop: model(id, name, c, fb.rot) });
+        s += w + (rand() < 0.15 ? 4 + rand() * 3 : 0.2 + rand() * 0.6);
+      } else s += 1;
+    }
+  }
+
+  // ---------------------------------------------------------------- houses
+  const HOUSE = { setback: [6.5, 10] as Vec2, gap: [15, 24] as Vec2, scale: [1.12, 1.3] as Vec2 };
+  /** A driveway runs this far under the house's front (its eaves and porch stand proud of the wall). */
+  const DRIVE_UNDER = 1.6;
+  const drives: Obj[] = [];
   let n = 0;
-  function houseRow(line: Vec2[], halfWidth: number, from = 0, to = 1) {
-    const wk = walker(line);
+  /** Try a house centred `dist` out from (ox, oz) along unit (ux, uz), facing back toward it; with a driveway and maybe a car. */
+  function placeHouse(ox: number, oz: number, ux: number, uz: number, edge: number, tx: number, tz: number): boolean {
+    const name = pick(HOUSE_MODELS);
+    const b = modelBox(name, kaykitScale);
+    const sc = range(HOUSE.scale);
+    const w = (b.max[0] - b.min[0]) * sc, d = (b.max[2] - b.min[2]) * sc;
+    const setback = range(HOUSE.setback);
+    const c: Vec2 = [ox + ux * (edge + setback + d / 2), oz + uz * (edge + setback + d / 2)];
+    const hb = { x: c[0], z: c[1], rot: facing(-ux, -uz), w, d };
+    if (!fits(hb, GAP.house)) return false;
+    n++;
+    const hid = `house_${String(n).padStart(3, '0')}`;
+    blds.push({ id: hid, ...hb, prop: model(hid, name, c, hb.rot, sc) });
+    // The driveway: from the back of the sidewalk to under the house's front, on one side of it.
+    const lat = (rand() < 0.5 ? -1 : 1) * (w / 2 - WIDTH_TOWN.drive / 2 - 0.3);
+    const pt = (off: number): Vec2 => [ox + ux * off + tx * lat, oz + uz * off + tz * lat];
+    drives.push(path(`drive_${hid}`, [pt(edge + 0.05), pt(edge + setback + DRIVE_UNDER)], WIDTH_TOWN.drive, 'paved', { driveway: true }));
+    if (setback > 6.4 && rand() < 0.45) {
+      const cp = pt(edge + setback - 2.9);
+      parkCar(`car_${hid}`, cp, facing(-ux, -uz) + (rand() < 0.5 ? 0 : Math.PI));
+    }
+    return true;
+  }
+  /** Houses along both sides of a street, facing it. */
+  function houseRow(pts: Vec2[], halfOuter: number, skip?: (p: { x: number; z: number }) => boolean) {
+    const wk = walker(spline(pts, 2));
     for (const side of [1, -1]) {
-      let s = wk.length * from + range(HOUSE.gap) / 2;
-      while (s < wk.length * to - 4) {
-        const w = range(HOUSE.width), d = range(HOUSE.depth);
-        const p = wk.at(s + w / 2);
-        const nx = -p.tz * side, nz = p.tx * side; // away from the street
-        const off = halfWidth + range(HOUSE.setback) + d / 2;
-        const b = { x: p.x + nx * off, z: p.z + nz * off, rot: facing(-nx, -nz), w, d };
-        if (fits(b)) {
-          n++;
-          blds.push({ id: `house_${String(n).padStart(3, '0')}`, role: 'house', ...b, params: { footprint: [r1(w), r1(d)], variant: n } });
-          s += w + range(HOUSE.gap);
-        } else s += 3;
+      let s = 3 + range(HOUSE.gap) / 2;
+      while (s < wk.length - 4) {
+        const p = wk.at(s + 5);
+        if (skip?.(p)) {
+          s += 2;
+          continue;
+        }
+        const nx = -p.tz * side, nz = p.tx * side;
+        if (placeHouse(p.x, p.z, nx, nz, halfOuter, p.tx, p.tz)) s += 10 + range(HOUSE.gap);
+        else s += 3;
       }
     }
   }
-  for (const pts of Object.values(TOWN_LANES)) houseRow(pts, WIDTH.lane / 2);
-  houseRow(TOWN_STREETS.main_street, WIDTH.street / 2);
+  // Cul-de-sacs first: houses in a fan around each turnaround, facing its middle.
+  for (const st of Object.values(STREETS)) {
+    if (!st.cul) continue;
+    const e = st.pts[st.pts.length - 1], q = st.pts[st.pts.length - 2];
+    const back = Math.atan2(q[1] - e[1], q[0] - e[0]);
+    for (const k of [-1.5, -0.5, 0.5, 1.5]) {
+      const a = back + Math.PI + k * 1.15;
+      const ux = Math.cos(a), uz = Math.sin(a);
+      placeHouse(e[0], e[1], ux, uz, culOuter, -uz, ux);
+    }
+  }
+  for (const st of Object.values(STREETS)) houseRow(st.pts, sideOuter);
+  // Main Street's quiet west end, past the strip.
+  houseRow(MAIN_STREET, walkOuter, (p) => p.x > STRIP.south[0] - 6);
 
-  const props = blds.map((b) => structure(b.id, [b.x, b.z], b.rot, b.role, b.params));
+  // ---------------------------------------------------------------- street furniture
+  const furniture: Obj[] = [];
+  let fN = 0;
+  const put = (name: string, c: Vec2, rot: number) => furniture.push(model(`${name.replace(/_withoutBase$/, '')}_${String(++fN).padStart(3, '0')}`, name, c, rot));
+  /** Yaw for a KayKit light (arm along local -x) standing on the side (nx, nz) points to, its arm over the road. */
+  const lampYaw = (nx: number, nz: number) => Math.atan2(-nz, nx);
+  const clearOf = (c: Vec2, r: number, self: string) => {
+    for (const l of lines) if (l.id !== self && nearest(c[0], c[1], l.line).d < l.half + r) return false;
+    return !insideBuilding(c[0], c[1], 0.3);
+  };
+  {
+    // Main Street: lamps along the curb with their arms over the road, parked cars, benches and planters.
+    const wk = mainWk;
+    for (const side of [1, -1]) {
+      for (let s = 6; s < wk.length - 4; s += 22) {
+        const p = wk.at(s);
+        const c = at(p, side, mainHalf + 0.55);
+        if (clearOf(c, 1.5, 'main_street')) put('streetlight', c, lampYaw(-p.tz * side, p.tx * side));
+      }
+      const [x0, x1] = side > 0 ? STRIP.south : STRIP.north;
+      for (let s = 0; s < wk.length; s += 1) {
+        const p = wk.at(s);
+        if (p.x < x0 || p.x > x1) continue;
+        const nx = -p.tz * side, nz = p.tx * side;
+        // Parallel parking along the curb, facing the way traffic drives on that side: side +1 is
+        // along (-tz, tx), right of travel, so those cars face along the street, the others back.
+        if (rand() < 0.06) {
+          const c = at(p, side, mainHalf - 1.15);
+          if (clearOf(c, 4, 'main_street') && parkCar(`car_main_${fN++}`, c, facing(p.tx, p.tz) + (side > 0 ? 0 : Math.PI))) {
+            s += 7;
+            continue;
+          }
+        }
+        // On the sidewalk, near the stores: benches facing the street, planters, bins.
+        const r = rand();
+        if (r < 0.03) {
+          const c = at(p, side, walkOuter - 0.7);
+          if (clearOf(c, 2, 'main_street')) put('bench', c, facing(-nx, -nz));
+          s += 4;
+        } else if (r < 0.05) {
+          const c = at(p, side, mainHalf + 1.1);
+          if (clearOf(c, 1.5, 'main_street')) put('bush', c, rand() * 6);
+          s += 3;
+        } else if (r < 0.06) {
+          const c = at(p, side, mainHalf + 0.9);
+          if (clearOf(c, 1.5, 'main_street')) put('trash_A', c, rand() * 6);
+          s += 3;
+        }
+      }
+    }
+    // Residential streets: a hydrant on the sidewalk near the corner (past the rounded curb), lamps on alternate sides.
+    for (const [id, st] of Object.entries(STREETS)) {
+      const w2 = walker(spline(st.pts, 2));
+      const p = w2.at(walkOuter + CORNER_CLEAR);
+      const hc = at(p, 1, WIDTH_TOWN.side / 2 + WIDTH_TOWN.sideWalk * 0.6);
+      if (clearOf(hc, 0.5, id)) put('firehydrant', hc, 0);
+      for (let s = 26; s < w2.length - 6; s += 38) {
+        const q = w2.at(s);
+        const side = Math.floor(s / 38) % 2 ? 1 : -1;
+        const c = at(q, side, WIDTH_TOWN.side / 2 + 0.45);
+        if (clearOf(c, 1, id)) put('streetlight', c, lampYaw(-q.tz * side, q.tx * side));
+      }
+    }
+    // Behind the strip: dumpsters in the gaps.
+    for (const x of [-900, -820, -960]) {
+      const p = mainWk.at(sAtX(mainWk, x));
+      for (const side of [1, -1]) {
+        const c = at(p, side, walkOuter + 10);
+        if (clearOf(c, 1.5, 'main_street')) {
+          put('dumpster', c, facing(p.tx, p.tz));
+          break;
+        }
+      }
+    }
+  }
 
-  const core: Vec2[] = [[-1112, -62], [-860, -72], [-722, -62], [-712, 40], [-732, 132], [-722, 226], [-1112, 228]];
+  props.unshift(...blds.map((b) => b.prop), ...furniture);
+  const core: Vec2[] = [[-1112, -100], [-860, -125], [-760, -110], [-735, 40], [-735, 232], [-1112, 240]];
   const zones = [
     zone('forest', square(m.center, m.size), SPECIES, 0.85, 500),
     // Thinner toward the east, so the town shows from the lookout.
     zone('east_woods', [[-760, -170], [-640, -170], [-640, 330], [-760, 330]], SPECIES, 0.5, 503),
-    zone('town_yards', core, { oak: 0.7, pine: 0.3 }, 0.1, 501, 0),
+    zone('town_yards', core, { oak: 0.7, pine: 0.3 }, 0.08, 501, 0),
+    // Main Street and the fire station's yard stay open.
+    zone('strip', [[-1040, 66], [-760, 66], [-760, 118], [-1040, 118]], { oak: 1 }, 0, 505, 0),
+    zone('fire_yard', FIRE_YARD, MEADOW_SPECIES, 0, 506, 0),
     // Open fields on the town's east side: from the edge of town the lookout hill rises over the far treeline.
     zone('east_fields', EAST_FIELDS.town, MEADOW_SPECIES, 0, 504),
-    zone('paddock', [[PADDOCK.min[0], PADDOCK.min[1]], [PADDOCK.max[0], PADDOCK.min[1]], [PADDOCK.max[0], PADDOCK.max[1]], [PADDOCK.min[0], PADDOCK.max[1]]], MEADOW_SPECIES, 0, 502),
+    zone('paddock', PADDOCK, MEADOW_SPECIES, 0, 502),
   ];
   const dressing = {
     areas: [],
     paths: [
-      { ...streetTrees, id: 'main_street_trees', path: 'main_street', seed: 81, from: 0, to: 1, spacing: 20, offset: [5.5, 8] },
-      { ...streetTrees, id: 'lane_sw_1_trees', path: 'lane_sw_1', seed: 82, spacing: 18, offset: [3.5, 5.5], chance: 0.5 },
-      { ...streetTrees, id: 'lane_nw_1_trees', path: 'lane_nw_1', seed: 83, spacing: 18, offset: [3.5, 5.5], chance: 0.5 },
-      { ...vergeGrass, id: 'main_street_verge', path: 'main_street', seed: 84, offset: [4, 6] },
+      // Street trees in the front yards, just past the sidewalk.
+      ...Object.keys(STREETS).map((id, i) => ({ ...streetTrees, id: `${id}_trees`, path: id, seed: 90 + i, from: 0.08, to: 1, spacing: 16, offset: [sideOuter + 1.2, sideOuter + 2.4], chance: 0.6, pathMargin: 0.8 })),
+      { ...vergeGrass, id: 'farm_road_verge', path: 'farm_road', seed: 84, offset: [2.2, 3.6], pathMargin: 0.2 },
     ],
   };
-  const markers = [spawn([-842, 96], [-1000, 92])];
+  const mz = (x: number) => mainZ(x);
+  const markers = [spawn([-880, mz(-880) + 3.6], [-1000, mz(-1000)])];
   const views = [
-    view('main_street', [-866, 200], [-870, -60]),
-    view('highway_west', [-760, 98], [-1100, 92]),
-    view('fire_station', [-1018, 100], FIRE_STATION),
-    view('shops', [-905, 92], [-830, 70]),
-    view('barn', [-735, 150], [-690, 185]),
+    view('main_street', [-775, mz(-775) + 2.5], [-1000, mz(-1000)]),
+    view('main_street_west', [-1010, mz(-1010) - 2.5], [-800, mz(-800)]),
+    view('strip_sidewalk', [-850, mz(-850) + 5.4], [-900, mz(-900) + 3]),
+    view('elm_st', [-905, 60], [-920, -10]),
+    view('culdesac', [-1022, 201], [-1049, 189]),
+    view('pine_ct', [-862, 172], [-800, 169]),
+    view('fire_station', [-1012, mz(-1012) + 2], FIRE_STATION),
+    view('fire_yard', [-930, 80], [-1030, 50]),
+    view('farm_road', [-712, 70], BARN),
+    view('barn', [-700, -40], BARN),
     view('to_lookout', [-700, 105.5], TOWER),
   ];
-  return { patches, paths, zones, props, dressing, markers, triggers: [], houses: n, views };
+  // No view, spawn or parked car may stand inside a building.
+  for (const [what, p] of [...views.map((v) => [`view ${v.id}`, [v.cam[0], v.cam[2]]] as const), ...markers.map((k) => [k.id, [k.position[0], k.position[2]]] as const)]) {
+    const inside = insideBuilding(p[0], p[1], 0.3);
+    if (inside) throw new Error(`town: ${what} is inside ${inside.id}`);
+  }
+  return { patches, paths: [...paths, ...drives], zones, props, dressing, markers, triggers: [], houses: n, stores, views };
 }
 
 // ================================================================ templates (from the original world's dressing)
@@ -575,7 +923,12 @@ const world = {
   maps: Object.entries(MAPS).map(([id, mm]) => ({ id, name: mm.name })),
   start: 'lake-lookout',
   patches: worldPatches,
-  paths: [path('highway', HIGHWAY, WIDTH.highway, 'paved', { smooth: HIGHWAY_SMOOTH })],
+  paths: [
+    // The highway, Main Street through the town, and the highway again.
+    path('highway_west', HIGHWAY_WEST, WIDTH.highway, 'paved', { smooth: HIGHWAY_SMOOTH }),
+    path('main_street', MAIN_STREET, WIDTH_TOWN.main, 'paved', { smooth: HIGHWAY_SMOOTH, sidewalk: WIDTH_TOWN.mainWalk }),
+    path('highway', HIGHWAY_EAST, WIDTH.highway, 'paved', { smooth: HIGHWAY_SMOOTH }),
+  ],
   zones: [
     // Open woodland over the whole valley floor, so the forest runs on past each map's edge and between the maps.
     zone('valley_woodland', [[minX - VALLEY_REACH, minZ - VALLEY_REACH], [maxX + VALLEY_REACH, minZ - VALLEY_REACH], [maxX + VALLEY_REACH, maxZ + VALLEY_REACH], [minX - VALLEY_REACH, maxZ + VALLEY_REACH]], SPECIES, 0.5, 601),
@@ -610,7 +963,7 @@ const llBody = lakeLookout();
 const fsBody = fireCamp();
 const ll = level('lake-lookout', llBody);
 const fsm = level('fire-camp', fsBody);
-const draft: Record<string, Obj> = { 'lake-lookout': ll, 'fire-camp': fsm, town: level('town', { ...town({ height: () => 0 }), props: [] }) };
+const draft: Record<string, Obj> = { 'lake-lookout': ll, 'fire-camp': fsm, town: level('town', { ...town({ height: () => 0 }, config.town.kaykitScale, resampleSpline), props: [] }) };
 // The trailhead lot sits at the level of the smoothed highway where its drive joins, so the drive is flat.
 {
   const lot = (ll.terrain.patches as { kind: string; center: Vec2; height?: number }[]).find((p) => p.kind === 'flatten' && p.center === LOT)!;
@@ -619,7 +972,7 @@ const draft: Record<string, Obj> = { 'lake-lookout': ll, 'fire-camp': fsm, town:
 }
 // The town's houses need the town's ground (the whole world's): build it once without them.
 seed = 7;
-const twBody = town(groundOf(draft, 'town'));
+const twBody = town(groundOf(draft, 'town'), config.town.kaykitScale, resampleSpline);
 const maps: Record<string, Obj> = { 'lake-lookout': ll, town: level('town', twBody), 'fire-camp': fsm };
 const views = [
   ...llBody.views.map((v) => ({ map: 'lake-lookout', ...v })),
@@ -717,7 +1070,7 @@ console.info(`Sight lookout -> town centre (roofs, 5 m): ${sight(TOWER, LOOKOUT_
 console.info(`Sight town -> lookout tower top: ${sight([-760, 98], EYE, TOWER, 20)}`);
 console.info(`Sight fire site -> lookout tower top: ${sight([-385, -275], EYE, TOWER, 20)}`);
 for (const id of Object.keys(MAPS) as MapId[]) console.info(`${id}: square ${MAPS[id].size} m at ${MAPS[id].center.join(', ')}${PLAY_AREAS[id] ? `, play area ${PLAY_AREAS[id]!.length} points` : ', whole square played'}`);
-console.info(`Town: ${twBody.houses} houses, ${(twBody.props as unknown[]).length} structures; ${views.length} screenshot views`);
+console.info(`Town: ${twBody.houses} houses, ${twBody.stores} stores, ${(twBody.props as unknown[]).length} props; ${views.length} screenshot views`);
 
 if (!CHECK) {
   writeFileSync(`${root}src/data/world.json`, formatLevelJson(world));

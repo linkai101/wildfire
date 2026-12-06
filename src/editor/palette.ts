@@ -5,6 +5,7 @@
  */
 import { config } from '../config';
 import { kitModels, kitSets, type KitCategory } from '../world/kit/manifest';
+import { townModels, type TownModelKind } from '../world/town/townManifest';
 import type { MarkerKind } from '../world/levelTypes';
 import { roundCoord } from '../world/levelFormat';
 import { areaPresets } from './areaPresets';
@@ -77,7 +78,22 @@ export function buildPalette(propTypeNames: string[]): PlaceTemplate[] {
     }
   }
 
+  // Imported town models, one entry each.
+  const TOWN_GROUPS: Record<TownModelKind, string> = { house: 'Houses', store: 'Stores', civic: 'Buildings', streetProp: 'Street furniture', car: 'Cars' };
+  for (const [model, def] of Object.entries(townModels)) {
+    out.push({
+      kind: 'prop',
+      group: TOWN_GROUPS[def.kind],
+      label: def.label,
+      idBase: model.replace(/_withoutBase$/, ''),
+      randomYaw: false,
+      thumb: { prop: 'model', params: { model } },
+      make: (x, z, yaw) => ({ id: '', type: 'model', position: [r(x), 0, r(z)], rotationY: r(yaw), scale: 1, params: { model } }),
+    });
+  }
+
   for (const type of propTypeNames) {
+    if (type === 'model') continue;
     out.push({
       kind: 'prop',
       group: 'Structures',

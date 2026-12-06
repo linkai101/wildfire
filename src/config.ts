@@ -193,9 +193,13 @@ export const config = {
     trampled: 0.55,
     /** How much of the steep-ground rock colour shows on a path's own banks (0 = grassed, 1 = full rock). */
     bankRock: 0.2,
-    /** How much worn patches show on the paved road, and dirt shows through gravel. */
-    asphaltWear: 0.6,
+    /** How much dirt shows through gravel. */
     gravelDirt: 0.45,
+    /**
+     * Ground under a paved road is painted road grey this far (m) inside its asphalt edge, so terrain
+     * poking through the road (coarse distant chunks) is grey, not grass, and no grey reaches past the edge.
+     */
+    underRoadInset: 1.5,
     shoreWet: 0.85,
     shoreGreen: 0.6,
   },
@@ -206,6 +210,8 @@ export const config = {
     /** Radius around the camera, and the dithered fade width at its edge. */
     radius: 40,
     fade: 10,
+    /** Time spent building new tiles per frame (ms; at least one tile), nearest first. */
+    buildBudgetMs: 2,
     /** One candidate spot per cell (m). */
     cell: 1.25,
     /** Steepest ground (0 flat .. 1 vertical), how much plants lean with the ground, and sink per unit scale. */
@@ -247,6 +253,10 @@ export const config = {
     /** Height multiplier and how quickly tufts shrink to nothing at the edge. */
     height: 1,
     fadeStart: 36,
+    /** Tufts take the ground colour from a grid this coarse (m; the near terrain's vertex spacing). */
+    colorStep: 2,
+    /** Time spent building new tiles per frame (ms; at least one tile). Missing tiles fill in nearest first. */
+    buildBudgetMs: 3,
   },
 
   wind: {
@@ -314,34 +324,77 @@ export const config = {
   },
 
   /**
-   * Paved road ribbons (src/world/Roads.ts), after the Modular Roads pack:
-   * asphalt, a yellow line inset from each edge, a dashed white centre line,
-   * pale shoulders. Rebuild to see changes.
+   * Paved roads (src/world/Roads.ts), built from the "Modular Roads" pack
+   * (public/models/roads/): its straight tile's cross-section bent along each
+   * road, its T piece at junctions and its dead end, with the pack's textures.
+   * Rebuild to see changes.
    */
   roads: {
     /** Sample spacing along the road (m). */
     step: 1,
-    /** Height above the ground (m), plus this much per metre of half-width (wider roads win overlaps). */
+    /** Asphalt height above the ground (m), plus this much per metre of half-width (wider roads win overlaps). */
     lift: 0.07,
     liftPerMetre: 0.002,
-    /** Markings sit this much above the asphalt, shoulders this much below. */
-    markLift: 0.012,
-    asphalt: '#6A6670',
-    edgeLine: '#D9A43A',
-    centreLine: '#EEE8DA',
-    shoulder: '#A49C90',
-    shoulderWidth: 0.7,
-    lineWidth: 0.16,
-    /** Edge lines this far in from the road edge (m). */
-    edgeInset: 0.45,
-    dashLength: 3,
-    dashGap: 6,
-    /** Roads narrower than this get no centre line. */
-    centreMinWidth: 5,
-    /** Markings stop this far (m) before running onto another paved road. */
-    junctionMargin: 0.6,
+    /** The pack's curb and sidewalk heights (above its asphalt) times this. */
+    heightScale: 0.7,
+    /** Tile length along the road: the pack's 12 m tile scaled with the road's width, times this (spaces the dashes). */
+    tileStretch: 1,
+    /**
+     * Textures (public/models/roads/<name>.png): roads without sidewalks, streets, main streets (sidewalk at
+     * least `mainSidewalk` m), dead ends. All have white edge lines and yellow centre lines, the American way.
+     */
+    textures: { open: 'Road1_B_white', street: 'Road1_B_dotted_yellow', main: 'Road1_B_white', end: 'Road6_B' },
+    mainSidewalk: 2.5,
+    /** Where one road runs on into another: the asphalt eases to the wider one's width, and sidewalks grow out of the edge, over this distance (m). */
+    taper: 30,
+    /** Multiplies the textures (a warm tint keeps the pack's greys in the palette). */
+    tint: '#F2EBE3',
     /** Depth offset that keeps the ribbon over coarse far terrain. */
     polygonOffset: -4,
+    /**
+     * The ribbon's depth is pulled toward the camera by this fraction of its
+     * distance (its screen position is unchanged), so coarse far terrain
+     * between its vertices never covers it.
+     */
+    depthPull: 0.003,
+    /** Grass, ground cover and dressing stay this far (m) past the drawn road edge (sidewalk, or the asphalt plus this shoulder). */
+    shoulderWidth: 0.4,
+    plantGap: 0.5,
+    /** Segments around a turnaround (paths with `culdesac`). */
+    culdesacSegments: 64,
+    /** Curb corners at junctions: radius (m) and segments round each. */
+    cornerRadius: 6,
+    cornerSegments: 12,
+    /** Widths (tile metres) of the edge-line and (each side of the middle) centre-line strips, left plain where the lines break. */
+    edgeStrip: 0.7,
+    centreStrip: 0.45,
+    /** u of the white edge-line paint in the street texture (crosswalks and stop bars are painted with it), and its height over the asphalt (m). */
+    paintU: 0.262,
+    paintLift: 0.012,
+    /**
+     * Zebra crosswalks across each side street, in line with the main road's sidewalk (and across a main
+     * street beside each junction): band width, bar and gap (m), clearance from the main road's edge and
+     * from the asphalt edges (m); the stop bar behind it: gap and width (m).
+     */
+    crosswalk: { width: 3, bar: 0.55, gap: 0.55, clear: 0.4, edge: 0.3, stopGap: 0.6, stopWidth: 0.45 },
+    /** Cell size (m) of the grid that finds the road surface under a prop. */
+    surfaceCell: 4,
+    /** Texture filtering: anisotropy for the road textures (the GPU's maximum caps it). */
+    anisotropy: 8,
+  },
+
+  /** Imported town models (src/world/town/): scale, clearances and colliders. */
+  town: {
+    /** KayKit City Builder Bits: metres per model unit (a car is about 0.94 units long). */
+    kaykitScale: 4.3,
+    /** Trees and plants keep this far (m) past a building's footprint. */
+    yardClearance: 2,
+    /** Street furniture blocks the player with a post at most this thick (m). */
+    postRadius: 0.25,
+    /** Building and car colliders are this fraction of their footprint (eaves, mirrors). */
+    colliderShrink: 0.92,
+    /** Static props are merged into one mesh per square this big (m): fewer draw calls. */
+    propChunk: 64,
   },
 
   /**
