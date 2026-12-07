@@ -197,6 +197,31 @@ describe('path surfaces', () => {
     l.paths[0].surface = 'cobbles' as never;
     expect(validateLevel(l).some((e) => e.includes('.surface must be one of'))).toBe(true);
   });
+
+  it('keeps a dirt road drawn as a mesh (a look) level, not worn in', () => {
+    const drawn = mk('dirt');
+    Object.assign(drawn.paths[0], { look: 'stony' });
+    const s = new HeightSampler(drawn, config.height);
+    expect(s.height(0, 20) - s.height(0, 0)).toBeCloseTo(0, 2);
+    expect(s.nearestPath(0, 1)!.drawn).toBe(true);
+    expect(new HeightSampler(mk('dirt'), config.height).nearestPath(0, 1)!.drawn).toBe(false);
+  });
+
+  it('validates looks (unpaved only) and parking lots (paved only)', () => {
+    const errs = (path: Record<string, unknown>) => {
+      const l = structuredClone(level) as unknown as Level;
+      delete l.paths[0].look;
+      Object.assign(l.paths[0], path);
+      return validateLevel(l);
+    };
+    expect(errs({ surface: 'gravel', look: 'stony' })).toEqual([]);
+    expect(errs({ surface: 'paved', look: 'stony' }).some((e) => e.includes('.look is for dirt and gravel'))).toBe(true);
+    expect(errs({ surface: 'paved', parking: { aisle: 7, stall: [2.75, 5.5] } })).toEqual([]);
+    expect(errs({ surface: 'dirt', parking: {} }).some((e) => e.includes('.parking is for paved paths'))).toBe(true);
+    expect(errs({ surface: 'paved', parking: { stall: [2.75] } }).some((e) => e.includes('.parking.stall'))).toBe(true);
+    expect(errs({ surface: 'paved', parking: { aisle: -1 } }).some((e) => e.includes('.parking.aisle'))).toBe(true);
+    expect(errs({ surface: 'paved', lines: 'no' }).some((e) => e.includes('.lines must be true or false'))).toBe(true);
+  });
 });
 
 describe('colour and presets', () => {

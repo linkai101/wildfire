@@ -14,6 +14,7 @@
 import type { LakeDef, Level, LevelPath, LevelProp, LevelZone, Patch, Rect } from './levelTypes';
 import { playableRect } from './levelTypes';
 import { playAreaOf, pointInPolygon } from './playArea';
+import { DETAIL_KINDS, townModels } from './town/townManifest';
 
 export interface WorldMapEntry {
   id: string;
@@ -47,7 +48,7 @@ export interface WorldContext {
   zones: LevelZone[];
   /** The world's lake, when another map holds it. */
   lake?: LakeDef;
-  /** The other maps' props outside the active map, drawn as distant scenery (kit models and interiors, `params.interior`, left out). */
+  /** The other maps' props outside the active map, drawn as distant scenery (only what shows from afar: see isScenery). */
   props: LevelProp[];
   /** Circles the other maps keep clear of trees (dressing areas with clearVegetation). */
   clearings: { x: number; z: number; r: number }[];
@@ -89,9 +90,22 @@ export function composeWorld(world: WorldDef, maps: Record<string, Level>, activ
     zones: [...world.zones, ...others.flatMap((e) => e.level.zones)],
     lake: others.find((e) => e.level.terrain.lake)?.level.terrain.lake,
     // Not inside the active map's play area, where they would stand without colliders.
-    props: others.flatMap((e) => e.level.props.filter((p) => p.type !== 'kit' && !p.params?.interior && !pointInPolygon(p.position[0], p.position[2], activeArea))),
+    props: others.flatMap((e) => e.level.props.filter((p) => isScenery(p) && !pointInPolygon(p.position[0], p.position[2], activeArea))),
     clearings,
   };
+}
+
+/**
+ * Whether another map draws this prop in its distant scenery: buildings and
+ * landmarks do; kit models (trees and dressing come from the shared zones),
+ * interiors (`params.interior`), small details (cars, street furniture, signs,
+ * fixtures: townManifest's DETAIL_KINDS) and props marked `params.detail` do
+ * not. From afar a map is its buildings and its roads.
+ */
+export function isScenery(p: LevelProp): boolean {
+  if (p.type === 'kit' || p.params?.interior || p.params?.detail) return false;
+  const kind = p.type === 'model' ? townModels[String(p.params?.model)]?.kind : undefined;
+  return !kind || !DETAIL_KINDS.has(kind);
 }
 
 /** The level's ground with the rest of the world's: what the HeightSampler reads. */

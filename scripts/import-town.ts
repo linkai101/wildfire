@@ -6,7 +6,10 @@
  *    plus their one palette texture;
  *  - office/<file>.fbx from "Cartoon_Office_Pack_Free/Individual/<file>/" and
  *    food/<file>.fbx from "Cartoon_Food_Pack_Free/Individual/<file>/" (the plain
- *    versions, not the _Outline ones), plus each pack's palette atlas.
+ *    versions, not the _Outline ones), plus each pack's palette atlas;
+ *  - signs/, parking/, dirt/<file>.glb from the "Modular Roads" add-on packs
+ *    (Road Signs, Parking, Dirt roads), textures embedded, plus any `texture`
+ *    variant PNG and the signs' post (Post1.glb).
  *
  *   node scripts/import-town.ts
  */
@@ -21,25 +24,33 @@ const SRC = {
   kaykit: join(inbox, 'KayKit_City_Builder_Bits_1.0_FREE', 'Assets', 'gltf'),
   office: join(inbox, 'Cartoon_Office_Pack_Free'),
   food: join(inbox, 'Cartoon_Food_Pack_Free'),
+  signs: join(inbox, '[PLUS] Modular Roads - Road Signs', 'PLUS'),
+  parking: join(inbox, '[PLUS] Modular Roads - Parking', 'PLUS'),
+  dirt: join(inbox, '[PLUS] Modular Roads - Dirt roads', 'PLUS'),
 };
+type Pack = keyof typeof SRC;
 
 // The manifest's names and packs, read from its source (it is plain data).
 const manifest = readFileSync(join(root, 'src/world/town/townManifest.ts'), 'utf8');
-const entries = [...manifest.matchAll(/^\s+(\w+): \{ pack: '(village|kaykit|office|food)'.*$/gm)].map((m) => ({
+const entries = [...manifest.matchAll(/^\s+(\w+): \{ pack: '(village|kaykit|office|food|signs|parking|dirt)'.*$/gm)].map((m) => ({
   name: m[1],
-  pack: m[2] as 'village' | 'kaykit' | 'office' | 'food',
+  pack: m[2] as Pack,
   file: /file: '(\w+)'/.exec(m[0])?.[1] ?? m[1],
+  texture: /texture: '(\w+)'/.exec(m[0])?.[1],
 }));
 if (!entries.length) throw new Error('No models found in townManifest.ts');
 
-for (const dir of ['village', 'kaykit', 'office', 'food']) mkdirSync(join(out, dir), { recursive: true });
+for (const dir of Object.keys(SRC)) mkdirSync(join(out, dir), { recursive: true });
 const copy = (from: string, to: string) => {
   if (!existsSync(from)) throw new Error(`Missing ${from}`);
   copyFileSync(from, to);
 };
 const textures = new Set<string>();
-for (const { name, pack, file } of entries) {
-  if (pack === 'office' || pack === 'food') {
+for (const { name, pack, file, texture } of entries) {
+  if (pack === 'signs' || pack === 'parking' || pack === 'dirt') {
+    copy(join(SRC[pack], 'gltf', `${file}.glb`), join(out, pack, `${file}.glb`));
+    if (texture) copy(join(SRC[pack], `${texture}.png`), join(out, pack, `${texture}.png`));
+  } else if (pack === 'office' || pack === 'food') {
     copy(join(SRC[pack], 'Individual', file, `${file}.fbx`), join(out, pack, `${file}.fbx`));
   } else if (pack === 'village') {
     copy(join(SRC.village, `${name}.glb`), join(out, 'village', `${name}.glb`));
@@ -52,5 +63,6 @@ for (const { name, pack, file } of entries) {
 }
 for (const t of textures) copy(join(SRC.kaykit, t), join(out, 'kaykit', t));
 if (entries.some((e) => e.pack === 'office')) copy(join(SRC.office, 'Cartoon_Office_Pack_Atlas.png'), join(out, 'office', 'Cartoon_Office_Pack_Atlas.png'));
+if (entries.some((e) => e.pack === 'signs')) copy(join(SRC.signs, 'gltf', 'Post1.glb'), join(out, 'signs', 'Post1.glb'));
 if (entries.some((e) => e.pack === 'food')) copy(join(SRC.food, 'Cartoon_Food_Pack_Atlas.png'), join(out, 'food', 'Cartoon_Food_Pack_Atlas.png'));
 console.log(`Copied ${entries.length} models and ${textures.size} texture(s) into public/models/town/`);

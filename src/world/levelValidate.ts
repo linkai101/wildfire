@@ -68,10 +68,24 @@ export function validateLevel(data: unknown): string[] {
     if (!isNum(o.width) || o.width <= 0) err(`${at}.width must be > 0`);
     if (o.surface !== undefined && !PATH_SURFACES.includes(o.surface as never)) err(`${at}.surface must be one of ${PATH_SURFACES.join(', ')}`);
     if (o.markings !== undefined && typeof o.markings !== 'boolean') err(`${at}.markings must be true or false`);
+    if (o.lines !== undefined && typeof o.lines !== 'boolean') err(`${at}.lines must be true or false`);
     if (o.smooth !== undefined && !(typeof o.smooth === 'number' && o.smooth >= 0)) err(`${at}.smooth must be a number of metres (0 or more)`);
     if (o.culdesac !== undefined && typeof o.culdesac !== 'boolean') err(`${at}.culdesac must be true or false`);
     if (o.driveway !== undefined && typeof o.driveway !== 'boolean') err(`${at}.driveway must be true or false`);
     if (o.sidewalk !== undefined && !(typeof o.sidewalk === 'number' && o.sidewalk >= 0)) err(`${at}.sidewalk must be a number of metres (0 or more)`);
+    if (o.look !== undefined) {
+      if (typeof o.look !== 'string' || !o.look) err(`${at}.look must name a look`);
+      if (o.surface === 'paved') err(`${at}.look is for dirt and gravel paths, not paved ones`);
+    }
+    if (o.parking !== undefined) {
+      const pk = o.parking as Record<string, unknown>;
+      if (!isObj(pk)) err(`${at}.parking must be an object`);
+      else {
+        if (o.surface !== 'paved') err(`${at}.parking is for paved paths`);
+        if (pk.aisle !== undefined && !(isNum(pk.aisle) && pk.aisle > 0)) err(`${at}.parking.aisle must be a number of metres (> 0)`);
+        if (pk.stall !== undefined && !(isVec(pk.stall, 2) && (pk.stall as number[]).every((v) => v > 0))) err(`${at}.parking.stall must be [width, depth] in metres`);
+      }
+    }
   });
   list('zones', d.zones, (o, at) => {
     if (!Array.isArray(o.polygon) || o.polygon.length < 3 || !o.polygon.every((p) => isVec(p, 2))) err(`${at}.polygon must be 3 or more [x, z] points`);

@@ -212,3 +212,105 @@ export function tagFaces(p: KitProfile, edge: number, centre: number): RoleFace[
   }
   return out;
 }
+
+// ---------------------------------------------------------------- unpaved roads (the Dirt roads pack)
+
+/**
+ * A ribbon tile's cross-section: the dirt pack's straight tile is laid along
+ * x (its texture's u runs along it, v across), a raised deck between two
+ * shoulders that slope to the ground. `pts` run across it from one edge to the
+ * other: offset from the centreline (m), height above the tile's base, and the
+ * texture's v there.
+ */
+export interface RibbonProfile {
+  pts: { x: number; y: number; v: number }[];
+  /** The tile's length (m) and its texture's u at the tile's start and end. */
+  length: number;
+  u: [number, number];
+  /** Height of the deck, and half the width at the outer edges. */
+  deck: number;
+  half: number;
+}
+
+/** The cross-section of a tile laid along x: its upward-facing vertices at the tile's start, by offset. */
+export function extractRibbon(m: KitMesh): RibbonProfile {
+  let xMin = Infinity, xMax = -Infinity;
+  for (let i = 0; i < m.pos.length; i += 3) [xMin, xMax] = [Math.min(xMin, m.pos[i]), Math.max(xMax, m.pos[i])];
+  const across = new Map<string, { x: number; y: number; v: number }>();
+  let u0 = Infinity, u1 = -Infinity;
+  for (let i = 0; i < m.pos.length / 3; i++) {
+    if (m.nrm[i * 3 + 1] < 0.5) continue;
+    const x = m.pos[i * 3], y = m.pos[i * 3 + 1], z = m.pos[i * 3 + 2];
+    if (Math.abs(x - xMin) < EPS) {
+      u0 = Math.min(u0, m.uv[i * 2]);
+      across.set(z.toFixed(3), { x: z, y, v: m.uv[i * 2 + 1] });
+    } else if (Math.abs(x - xMax) < EPS) u1 = Math.max(u1, m.uv[i * 2]);
+  }
+  const pts = [...across.values()].sort((a, b) => a.x - b.x);
+  if (pts.length < 2 || !Number.isFinite(u0) || !Number.isFinite(u1)) throw new Error('Ribbon tile has no top faces at its ends');
+  return { pts, length: xMax - xMin, u: [u0, u1], deck: Math.max(...pts.map((p) => p.y)), half: Math.max(...pts.map((p) => Math.abs(p.x))) };
+}
+
+/** One face of a ribbon's cross-section: from offset a to b (m in the tile, height), with the texture's v at each. */
+export interface RibbonFace {
+  a: [number, number];
+  b: [number, number];
+  va: number;
+  vb: number;
+}
+
+/**
+ * The faces of a ribbon's cross-section. With `ruts` the texture runs across
+ * it as it comes (the tracks show); without (a yard or a pull-out), each
+ * side runs from the texture's outer row there (its ragged edge) to
+ * `plainV` short of it in the middle, clear of the ruts.
+ */
+export function ribbonFaces(p: RibbonProfile, ruts: boolean, plainV: number): RibbonFace[] {
+  const out: RibbonFace[] = [];
+  if (ruts) {
+    for (let i = 0; i < p.pts.length - 1; i++) {
+      const a = p.pts[i], b = p.pts[i + 1];
+      out.push({ a: [a.x, a.y], b: [b.x, b.y], va: a.v, vb: b.v });
+    }
+    return out;
+  }
+  // Plain: each side from the texture's outer row there (its ragged edge, notched differently top and
+  // bottom) in to `plainV` short of it at the middle, through a point added there.
+  const v0 = p.pts[0].v, v1 = p.pts[p.pts.length - 1].v;
+  const vAt = (x: number, side: number) => {
+    const k = 1 - Math.abs(x) / p.half;
+    return side < 0 ? v0 + k * (plainV - v0) : v1 - k * (plainV - v0);
+  };
+  const pts = p.pts.map((q) => ({ x: q.x, y: q.y }));
+  const mid = pts.findIndex((q, i) => i > 0 && pts[i - 1].x < 0 && q.x > 0 && pts[i - 1].y >= p.deck - EPS && q.y >= p.deck - EPS);
+  if (mid > 0) pts.splice(mid, 0, { x: 0, y: p.deck });
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1];
+    const side = a.x + b.x;
+    out.push({ a: [a.x, a.y], b: [b.x, b.y], va: vAt(a.x, side), vb: vAt(b.x, side) });
+  }
+  return out;
+}
+
+/**
+ * Where an unpaved road's end lies on another road: how far back from that
+ * end (m) its drawn surface starts, the first point where `distanceAt(s)`
+ * (how far the point s metres in from the end is from the other road,
+ * growing with s) reaches `reach` (a negative reach: just inside its edge).
+ */
+export function trimToEdge(distanceAt: (s: number) => number, reach: number, length: number, step = 0.25): number {
+  for (let s = 0; s <= length; s += step) if (distanceAt(s) >= reach) return s;
+  return length;
+}
+
+// ---------------------------------------------------------------- parking lots (the Parking pack)
+
+/**
+ * The stalls along a lot's aisle: as many `stall` m wide as fit between the
+ * `apron` at each end of a lot `length` m long, centred. Returns their count
+ * and where the first starts (m from the lot's start).
+ */
+export function stallRun(length: number, stall: number, apron: number): { count: number; from: number } {
+  const count = Math.max(0, Math.floor((length - 2 * apron) / stall + 1e-6));
+  return { count, from: (length - count * stall) / 2 };
+}

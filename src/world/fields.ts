@@ -237,13 +237,14 @@ export class WorldFields {
     }
 
     // Paths: dirt trails and gravel streets. Paved roads are meshes (Roads.ts): under them the ground is
-    // road grey well inside the asphalt edge only, so none shows past it.
+    // road grey well inside the asphalt edge only, so none shows past it. Unpaved roads with a look are
+    // meshes too, with their own ragged edge: the ground stays as it is round them.
     if (hit && hit.surface === 'paved') {
       const edge = hit.halfWidth - c.underRoadInset;
       if (edge > 0) mixInto(out, p.underRoad, 1 - smoothstep(edge - 0.5, edge, hit.distance));
     }
     const cover = this.sampler.pathCover(hit);
-    if (hit && cover > 0 && hit.surface !== 'paved') {
+    if (hit && cover > 0 && hit.surface !== 'paved' && !hit.drawn) {
       const t: RGB = [0, 0, 0];
       if (hit.surface === 'gravel') lerpInto(p.gravel, p.dirt, mottle * c.gravelDirt, t);
       else lerpInto(p.trail, p.dirt, mottle * 0.7, t);

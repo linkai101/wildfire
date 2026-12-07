@@ -31,6 +31,11 @@ export interface LevelPath {
   /** Paved only: draw lane markings (default true). Off for parking lots and pads. */
   markings?: boolean;
   /**
+   * Paved roads only: `false` draws it in plain asphalt, without edge or
+   * centre lines, keeping its junctions (a parking lot's entrance).
+   */
+  lines?: boolean;
+  /**
    * Paved only: a raised sidewalk this wide (m) on each side, behind a curb
    * (town streets). The ground is level under it and nothing grows on it.
    */
@@ -43,6 +48,21 @@ export interface LevelPath {
    * centimetres away; the street ends at the centre.
    */
   culdesac?: boolean;
+  /**
+   * Dirt or gravel only: draw it as an unpaved road from the "Modular Roads -
+   * Dirt roads" pack, in this look (config.roads.dirt.looks: `stony`,
+   * `grassy`, or `yard`, a plain pad with no ruts). Without a look the path
+   * stays painted into the ground (a trail). `width` is edge to edge. A path
+   * whose first and last points meet is a loop (a turnaround).
+   */
+  look?: string;
+  /**
+   * Paved only: a parking lot. An aisle `aisle` m wide runs down the path,
+   * with a row of 90-degree stalls (`stall`: width along the aisle and depth,
+   * m) on each side; `width` is the whole lot. Defaults from
+   * config.roads.parking (the aisle: what the stalls leave).
+   */
+  parking?: { aisle?: number; stall?: [number, number] };
   /**
    * Even out the road's long profile over about this many metres: it cuts
    * through rises and fills dips instead of following every bump. Off when

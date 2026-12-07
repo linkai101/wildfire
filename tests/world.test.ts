@@ -8,6 +8,7 @@ import { Terrain } from '../src/world/Terrain';
 import { composeWorld, mapUrl, mergeGround, validateWorld, type WorldDef } from '../src/world/worldDef';
 import { playAreaOf, pointInPolygon } from '../src/world/playArea';
 import { LakeShape } from '../src/world/lakeShape';
+import { townModels } from '../src/world/town/townManifest';
 
 const files = import.meta.glob('../src/data/maps/*.json', { eager: true, import: 'default' }) as Record<string, Level>;
 const maps: Record<string, Level> = {};
@@ -164,6 +165,11 @@ describe('composing the world', () => {
       { id: 'in_b', type: 'rock', position: [300, 0, 0], rotationY: 0, scale: 1 },
       { id: 'in_a', type: 'rock', position: [10, 0, 0], rotationY: 0, scale: 1 },
       { id: 'kit_b', type: 'kit', position: [310, 0, 0], rotationY: 0, scale: 1 },
+      { id: 'house_b', type: 'model', position: [320, 0, 0], rotationY: 0, scale: 1, params: { model: 'cottage_red' } },
+      { id: 'car_b', type: 'model', position: [321, 0, 0], rotationY: 0, scale: 1, params: { model: 'car_sedan' } },
+      { id: 'lamp_b', type: 'model', position: [322, 0, 0], rotationY: 0, scale: 1, params: { model: 'streetlight' } },
+      { id: 'stop_b', type: 'model', position: [323, 0, 0], rotationY: 0, scale: 1, params: { model: 'sign_stop' } },
+      { id: 'woodpile_b', type: 'structure', position: [324, 0, 0], rotationY: 0, scale: 1, params: { role: 'woodpile', detail: true } },
     ],
   } as unknown as Level;
   const w = { version: 1, maps: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], start: 'a', patches: [patch(0)], paths: [], zones: [] } as unknown as WorldDef;
@@ -175,16 +181,26 @@ describe('composing the world', () => {
     expect(mergeGround(a, composeWorld(w, { a, b }, 'a', { basinMargin: 10 })).terrain.patches.map((p) => p.center[0])).toEqual([0, 1, 2]);
   });
 
-  it('the basin covers every map, and scenery leaves out kit models and anything inside the active map', () => {
+  it('the basin covers every map, and scenery leaves out kit models, small details and anything inside the active map', () => {
     const ctx = composeWorld(w, { a, b }, 'a', { basinMargin: 10 });
     expect(ctx.basin).toEqual({ minX: -60, minZ: -60, maxX: 360, maxZ: 60 });
-    expect(ctx.props.map((p) => p.id)).toEqual(['in_b']);
+    // Buildings show from afar; cars, street furniture, signs and props marked `detail` do not.
+    expect(ctx.props.map((p) => p.id)).toEqual(['in_b', 'house_b']);
   });
 
   it('scenery stands in the active square outside its play area, not inside it', () => {
     const small = { ...a, terrain: { ...a.terrain, playArea: [[-50, -50], [0, -50], [0, 50], [-50, 50]] } } as unknown as Level;
     const ctx = composeWorld(w, { a: small, b }, 'a', { basinMargin: 10 });
-    expect(ctx.props.map((p) => p.id)).toEqual(['in_b', 'in_a']);
+    expect(ctx.props.map((p) => p.id)).toEqual(['in_b', 'in_a', 'house_b']);
+  });
+
+  it("the town seen from the other maps is its buildings: no cars or street furniture", () => {
+    for (const id of ['lake-lookout', 'fire-camp']) {
+      const ctx = composeWorld(world, maps, id, { basinMargin: config.height.basinMargin });
+      const models = ctx.props.filter((p) => p.type === 'model').map((p) => String(p.params?.model));
+      expect(models.length, id).toBeGreaterThan(50);
+      for (const m of models) expect(['house', 'store', 'civic'], `${m} in ${id}`).toContain(townModels[m].kind);
+    }
   });
 
   it('terrain chunks and the outer grid line up with every map square', () => {

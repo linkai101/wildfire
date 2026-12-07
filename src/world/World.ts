@@ -37,6 +37,7 @@ import { KIT_CLEARANCE_FRACTION, KitDressing, kitFootprint, type PlacedKitItem }
 import { KitStyles } from './kit/KitStyles';
 import type { KitLibrary } from './kit/KitLibrary';
 import { kitPropModel } from './kit/manifest';
+import { townAtlas } from './town/TownModels';
 import type { ShadowRect } from './vegLod';
 
 export interface WorldOptions {
@@ -65,6 +66,8 @@ export class World {
   private props = new Group();
   private scenery: Mesh | null = null;
   private propMat: StylisedMaterialHandle;
+  /** Textured town models (signs, the trailhead's fixtures): the town atlas. Made on first use. */
+  private texturedMat: StylisedMaterialHandle | null = null;
   /** See-through surfaces (window glass): PropDef.glass. */
   private glassMat: StylisedMaterialHandle;
   private terrainMat: StylisedMaterialHandle;
@@ -178,8 +181,9 @@ export class World {
       const merged = mergeFlat(b.parts);
       for (const g of b.parts) g.dispose();
       if (!merged) continue;
-      const mesh = new Mesh(merged, this.propMat.material);
-      mesh.customDepthMaterial = this.propMat.depth;
+      const mat = this.propMaterialFor(merged);
+      const mesh = new Mesh(merged, mat.material);
+      mesh.customDepthMaterial = mat.depth;
       mesh.castShadow = b.castShadow;
       mesh.receiveShadow = true;
       mesh.name = `props_${key}`;
@@ -215,6 +219,14 @@ export class World {
     this.root.add(this.grass.mesh);
     this.groundCover = new GroundCover(this.fields, this.kit, this.kitStyles, this.root);
     console.info(`World built in ${(performance.now() - t0).toFixed(0)} ms (${this.vegetation.instanceCount} near-LOD instances, ${this.dressing.count} kit models)`);
+  }
+
+  /** The prop material for a geometry: the town atlas for textured models (they carry UVs), else the shared vertex-coloured one. */
+  private propMaterialFor(g: BufferGeometry): StylisedMaterialHandle {
+    const map = g.getAttribute('uv') ? townAtlas() : null;
+    if (!map) return this.propMat;
+    this.texturedMat ??= createStylisedMaterial({ map, alphaTest: config.town.atlasAlphaTest });
+    return this.texturedMat;
   }
 
   /**

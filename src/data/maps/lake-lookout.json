@@ -69,10 +69,10 @@
       },
       {
         "kind": "flatten",
-        "center": [158, -6],
-        "radius": 45,
-        "falloff": 0.2,
-        "height": 2.15
+        "center": [145, -22],
+        "radius": 80,
+        "falloff": 0.3,
+        "height": 1.276
       }
     ],
     "lake": {
@@ -96,9 +96,9 @@
     {
       "id": "trail_main",
       "points": [
-        [152, -12],
-        [140, -21],
-        [122, -30],
+        [145.6, -21.2],
+        [134, -28],
+        [122, -31],
         [104, -37],
         [71.3, -35.8],
         [54.9, -42.4],
@@ -174,27 +174,30 @@
       ],
       "width": 2.2,
       "surface": "dirt",
-      "smooth": 80
+      "smooth": 80,
+      "look": "footpath"
     },
     {
       "id": "lot_trailhead",
       "points": [
-        [144, 4.5],
-        [172, -16.5]
+        [161.9, 0.6],
+        [145, -22]
       ],
-      "width": 14,
+      "width": 18,
       "surface": "paved",
-      "markings": false
+      "parking": {
+        "aisle": 7
+      }
     },
     {
       "id": "lot_drive",
       "points": [
-        [170, 11],
-        [162, -1]
+        [167.8, 8.4],
+        [161.9, 0.6]
       ],
-      "width": 6,
+      "width": 7,
       "surface": "paved",
-      "markings": false
+      "lines": false
     }
   ],
   "zones": [
@@ -459,6 +462,196 @@
       "position": [102, 0, -159],
       "rotationY": 2.686,
       "scale": 1
+    },
+    {
+      "id": "trailhead_stop",
+      "type": "model",
+      "position": [159.6, 0, 5.5],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "sign_stop"
+      }
+    },
+    {
+      "id": "trailhead_log_1",
+      "type": "model",
+      "position": [151.7, 0, 4.1],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trailhead_log_2",
+      "type": "model",
+      "position": [149.1, 0, 0.6],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trailhead_log_3",
+      "type": "model",
+      "position": [146.4, 0, -2.9],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trailhead_log_4",
+      "type": "model",
+      "position": [143.8, 0, -6.5],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trailhead_log_5",
+      "type": "model",
+      "position": [141.1, 0, -10],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trailhead_log_6",
+      "type": "model",
+      "position": [138.5, 0, -13.5],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trailhead_log_7",
+      "type": "model",
+      "position": [168.2, 0, -8.3],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trailhead_log_8",
+      "type": "model",
+      "position": [165.5, 0, -11.8],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trailhead_log_9",
+      "type": "model",
+      "position": [162.9, 0, -15.3],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trailhead_log_10",
+      "type": "model",
+      "position": [160.3, 0, -18.8],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trailhead_log_11",
+      "type": "model",
+      "position": [157.6, 0, -22.3],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trailhead_log_12",
+      "type": "model",
+      "position": [155, 0, -25.9],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trailhead_log_13",
+      "type": "model",
+      "position": [137.7, 0, -18.1],
+      "rotationY": 2.214,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trailhead_log_14",
+      "type": "model",
+      "position": [141, 0, -20.6],
+      "rotationY": 2.214,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trailhead_log_15",
+      "type": "model",
+      "position": [147.4, 0, -25.4],
+      "rotationY": 2.214,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trailhead_log_16",
+      "type": "model",
+      "position": [150.8, 0, -28],
+      "rotationY": 2.214,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trailhead_pay_station",
+      "type": "model",
+      "position": [143.6, 0, -19.9],
+      "rotationY": 0.644,
+      "scale": 1,
+      "params": {
+        "model": "pay_station"
+      }
+    },
+    {
+      "id": "trailhead_bin",
+      "type": "model",
+      "position": [146.1, 0, -26.5],
+      "rotationY": 0.644,
+      "scale": 1,
+      "params": {
+        "model": "trash_bin"
+      }
     },
     {
       "id": "tower_1_cab",
@@ -898,6 +1091,226 @@
         "model": "office_plant",
         "interior": true
       }
+    },
+    {
+      "id": "trail_fence_1_1",
+      "type": "model",
+      "position": [67.7, 0, -241.5],
+      "rotationY": 1.622,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trail_fence_1_2",
+      "type": "model",
+      "position": [71.8, 0, -241.7],
+      "rotationY": 1.622,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trail_fence_1_3",
+      "type": "model",
+      "position": [75.9, 0, -241.9],
+      "rotationY": 1.621,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trail_fence_1_4",
+      "type": "model",
+      "position": [80, 0, -242.2],
+      "rotationY": 1.644,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trail_fence_1_5",
+      "type": "model",
+      "position": [84, 0, -242.6],
+      "rotationY": 1.685,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trail_fence_1_6",
+      "type": "model",
+      "position": [88, 0, -243.1],
+      "rotationY": 1.702,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trail_fence_2_1",
+      "type": "model",
+      "position": [160.2, 0, -222.2],
+      "rotationY": 0.937,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trail_fence_2_2",
+      "type": "model",
+      "position": [163.5, 0, -219.6],
+      "rotationY": 0.882,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trail_fence_2_3",
+      "type": "model",
+      "position": [166.6, 0, -216.8],
+      "rotationY": 0.778,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trail_fence_3_1",
+      "type": "model",
+      "position": [178, 0, -184.2],
+      "rotationY": 0.047,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trail_fence_3_2",
+      "type": "model",
+      "position": [178.2, 0, -180.2],
+      "rotationY": 0.084,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trail_fence_3_3",
+      "type": "model",
+      "position": [178.6, 0, -176.1],
+      "rotationY": 0.101,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trail_fence_4_1",
+      "type": "model",
+      "position": [181.3, 0, -135.9],
+      "rotationY": -0.272,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trail_fence_4_2",
+      "type": "model",
+      "position": [179.9, 0, -131.9],
+      "rotationY": -0.379,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trail_fence_4_3",
+      "type": "model",
+      "position": [178.2, 0, -128],
+      "rotationY": -0.448,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trail_fence_4_4",
+      "type": "model",
+      "position": [176.3, 0, -124.3],
+      "rotationY": -0.502,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trail_fence_4_5",
+      "type": "model",
+      "position": [174.2, 0, -120.7],
+      "rotationY": -0.562,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trail_fence_4_6",
+      "type": "model",
+      "position": [172, 0, -117.2],
+      "rotationY": -0.577,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trail_fence_5_1",
+      "type": "model",
+      "position": [159.5, 0, -99.9],
+      "rotationY": -0.728,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trail_fence_5_2",
+      "type": "model",
+      "position": [156.5, 0, -96.8],
+      "rotationY": -0.838,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trail_fence_5_3",
+      "type": "model",
+      "position": [153.2, 0, -94.1],
+      "rotationY": -0.927,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "id": "trail_fence_5_4",
+      "type": "model",
+      "position": [149.6, 0, -91.8],
+      "rotationY": -1.068,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
     }
   ],
   "dressing": {
@@ -1266,8 +1679,8 @@
     {
       "id": "spawn",
       "kind": "playerSpawn",
-      "position": [152, 0, -8],
-      "rotationY": 0.32
+      "position": [147.4, 0, -16.3],
+      "rotationY": 0.308
     },
     {
       "id": "tower_top",

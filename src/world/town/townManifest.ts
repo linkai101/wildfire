@@ -12,18 +12,31 @@
  *  - `food`: Cartoon Food Pack (free; same maker and layout as the office
  *    pack): the lookout cab's kitchen, cookware and food.
  *    Both are loaded with three's FBXLoader, scaled to metres and turned to face +Z.
+ *  - `signs`, `parking`, `dirt`: Atomic Realm's "Modular Roads" add-on packs
+ *    (Road Signs, Parking, Dirt roads; GLB, metres, each with its own texture,
+ *    `texture` naming another of the pack's images where wanted). These keep
+ *    their textures: TownModels packs them into one atlas (no baking to vertex
+ *    colours, which would lose a sign's lettering). A sign is the pack's plate
+ *    on the pack's post (config.town.signs).
  *
  * Every model faces +Z (its front door, porch, shop window, desk drawers or
  * chair seat), origin at the base. A `model` prop places one: `{ "type": "model", "params": { "model": "cottage_red" } }`.
  */
 
-export type TownPack = 'village' | 'kaykit' | 'office' | 'food';
+export type TownPack = 'village' | 'kaykit' | 'office' | 'food' | 'signs' | 'parking' | 'dirt';
 /**
  * What a model is: buildings block the player with their footprint box, small
- * props with a post, cars with their body, furniture with its footprint box;
- * tabletop things (on a desk or cabinet) do not block.
+ * props and signs with a post, cars with their body, furniture and fixtures
+ * (a bin, a log barrier) with their footprint box; tabletop things (on a desk
+ * or cabinet) do not block.
  */
-export type TownModelKind = 'house' | 'store' | 'civic' | 'streetProp' | 'car' | 'furniture' | 'tabletop';
+export type TownModelKind = 'house' | 'store' | 'civic' | 'streetProp' | 'sign' | 'fixture' | 'car' | 'furniture' | 'tabletop';
+
+/**
+ * Small details: left out of the distant scenery other maps draw of this map
+ * (worldDef.composeWorld). From afar a town is its buildings and its roads.
+ */
+export const DETAIL_KINDS: ReadonlySet<TownModelKind> = new Set(['streetProp', 'sign', 'fixture', 'car', 'furniture', 'tabletop']);
 
 export interface TownModelDef {
   pack: TownPack;
@@ -32,6 +45,8 @@ export interface TownModelDef {
   label: string;
   /** The file's name in its pack, when it differs from the model's. */
   file?: string;
+  /** Textured packs: another of the pack's images to use instead of the one in the file (a colour variant). */
+  texture?: string;
 }
 
 export const townModels: Record<string, TownModelDef> = {
@@ -71,6 +86,16 @@ export const townModels: Record<string, TownModelDef> = {
   car_sedan: { pack: 'kaykit', kind: 'car', label: 'Car, sedan' },
   car_hatchback: { pack: 'kaykit', kind: 'car', label: 'Car, hatchback' },
   car_stationwagon: { pack: 'kaykit', kind: 'car', label: 'Car, station wagon' },
+  // Road signs (Modular Roads - Road Signs): the plate, on the pack's post.
+  sign_stop: { pack: 'signs', kind: 'sign', label: 'Stop sign', file: 'Sign40' },
+  sign_speed_25: { pack: 'signs', kind: 'sign', label: 'Speed limit 25', file: 'Sign51' },
+  sign_speed_45: { pack: 'signs', kind: 'sign', label: 'Speed limit 45', file: 'Sign55' },
+  sign_rough_road: { pack: 'signs', kind: 'sign', label: 'Rough road', file: 'Sign44' },
+  sign_dead_end: { pack: 'signs', kind: 'sign', label: 'Dead end', file: 'Sign43' },
+  // Trailhead fixtures (Modular Roads - Parking, Modular Roads - Dirt roads).
+  trash_bin: { pack: 'parking', kind: 'fixture', label: 'Trash bin', file: 'WasteBin1', texture: 'WasteBin_512_Texture2' },
+  pay_station: { pack: 'parking', kind: 'fixture', label: 'Pay station', file: 'ParkingMachine1', texture: 'ParkingMachine1_Texture1' },
+  log_barrier: { pack: 'dirt', kind: 'fixture', label: 'Log barrier', file: 'Log_Fence_1' },
   // Furniture for the lookout cab (office pack).
   office_desk: { pack: 'office', kind: 'furniture', label: 'Desk', file: 'Desk' },
   office_chair: { pack: 'office', kind: 'furniture', label: 'Desk chair', file: 'Office_Chair_Blue' },
@@ -121,6 +146,16 @@ export const CARTOON_ATLAS: Record<'office' | 'food', string> = {
   food: 'food/Cartoon_Food_Pack_Atlas.png',
 };
 export const isCartoonPack = (p: TownPack): p is 'office' | 'food' => p === 'office' || p === 'food';
+/** Packs whose models keep their own texture (drawn through the town atlas, not baked). */
+export const isTexturedPack = (p: TownPack): p is 'signs' | 'parking' | 'dirt' => p === 'signs' || p === 'parking' || p === 'dirt';
+/** The post every sign plate stands on (signs pack). */
+export const SIGN_POST = 'signs/Post1.glb';
+
+/** A textured model's replacement image, served under public/models/town/ (or undefined: the file's own). */
+export const townModelTexture = (name: string): string | undefined => {
+  const d = townModels[name];
+  return d?.texture && isTexturedPack(d.pack) ? `${d.pack}/${d.texture}.png` : undefined;
+};
 
 /** The models of a kind, in manifest order. */
 export const townModelsOf = (kind: TownModelKind): string[] => Object.keys(townModels).filter((k) => townModels[k].kind === kind);
@@ -130,5 +165,6 @@ export const townModelFile = (name: string): string => {
   const d = townModels[name];
   if (d?.pack === 'kaykit') return `kaykit/${name}.gltf`;
   if (d && isCartoonPack(d.pack)) return `${d.pack}/${d.file ?? name}.fbx`;
+  if (d && isTexturedPack(d.pack)) return `${d.pack}/${d.file ?? name}.glb`;
   return `village/${name}.glb`;
 };

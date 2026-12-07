@@ -1,18 +1,27 @@
 /**
  * Loads the "Modular Roads" pieces and textures (public/models/roads/, see
  * scripts/import-roads.ts) once at boot: the straight tile's cross-section
- * (roadKit.ts), the dead-end piece as plain triangles, and
- * one texture per name in config.roads.textures.
+ * (roadKit.ts), the dead-end piece as plain triangles, the dirt tile's
+ * cross-section, and every texture the roads use (config.roads.textures, the
+ * dirt looks', the parking lot's).
  */
 import { BufferGeometry, Mesh, SRGBColorSpace, TextureLoader, type Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { config } from '../config';
-import { extractProfile, type KitMesh, type KitProfile } from './roadKit';
+import { extractProfile, extractRibbon, type KitMesh, type KitProfile, type RibbonProfile } from './roadKit';
 
 export interface RoadKit {
   profile: KitProfile;
   end: KitMesh;
+  /** The dirt pack's tile, for unpaved roads with a look. */
+  dirt: RibbonProfile;
   textures: Map<string, Texture>;
+}
+
+/** Every texture name the roads draw with. */
+export function roadTextureNames(): string[] {
+  const r = config.roads;
+  return [...new Set([...Object.values(r.textures), ...Object.values(r.dirt.looks).map((l) => l.texture), r.parking.texture, r.parking.accessible.texture])];
 }
 
 let kit: RoadKit | null = null;
@@ -23,9 +32,9 @@ export function loadRoadKit(base = `${import.meta.env.BASE_URL}models/roads/`): 
   loading ??= (async () => {
     try {
       const gltf = new GLTFLoader();
-      const [tile, end] = await Promise.all(['Road1', 'Road6_End'].map(async (n) => triangles((await gltf.loadAsync(`${base}${n}.glb`)).scene)));
+      const [tile, end, dirt] = await Promise.all(['Road1', 'Road6_End', config.roads.dirt.tile].map(async (n) => triangles((await gltf.loadAsync(`${base}${n}.glb`)).scene)));
       const loader = new TextureLoader();
-      const names = [...new Set(Object.values(config.roads.textures))];
+      const names = roadTextureNames();
       const textures = new Map<string, Texture>();
       await Promise.all(
         names.map(async (n) => {
@@ -36,7 +45,7 @@ export function loadRoadKit(base = `${import.meta.env.BASE_URL}models/roads/`): 
           textures.set(n, t);
         }),
       );
-      kit = { profile: extractProfile(tile), end, textures };
+      kit = { profile: extractProfile(tile), end, dirt: extractRibbon(dirt), textures };
     } catch (e) {
       console.warn('Road kit failed to load; roads are not drawn', e);
     }

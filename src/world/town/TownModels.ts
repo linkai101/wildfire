@@ -7,12 +7,18 @@
  * Village models carry baked vertex colours. KayKit and cartoon-pack models are coloured by
  * one palette texture: each vertex takes the texel under its UV (the faces sit
  * inside flat swatches), converted to linear, so no texture is drawn.
+ *
+ * The textured packs (road signs, the trailhead's fixtures) keep their
+ * textures: every image they use is packed into one atlas (`townAtlas()`), and
+ * their geometry carries UVs into it (and white vertex colours), so they all
+ * share one textured material and still merge into chunked meshes. A sign is
+ * its plate set on the pack's post (config.town.signs).
  */
-import { BufferAttribute, BufferGeometry, Color, ImageLoader, Mesh, Vector3, type Material, type MeshStandardMaterial } from 'three';
+import { BufferAttribute, BufferGeometry, CanvasTexture, Color, ImageLoader, Mesh, SRGBColorSpace, Vector3, type Material, type MeshStandardMaterial, type Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { config } from '../../config';
-import { CARTOON_ATLAS, CARTOON_TURN, CARTOON_UNITS_PER_METRE, isCartoonPack, townModelFile, townModels } from './townManifest';
+import { CARTOON_ATLAS, CARTOON_TURN, CARTOON_UNITS_PER_METRE, isCartoonPack, isTexturedPack, SIGN_POST, townModelFile, townModels, townModelTexture } from './townManifest';
 
 export interface TownModel {
   name: string;
@@ -20,10 +26,21 @@ export interface TownModel {
   /** Bounding box in metres (model space). */
   min: [number, number, number];
   max: [number, number, number];
+  /** Carries UVs into the town atlas (draw it with a material mapping `townAtlas()`). */
+  textured: boolean;
 }
 
 const library = new Map<string, TownModel>();
+let atlas: Texture | null = null;
 let loading: Promise<void> | null = null;
+
+/** A textured model's triangles in metres (model space) before the atlas: each part with its image. */
+interface TexturedPart {
+  pos: number[];
+  nrm: number[];
+  uv: number[];
+  image: CanvasImageSource;
+}
 
 /** Load every manifest model (once; later calls share the first). A missing file is logged and skipped. */
 export function loadTownModels(base = `${import.meta.env.BASE_URL}models/town/`): Promise<void> {
@@ -38,9 +55,23 @@ export function loadTownModels(base = `${import.meta.env.BASE_URL}models/town/`)
         .filter((p) => Object.values(townModels).some((d) => d.pack === p))
         .map(async (p) => atlases.set(p, await new ImageLoader().loadAsync(`${base}${CARTOON_ATLAS[p]}`).catch((e) => (console.warn(`${p} atlas failed to load`, e), null)))),
     );
+    const textured = new Map<string, TexturedPart[]>();
+    let post: Promise<TexturedPart[]> | null = null;
+    const images = new ImageLoader();
     await Promise.all(
       Object.entries(townModels).map(async ([name, def]) => {
         try {
+          if (isTexturedPack(def.pack)) {
+            const tex = townModelTexture(name);
+            const [gltf, image] = await Promise.all([loader.loadAsync(`${base}${townModelFile(name)}`), tex ? images.loadAsync(`${base}${tex}`) : null]);
+            let parts = texturedParts(gltf.scene, image);
+            if (def.kind === 'sign') {
+              post ??= loader.loadAsync(`${base}${SIGN_POST}`).then((g) => texturedParts(g.scene, null));
+              parts = onPost(parts, await post);
+            }
+            textured.set(name, parts);
+            return;
+          }
           if (isCartoonPack(def.pack)) {
             const group = await fbx.loadAsync(`${base}${townModelFile(name)}`);
             group.rotation.y = CARTOON_TURN;
@@ -55,8 +86,18 @@ export function loadTownModels(base = `${import.meta.env.BASE_URL}models/town/`)
         }
       }),
     );
+    if (textured.size) {
+      const { texture, place } = buildAtlas([...textured.values()].flatMap((ps) => ps.map((p) => p.image)));
+      atlas = texture;
+      for (const [name, parts] of textured) library.set(name, finishTextured(name, parts, place));
+    }
   })();
   return loading;
+}
+
+/** The atlas the textured models' UVs point into, or null (none loaded). */
+export function townAtlas(): Texture | null {
+  return atlas;
 }
 
 /** A loaded model, or undefined (not loaded yet, or unknown). */
@@ -67,6 +108,106 @@ export function townModel(name: string): TownModel | undefined {
 const _v = new Vector3();
 const _n = new Vector3();
 const _c = new Color();
+
+/** A scene's meshes as triangles in its own space, each mesh with its texture image (or `image` instead). */
+function texturedParts(scene: { updateMatrixWorld(force?: boolean): void; traverse(cb: (o: unknown) => void): void }, image: CanvasImageSource | null): TexturedPart[] {
+  scene.updateMatrixWorld(true);
+  const parts: TexturedPart[] = [];
+  scene.traverse((o) => {
+    if (!(o instanceof Mesh)) return;
+    const g = (o.geometry as BufferGeometry).index ? (o.geometry as BufferGeometry).toNonIndexed() : (o.geometry as BufferGeometry);
+    const mat = (Array.isArray(o.material) ? o.material[0] : o.material) as Material & Partial<MeshStandardMaterial>;
+    const img = (image ?? mat.map?.image ?? null) as CanvasImageSource | null;
+    const p = g.getAttribute('position'), n = g.getAttribute('normal'), t = g.getAttribute('uv');
+    if (!img || !t) return;
+    const part: TexturedPart = { pos: [], nrm: [], uv: [], image: img };
+    for (let i = 0; i < p.count; i++) {
+      _v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+      part.pos.push(_v.x, _v.y, _v.z);
+      if (n) _n.fromBufferAttribute(n, i).transformDirection(o.matrixWorld);
+      else _n.set(0, 1, 0);
+      part.nrm.push(_n.x, _n.y, _n.z);
+      part.uv.push(t.getX(i), t.getY(i));
+    }
+    parts.push(part);
+  });
+  return parts;
+}
+
+/**
+ * A sign: its plate (scaled by config.town.signs.plate, its lowest edge at
+ * `clearance`) in front of the pack's post, which stands at the origin and
+ * stops just under the plate's top.
+ */
+function onPost(plate: TexturedPart[], post: TexturedPart[]): TexturedPart[] {
+  const c = config.town.signs;
+  let minY = Infinity, maxY = -Infinity, postTop = 0;
+  for (const p of plate) for (let i = 1; i < p.pos.length; i += 3) [minY, maxY] = [Math.min(minY, p.pos[i]), Math.max(maxY, p.pos[i])];
+  for (const p of post) for (let i = 1; i < p.pos.length; i += 3) postTop = Math.max(postTop, p.pos[i]);
+  const lift = c.clearance - minY * c.plate;
+  const k = (lift + maxY * c.plate - c.postBelowTop) / (postTop || 1);
+  const out: TexturedPart[] = post.map((p) => ({ ...p, pos: p.pos.map((v, i) => (i % 3 === 1 ? v * k : v)) }));
+  for (const p of plate) out.push({ ...p, pos: p.pos.map((v, i) => (i % 3 === 1 ? lift + v * c.plate : i % 3 === 2 ? (v + c.postBehind) * c.plate : v * c.plate)) });
+  return out;
+}
+
+/**
+ * Every image in one canvas, a square cell each (config.town.atlas: the image
+ * scaled into the cell inside a gutter of its own stretched edge, so mipmaps
+ * do not bleed between cells). `place` maps a UV in an image to the atlas.
+ */
+function buildAtlas(imgs: CanvasImageSource[]): { texture: Texture; place: (img: CanvasImageSource, u: number, v: number) => [number, number] } {
+  const { cell, gutter } = config.town.atlas;
+  const unique = [...new Set(imgs)];
+  const cols = Math.ceil(Math.sqrt(unique.length));
+  let size = 1;
+  while (size < cols * cell) size *= 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const g = canvas.getContext('2d')!;
+  const slot = new Map<CanvasImageSource, [number, number]>();
+  unique.forEach((img, i) => {
+    const x = (i % cols) * cell, y = Math.floor(i / cols) * cell;
+    g.drawImage(img, x, y, cell, cell);
+    g.clearRect(x + gutter, y + gutter, cell - 2 * gutter, cell - 2 * gutter);
+    g.drawImage(img, x + gutter, y + gutter, cell - 2 * gutter, cell - 2 * gutter);
+    slot.set(img, [x + gutter, y + gutter]);
+  });
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.flipY = false; // glTF texture coordinates: v = 0 at the image's top, the canvas's first row
+  texture.anisotropy = config.roads.anisotropy;
+  const inner = cell - 2 * gutter;
+  return {
+    texture,
+    place: (img, u, v) => {
+      const [x, y] = slot.get(img)!;
+      return [(x + u * inner) / size, (y + v * inner) / size];
+    },
+  };
+}
+
+/** A textured model's geometry: UVs moved into the atlas, white vertex colours, standing on y = 0. */
+function finishTextured(name: string, parts: TexturedPart[], place: (img: CanvasImageSource, u: number, v: number) => [number, number]): TownModel {
+  const pos: number[] = [], nrm: number[] = [], uv: number[] = [];
+  for (const p of parts) {
+    pos.push(...p.pos);
+    nrm.push(...p.nrm);
+    for (let i = 0; i < p.uv.length; i += 2) uv.push(...place(p.image, p.uv[i], p.uv[i + 1]));
+  }
+  let minY = Infinity;
+  for (let i = 1; i < pos.length; i += 3) minY = Math.min(minY, pos[i]);
+  for (let i = 1; i < pos.length; i += 3) pos[i] -= minY;
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  geometry.setAttribute('normal', new BufferAttribute(new Float32Array(nrm), 3));
+  geometry.setAttribute('color', new BufferAttribute(new Float32Array(pos.length).fill(1), 3));
+  geometry.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  const b = geometry.boundingBox!;
+  return { name, geometry, min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z], textured: true };
+}
 
 /** `atlas`: colour every vertex from this image (by UV) instead of its material's map, in plain white light. */
 function bake(name: string, scene: { updateMatrixWorld(force?: boolean): void; traverse(cb: (o: unknown) => void): void }, scale: number, pixels: Map<unknown, ImageData | null>, atlas: unknown = null): TownModel {
@@ -115,7 +256,7 @@ function bake(name: string, scene: { updateMatrixWorld(force?: boolean): void; t
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   const b = geometry.boundingBox!;
-  return { name, geometry, min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z] };
+  return { name, geometry, min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z], textured: false };
 }
 
 /** The pixels of a texture image (drawn once into a canvas; cached per image). */

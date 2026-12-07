@@ -36,6 +36,8 @@ interface PreparedPath {
   reach: number;
   /** Has a smoothed long profile (Segment.ya/yb). */
   profiled: boolean;
+  /** Drawn as a mesh (Roads.ts: an unpaved road with a `look`), not painted into the ground. */
+  drawn: boolean;
   segments: Segment[];
   minX: number; maxX: number; minZ: number; maxZ: number;
 }
@@ -45,8 +47,9 @@ interface NearestOut {
   d: number;
   halfWidth: number;
   surface: PathSurface;
+  drawn: boolean;
 }
-const _nearest: NearestOut = { d: Infinity, halfWidth: 0, surface: 'dirt' };
+const _nearest: NearestOut = { d: Infinity, halfWidth: 0, surface: 'dirt', drawn: false };
 
 export interface PathHit {
   /** Distance from the centreline. */
@@ -60,6 +63,8 @@ export interface PathHit {
   blend: number;
   /** Centreline ground height, when the path has a smoothed profile. */
   y?: number;
+  /** Drawn as a mesh (an unpaved road with a `look`), so the ground is not painted with it. */
+  drawn: boolean;
 }
 
 /** Sample a Catmull-Rom spline through the points at roughly `step` spacing. */
@@ -153,7 +158,7 @@ export class HeightSampler {
       minX = Math.min(minX, s.minX); maxX = Math.max(maxX, s.maxX);
       minZ = Math.min(minZ, s.minZ); maxZ = Math.max(maxZ, s.maxZ);
     }
-    return { surface: path.surface ?? 'dirt', halfWidth, curbed, reach, profiled, segments, minX, maxX, minZ, maxZ };
+    return { surface: path.surface ?? 'dirt', halfWidth, curbed, reach, profiled, drawn: !!path.look && path.surface !== 'paved', segments, minX, maxX, minZ, maxZ };
   }
 
   /**
@@ -265,7 +270,7 @@ export class HeightSampler {
         const d = Math.hypot(x - px, z - pz);
         const blend = lerp(s.ba, s.bb, t);
         if (d < p.halfWidth + blend && (!best || d < best.distance)) {
-          best = { distance: d, x: px, z: pz, halfWidth: p.halfWidth, surface: p.surface, blend, y: p.profiled ? lerp(s.ya, s.yb, t) : undefined };
+          best = { distance: d, x: px, z: pz, halfWidth: p.halfWidth, surface: p.surface, blend, y: p.profiled ? lerp(s.ya, s.yb, t) : undefined, drawn: p.drawn };
         }
       }
     }
@@ -332,7 +337,7 @@ export class HeightSampler {
         const blend = lerp(s.ba, s.bb, t);
         if (d >= p.halfWidth + blend) continue;
         HeightSampler.blendAdd(acc, 1 - smoothstep(p.halfWidth, p.halfWidth + blend, d), lerp(s.ya, s.yb, t));
-        if (nearest && d < nearest.d) [nearest.d, nearest.halfWidth, nearest.surface] = [d, p.halfWidth, p.surface];
+        if (nearest && d < nearest.d) [nearest.d, nearest.halfWidth, nearest.surface, nearest.drawn] = [d, p.halfWidth, p.surface, p.drawn];
       }
     }
     return acc.wSum > 0 ? lerp(land, acc.ySum / acc.wSum, acc.wMax) : land;
@@ -363,11 +368,11 @@ export class HeightSampler {
       }
       if (!near) continue;
       HeightSampler.blendAdd(acc, 1 - smoothstep(p.halfWidth, p.halfWidth + near.blend, near.d), this.profiledHeight(near.px, near.pz));
-      if (near.d < nearest.d) [nearest.d, nearest.halfWidth, nearest.surface] = [near.d, p.halfWidth, p.surface];
+      if (near.d < nearest.d) [nearest.d, nearest.halfWidth, nearest.surface, nearest.drawn] = [near.d, p.halfWidth, p.surface, p.drawn];
     }
     let h = acc.wSum > 0 ? lerp(base, acc.ySum / acc.wSum, acc.wMax) : base;
-    // A worn trail sits a little below its banks; roads are level.
-    if (nearest.d < Infinity) h -= this.cfg.pathDip[nearest.surface] * (1 - smoothstep(0, nearest.halfWidth, nearest.d));
+    // A worn trail sits a little below its banks; roads (paved, or unpaved drawn as meshes) are level.
+    if (nearest.d < Infinity && !nearest.drawn) h -= this.cfg.pathDip[nearest.surface] * (1 - smoothstep(0, nearest.halfWidth, nearest.d));
     return this.pads.length ? this.padded(x, z, h) : h;
   }
 

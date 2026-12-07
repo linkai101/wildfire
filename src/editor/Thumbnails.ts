@@ -17,6 +17,7 @@ import { linearChannelToSrgb, srgbChannelToLinear } from '../art/color';
 import type { KitLibrary } from '../world/kit/KitLibrary';
 import { kitCutouts, styleKey } from '../world/kit/manifest';
 import { propTypes } from '../world/PropRegistry';
+import { townAtlas } from '../world/town/TownModels';
 import type { LinearPalette } from '../world/fields';
 
 /** What to draw: a kit model or a procedural prop type. */
@@ -130,7 +131,10 @@ export class Thumbnails {
     }
     const def = propTypes[src.prop];
     if (!def) return null;
-    const mesh = new Mesh(def.build(this.pal(), src.params ?? {}), this.material('vertex', () => new MeshLambertMaterial({ vertexColors: true })));
+    const geo = def.build(this.pal(), src.params ?? {});
+    const atlas = geo.getAttribute('uv') ? townAtlas() : null;
+    const mat = atlas ? this.material('town-atlas', () => new MeshLambertMaterial({ vertexColors: true, map: atlas, alphaTest: config.town.atlasAlphaTest })) : this.material('vertex', () => new MeshLambertMaterial({ vertexColors: true }));
+    const mesh = new Mesh(geo, mat);
     mesh.userData.ownsGeometry = true;
     g.add(mesh);
     return g;

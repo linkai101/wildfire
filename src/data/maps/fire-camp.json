@@ -68,8 +68,9 @@
         [-400, -200],
         [-397.5, -237.5]
       ],
-      "width": 5,
-      "surface": "gravel"
+      "width": 5.5,
+      "surface": "gravel",
+      "look": "stony"
     },
     {
       "id": "turnaround",
@@ -84,18 +85,30 @@
         [-390.8, -240.3],
         [-397.5, -237.5]
       ],
-      "width": 4.5,
-      "surface": "gravel"
+      "width": 5,
+      "surface": "gravel",
+      "look": "stony"
+    },
+    {
+      "id": "cabin_yard",
+      "points": [
+        [-441.5, -160.5],
+        [-441.5, -148]
+      ],
+      "width": 12,
+      "surface": "dirt",
+      "look": "yard"
     },
     {
       "id": "cabin_drive",
       "points": [
-        [-445, -154],
+        [-438, -153],
         [-425, -152.5],
         [-404, -150]
       ],
-      "width": 3.5,
-      "surface": "gravel"
+      "width": 4.2,
+      "surface": "dirt",
+      "look": "grassy"
     },
     {
       "id": "lake_road",
@@ -106,18 +119,20 @@
         [-342, -8],
         [-328, -10]
       ],
-      "width": 4,
-      "surface": "gravel",
-      "smooth": 70
+      "width": 4.5,
+      "surface": "dirt",
+      "smooth": 70,
+      "look": "grassy"
     },
     {
       "id": "lake_pullout",
       "points": [
-        [-333, -8],
-        [-321, -12]
+        [-325, -17],
+        [-325, -3]
       ],
-      "width": 8,
-      "surface": "gravel"
+      "width": 11,
+      "surface": "dirt",
+      "look": "yard"
     }
   ],
   "zones": [
@@ -257,7 +272,8 @@
       "scale": 1,
       "params": {
         "role": "woodpile",
-        "label": "Woodpile"
+        "label": "Woodpile",
+        "detail": true
       }
     },
     {
@@ -269,7 +285,8 @@
       "params": {
         "role": "tank",
         "shape": "tank",
-        "label": "Propane tank"
+        "label": "Propane tank",
+        "detail": true
       }
     },
     {
@@ -282,6 +299,26 @@
         "role": "shed",
         "footprint": [14, 8],
         "label": "Engine landing"
+      }
+    },
+    {
+      "id": "fire_road_stop",
+      "type": "model",
+      "position": [-404.6, 0, 96],
+      "rotationY": 3.142,
+      "scale": 1,
+      "params": {
+        "model": "sign_stop"
+      }
+    },
+    {
+      "id": "fire_road_rough",
+      "type": "model",
+      "position": [-396.2, 0, 86],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "model": "sign_rough_road"
       }
     }
   ],

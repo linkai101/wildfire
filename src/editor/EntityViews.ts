@@ -15,6 +15,7 @@
 import { BoxGeometry, ConeGeometry, CylinderGeometry, FrontSide, Group, Mesh, MeshBasicMaterial, type Object3D, type Raycaster, SphereGeometry } from 'three';
 import { config } from '../config';
 import { createStylisedMaterial, type StylisedMaterialHandle } from '../art/StylisedMaterial';
+import { townAtlas } from '../world/town/TownModels';
 import type { World } from '../world/World';
 import { propTypes } from '../world/PropRegistry';
 import type { KitLibrary } from '../world/kit/KitLibrary';
@@ -42,6 +43,8 @@ export class EntityViews {
   private views = new Map<string, View>();
   private styles: KitStyles;
   private propMat: StylisedMaterialHandle;
+  /** Textured town models (signs, fixtures): the town atlas, made on first use. */
+  private texturedMat: StylisedMaterialHandle | null = null;
   private mats = new Map<string, MeshBasicMaterial>();
   private areasVisible = true;
 
@@ -182,6 +185,8 @@ export class EntityViews {
     this.styles.dispose();
     this.propMat.material.dispose();
     this.propMat.depth.dispose();
+    this.texturedMat?.material.dispose();
+    this.texturedMat?.depth.dispose();
     this.mats.forEach((m) => m.dispose());
   }
 
@@ -211,8 +216,10 @@ export class EntityViews {
     }
     const def = propTypes[p.type];
     if (!def) return void root.add(this.placeholder());
-    const mesh = new Mesh(def.build(this.world().fields.pal, p.params ?? {}), this.propMat.material);
-    mesh.customDepthMaterial = this.propMat.depth;
+    const geo = def.build(this.world().fields.pal, p.params ?? {});
+    const mat = geo.getAttribute('uv') && townAtlas() ? (this.texturedMat ??= createStylisedMaterial({ map: townAtlas()!, alphaTest: config.town.atlasAlphaTest })) : this.propMat;
+    const mesh = new Mesh(geo, mat.material);
+    mesh.customDepthMaterial = mat.depth;
     mesh.castShadow = def.castShadow;
     mesh.receiveShadow = true;
     mesh.userData.ownsGeometry = true;

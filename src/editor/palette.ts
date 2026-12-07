@@ -81,7 +81,7 @@ export function buildPalette(propTypeNames: string[]): PlaceTemplate[] {
   }
 
   // Imported town models, one entry each.
-  const TOWN_GROUPS: Record<TownModelKind, string> = { house: 'Houses', store: 'Stores', civic: 'Buildings', streetProp: 'Street furniture', car: 'Cars', furniture: 'Interior', tabletop: 'Interior' };
+  const TOWN_GROUPS: Record<TownModelKind, string> = { house: 'Houses', store: 'Stores', civic: 'Buildings', streetProp: 'Street furniture', sign: 'Road signs', fixture: 'Street furniture', car: 'Cars', furniture: 'Interior', tabletop: 'Interior' };
   for (const [model, def] of Object.entries(townModels)) {
     out.push({
       kind: 'prop',

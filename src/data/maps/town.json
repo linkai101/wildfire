@@ -327,16 +327,27 @@
       "culdesac": true
     },
     {
+      "id": "farmyard",
+      "points": [
+        [-699, -70.8],
+        [-677, -70.8]
+      ],
+      "width": 14,
+      "surface": "dirt",
+      "look": "yard"
+    },
+    {
       "id": "farm_road",
       "points": [
-        [-714, 103.6],
-        [-711, 60],
-        [-704, 14],
-        [-697, -30],
-        [-690, -66]
+        [-680, 106.9],
+        [-681, 70],
+        [-684, 30],
+        [-687, -12],
+        [-688, -70.8]
       ],
-      "width": 3.4,
-      "surface": "dirt"
+      "width": 4.2,
+      "surface": "dirt",
+      "look": "grassy"
     },
     {
       "id": "drive_house_001",
@@ -3691,7 +3702,97 @@
       }
     },
     {
-      "id": "dumpster_088",
+      "id": "sign_stop_088",
+      "type": "model",
+      "position": [-1081.6, 0, 80.7],
+      "rotationY": 3.089,
+      "scale": 1,
+      "params": {
+        "model": "sign_stop"
+      }
+    },
+    {
+      "id": "sign_stop_089",
+      "type": "model",
+      "position": [-909.6, 0, 73.2],
+      "rotationY": -3.113,
+      "scale": 1,
+      "params": {
+        "model": "sign_stop"
+      }
+    },
+    {
+      "id": "sign_stop_090",
+      "type": "model",
+      "position": [-832.8, 0, 75.3],
+      "rotationY": 3.047,
+      "scale": 1,
+      "params": {
+        "model": "sign_stop"
+      }
+    },
+    {
+      "id": "sign_stop_091",
+      "type": "model",
+      "position": [-979.9, 0, 104.3],
+      "rotationY": 0.06,
+      "scale": 1,
+      "params": {
+        "model": "sign_stop"
+      }
+    },
+    {
+      "id": "sign_stop_092",
+      "type": "model",
+      "position": [-875.9, 0, 100.9],
+      "rotationY": -0.008,
+      "scale": 1,
+      "params": {
+        "model": "sign_stop"
+      }
+    },
+    {
+      "id": "sign_stop_093",
+      "type": "model",
+      "position": [-765.5, 0, 110.7],
+      "rotationY": -0.126,
+      "scale": 1,
+      "params": {
+        "model": "sign_stop"
+      }
+    },
+    {
+      "id": "sign_speed_25_094",
+      "type": "model",
+      "position": [-1125, 0, 98.3],
+      "rotationY": -1.571,
+      "scale": 1,
+      "params": {
+        "model": "sign_speed_25"
+      }
+    },
+    {
+      "id": "sign_speed_25_095",
+      "type": "model",
+      "position": [-666, 0, 102.3],
+      "rotationY": 1.571,
+      "scale": 1,
+      "params": {
+        "model": "sign_speed_25"
+      }
+    },
+    {
+      "id": "sign_stop_096",
+      "type": "model",
+      "position": [-683.3, 0, 100.7],
+      "rotationY": 3.142,
+      "scale": 1,
+      "params": {
+        "model": "sign_stop"
+      }
+    },
+    {
+      "id": "dumpster_097",
       "type": "model",
       "position": [-899.4, 0, 105],
       "rotationY": 1.59,
@@ -3701,7 +3802,7 @@
       }
     },
     {
-      "id": "dumpster_089",
+      "id": "dumpster_098",
       "type": "model",
       "position": [-821.7, 0, 108.4],
       "rotationY": 1.47,
@@ -3711,7 +3812,7 @@
       }
     },
     {
-      "id": "dumpster_090",
+      "id": "dumpster_099",
       "type": "model",
       "position": [-959.3, 0, 107.4],
       "rotationY": 1.618,

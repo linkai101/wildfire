@@ -556,6 +556,74 @@ export const config = {
     surfaceCell: 4,
     /** Texture filtering: anisotropy for the road textures (the GPU's maximum caps it). */
     anisotropy: 8,
+    /**
+     * Unpaved roads (dirt or gravel paths with a `look`), from the "Modular
+     * Roads - Dirt roads" pack: its straight 6 m tile's cross-section (a flat
+     * deck between sloping shoulders whose texture edge is ragged) swept along
+     * the road like the paved tile, stretched to the road's `width` (edge to
+     * edge), the texture laid tile by tile. Paths without a look (the trails)
+     * stay painted into the ground.
+     */
+    dirt: {
+      /** The pack's straight tile (public/models/roads/<tile>.glb). */
+      tile: 'Dirt_Road_1_6m',
+      /**
+       * Looks: the pack texture, a tint (multiplies it, keeping the pack's greens and browns in the
+       * palette), and whether its wheel ruts show (false: a yard or pull-out, each side of the texture
+       * from its ragged outer row to `plainV` in from it at the middle, short of the ruts).
+       */
+      looks: {
+        stony: { texture: 'Dirt_Road_1_512p_Texture_2', tint: '#F6E2C6', ruts: true },
+        grassy: { texture: 'Dirt_Road_1_512p_Texture_4', tint: '#F2DDA0', ruts: true },
+        yard: { texture: 'Dirt_Road_1_512p_Texture_2', tint: '#F6E2C6', ruts: false },
+        /** A footpath (the lookout trail): plain dirt, no pebbles, its middle a little darker where it is walked. */
+        footpath: { texture: 'Dirt_Road_1_512p_Texture_1', tint: '#F4DCC0', ruts: false, plainV: 0.21 },
+      } as Record<string, { texture: string; tint: string; ruts: boolean; plainV?: number }>,
+      plainV: 0.19,
+      /** A free end (one on no other road) rounds off over this share of the road's half-width (capped at half its length). */
+      endRound: 0.9,
+      /** Height of the deck over the ground (m). The shoulders' outer edge sits `edgeSink` m under the ground, so the ragged edge meets the grass. */
+      lift: 0.035,
+      edgeSink: 0.03,
+      /** A road whose end lies on another unpaved road sits this much lower there (m), so the other draws over the strip they share. */
+      branchDrop: 0.015,
+      /** Where a road's end meets another road it is wider at the mouth by `flare` of its half-width each side, narrowing over `flareLength` road widths: the tracks spread out. */
+      flare: 0.3,
+      flareLength: 2,
+      /** Where a road's end lies on another road it starts this far inside that road's edge (m): a paved road's drawn edge, an unpaved one's deck (inside its ragged shoulder). */
+      overlap: 0.4,
+      /** Tile length along the road: the pack's 6 m tile scaled with the road's width, times this. */
+      tileStretch: 1.25,
+      /** Resampling step along an unpaved road (m). */
+      step: 1.5,
+    },
+    /**
+     * Parking lots (paved paths with `parking`), from the "Modular Roads -
+     * Parking" pack: an aisle down the path with a row of 90° stalls on each
+     * side, `width` being the whole lot. Texture regions are in its UVs.
+     */
+    parking: {
+      texture: 'Road7_B',
+      /** One stall: u from its open end (at the aisle) to the middle of its head line, v from line centre to line centre. */
+      stallU: [0.02, 0.5] as [number, number],
+      stallV: [0.211, 0.43] as [number, number],
+      /** A plain patch for the aisle and the aprons (u, v). */
+      plain: [0.03, 0.3] as [number, number],
+      /** Default stall size (m): width along the aisle, and depth. */
+      stall: [2.75, 5.5] as [number, number],
+      /** Plain asphalt at each end of the stall rows (m). */
+      endApron: 3,
+      /** Height of the lot over the ground (m), and of the paint on it. */
+      lift: 0.09,
+      /** The accessible stall's symbol, painted in the stall nearest the far end on the right: its texture region (u, v) and size on the ground (m, along the stall's depth and across). */
+      accessible: { texture: 'Road5_Shoulder3_B', u: [0.395, 0.6] as [number, number], v: [0.69, 0.86] as [number, number], size: [1.5, 1.25] as [number, number], from: 0.35 },
+      /**
+       * The curb round a lot (the base tile's curb and a band of its walk): the band's width (m), the
+       * corners' radius (m), how far a path's opening reaches past its edges (m; a road's is its own
+       * width), and the rim's sample spacing (m).
+       */
+      curb: { walk: 0.45, corner: 2.5, gapPad: 0.6, step: 0.5 },
+    },
   },
 
   /** Imported town models (src/world/town/): scale, clearances and colliders. */
@@ -570,6 +638,16 @@ export const config = {
     colliderShrink: 0.92,
     /** Static props are merged into one mesh per square this big (m): fewer draw calls. */
     propChunk: 64,
+    /**
+     * Road signs (`sign_*` models): the pack's plate on the pack's post. Plate scale (its plates are
+     * about 1 m across), the height of the plate's lowest edge (m), how far the post stands behind
+     * the plate's mount (m, before the plate scale) and how far below the plate's top it stops (m).
+     */
+    signs: { plate: 0.75, clearance: 1.55, postBehind: 0.13, postBelowTop: 0.05 },
+    /** Textured models (signs, the trailhead's fixtures) share one atlas: each texture in a cell this big (px) with a gutter of repeated edge (px). */
+    atlas: { cell: 256, gutter: 6 },
+    /** Textured models: texels with less alpha than this are cut out. */
+    atlasAlphaTest: 0.5,
   },
 
   /**

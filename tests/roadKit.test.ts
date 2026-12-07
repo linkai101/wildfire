@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractProfile, knotsFor, remap, tagFaces, tileSegments, type KitMesh } from '../src/world/roadKit';
+import { extractProfile, extractRibbon, knotsFor, remap, ribbonFaces, stallRun, tagFaces, tileSegments, trimToEdge, type KitMesh } from '../src/world/roadKit';
 
 /** A tiny straight tile, 12 m along z: an asphalt deck (x ±4, y 0.2), and on +x a curb and a walk. */
 function tile(): KitMesh {
@@ -88,5 +88,69 @@ describe('road kit', () => {
     // Its plain u is mid-lane, clear of both lines.
     expect(right.plainU).toBeCloseTo(0.2 + (0.6 * 6) / 8);
     for (const f of roles('walk')) expect(f.side).toBe(1);
+  });
+});
+
+describe('unpaved road tiles (the dirt pack)', () => {
+  /**
+   * The dirt pack's straight tile in small: 6 m along x, a deck 0.175 m high from z -2.5 to 2.5,
+   * shoulders sloping to the ground at z +-3. u runs along x, v across (0 at z -3, 1 at z +3).
+   */
+  function dirtTile(): KitMesh {
+    const pos: number[] = [], uv: number[] = [], nrm: number[] = [];
+    const across = [
+      { z: -3, y: 0, v: 0 },
+      { z: -2.5, y: 0.175, v: 0.1 },
+      { z: 2.5, y: 0.175, v: 0.9 },
+      { z: 3, y: 0, v: 1 },
+    ];
+    const quad = (a: (typeof across)[number], b: (typeof across)[number]) => {
+      const vs = [[-3, a], [-3, b], [3, b], [-3, a], [3, b], [3, a]] as const;
+      for (const [x, q] of vs) {
+        pos.push(x, q.y, q.z);
+        uv.push(x < 0 ? 0.001 : 0.99, q.v);
+        nrm.push(0, 1, 0);
+      }
+    };
+    for (let i = 0; i < across.length - 1; i++) quad(across[i], across[i + 1]);
+    // A bottom face, which must be ignored.
+    pos.push(-3, 0, -3, 3, 0, -3, 3, 0, 3);
+    uv.push(0, 0, 0, 0, 0, 0);
+    nrm.push(0, -1, 0, 0, -1, 0, 0, -1, 0);
+    return { pos, uv, nrm };
+  }
+
+  it('reads the cross-section across the tile, its length and its texture along it', () => {
+    const p = extractRibbon(dirtTile());
+    expect(p.pts.map((q) => q.x)).toEqual([-3, -2.5, 2.5, 3]);
+    expect(p.pts.map((q) => q.v)).toEqual([0, 0.1, 0.9, 1]);
+    expect(p.length).toBe(6);
+    expect(p.u).toEqual([0.001, 0.99]);
+    expect(p.deck).toBeCloseTo(0.175);
+    expect(p.half).toBe(3);
+  });
+
+  it('shows the ruts, or keeps the deck one plain colour inside its ragged shoulders', () => {
+    const p = extractRibbon(dirtTile());
+    expect(ribbonFaces(p, true, 0.2).map((f) => [f.va, f.vb])).toEqual([[0, 0.1], [0.1, 0.9], [0.9, 1]]);
+    // Plain: each side from its edge row in 0.2 to the middle (a point added there), clear of the ruts.
+    const plain = ribbonFaces(p, false, 0.2);
+    expect(plain.map((f) => f.a[0])).toEqual([-3, -2.5, 0, 2.5]);
+    expect(plain.map((f) => [f.va, f.vb]).flat().map((v) => +v.toFixed(3))).toEqual([0, 0.033, 0.033, 0.2, 0.8, 0.967, 0.967, 1]);
+  });
+
+  it('starts a road just inside the edge of the road it meets', () => {
+    // The end lies on the other road's centreline and leaves it at 45 degrees.
+    const d = (s: number) => s * Math.SQRT1_2;
+    expect(trimToEdge(d, 3, 50)).toBeCloseTo(3 * Math.SQRT2, 0);
+    expect(trimToEdge(() => 0, 3, 20)).toBe(20);
+  });
+});
+
+describe('parking lots', () => {
+  it('fits whole stalls between the end aprons, centred', () => {
+    expect(stallRun(26, 2.75, 3)).toEqual({ count: 7, from: (26 - 7 * 2.75) / 2 });
+    expect(stallRun(25.25, 2.75, 3)).toEqual({ count: 7, from: 3 });
+    expect(stallRun(5, 2.75, 3).count).toBe(0);
   });
 });

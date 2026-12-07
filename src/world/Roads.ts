@@ -1,8 +1,8 @@
 /**
- * Paved roads, built from the "Modular Roads" pack (see roadKit.ts and
+ * Roads, built from the "Modular Roads" packs (see roadKit.ts and
  * RoadKitAssets.ts), draped a few centimetres over the terrain (the player
- * walks on the terrain underneath). Gravel and dirt paths stay painted into
- * the ground colour.
+ * walks on the terrain underneath). Gravel and dirt paths without a `look`
+ * (the trails) stay painted into the ground colour.
  *
  *  - Every road is the pack's straight tile bent along its spline: the tile's
  *    cross-section (asphalt, curb, sidewalk) swept along the road, each part
@@ -17,8 +17,16 @@
  *  - `culdesac: true` paths: a round turnaround at their first point (width =
  *    diameter): the tile's curb and sidewalk swept round it, open where a
  *    street enters, and an asphalt disc.
- *  - `markings: false` (lots, pads) and `driveway: true`: flat strips in the
+ *  - `markings: false` (pads) and `driveway: true`: flat strips in the
  *    pack's plain asphalt and its concrete.
+ *  - `parking` paths: a lot from the Parking pack, an aisle down the path and
+ *    a row of 90° stalls each side, one marked for accessible parking.
+ *  - Dirt and gravel paths with a `look`: the Dirt roads pack's tile swept
+ *    along them (a deck between ragged shoulders), in that look's texture.
+ *    An end on another road starts just inside its edge (a paved road's, or
+ *    an unpaved one's deck, there a little lower so that one draws over the
+ *    strip they share), and the mouth flares. A free end rounds off. A path
+ *    whose ends meet is a loop.
  *
  * The material pulls the depth toward the camera (`roads.depthPull`) so
  * coarse terrain never covers the ribbons.
@@ -31,7 +39,7 @@ import type { LevelPath, Rect, Vec2 } from './levelTypes';
 import { inRect } from './levelTypes';
 import { continues, cornersOnLine, findJunctions, nearestOnLine, ringFillets, type Corner, type JunctionLine } from './junctions';
 import { SurfaceGrid } from './surfaceGrid';
-import { knotsFor, remap, tagFaces, tileSegments, type Knots, type KitMesh, type ProfileFace, type RoleFace } from './roadKit';
+import { knotsFor, remap, ribbonFaces, stallRun, tagFaces, tileSegments, trimToEdge, type Knots, type KitMesh, type ProfileFace, type RoleFace } from './roadKit';
 import type { RoadKit } from './RoadKitAssets';
 
 type V3 = [number, number, number];
@@ -45,8 +53,8 @@ class Out {
     private surface: SurfaceGrid,
   ) {}
 
-  /** A triangle facing `n` (wound to match). */
-  tri(tex: string, a: V3, b: V3, c: V3, ua: UV, ub: UV, uc: UV, n: V3): void {
+  /** A triangle facing `n` (wound to match), in `col` (else the roads' tint). */
+  tri(tex: string, a: V3, b: V3, c: V3, ua: UV, ub: UV, uc: UV, n: V3, col: V3 = this.tint): void {
     let bk = this.buckets.get(tex);
     if (!bk) this.buckets.set(tex, (bk = { pos: [], nrm: [], uv: [], col: [] }));
     const ex = b[0] - a[0], ey = b[1] - a[1], ez = b[2] - a[2];
@@ -60,7 +68,7 @@ class Out {
       bk.pos.push(vs[k][0], vs[k][1], vs[k][2]);
       bk.nrm.push(n[0], n[1], n[2]);
       bk.uv.push(us[k][0], us[k][1]);
-      bk.col.push(this.tint[0], this.tint[1], this.tint[2]);
+      bk.col.push(col[0], col[1], col[2]);
     }
   }
 }
@@ -73,12 +81,14 @@ interface Track {
   at(s: number): { x: number; z: number; ax: number; az: number };
 }
 
-function trackOf(pts: Vec2[]): Track {
+/** `closed`: the points are a loop (the last repeats the first), so the ends take their direction from each other. */
+function trackOf(pts: Vec2[], closed = false): Track {
   const cum = [0];
   for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const n = pts.length;
   const across = pts.map((_, i) => {
-    const [ax, az] = pts[Math.max(0, i - 1)];
-    const [bx, bz] = pts[Math.min(pts.length - 1, i + 1)];
+    const [ax, az] = pts[closed && i === 0 ? n - 2 : Math.max(0, i - 1)];
+    const [bx, bz] = pts[closed && i === n - 1 ? 1 : Math.min(n - 1, i + 1)];
     const len = Math.hypot(bx - ax, bz - az) || 1;
     // The tile's local +x when it runs along +z: (tz, -tx).
     return [(bz - az) / len, -(bx - ax) / len] as Vec2;
@@ -97,6 +107,27 @@ function trackOf(pts: Vec2[]): Track {
     },
   };
 }
+
+/** A closed Catmull-Rom loop through `points` (the last may repeat the first), resampled about every `step` m; the result repeats its first point at the end. */
+function resampleLoop(points: Vec2[], step: number): Vec2[] {
+  const p = Math.hypot(points[0][0] - points[points.length - 1][0], points[0][1] - points[points.length - 1][1]) < 1e-6 ? points.slice(0, -1) : points;
+  const n = p.length;
+  const out: Vec2[] = [];
+  for (let i = 0; i < n; i++) {
+    const [p0, p1, p2, p3] = [p[(i - 1 + n) % n], p[i], p[(i + 1) % n], p[(i + 2) % n]];
+    const k = Math.max(1, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / step));
+    for (let j = 0; j < k; j++) {
+      const t = j / k, t2 = t * t, t3 = t2 * t;
+      const f = (a: number, b: number, c: number, d: number) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  out.push(out[0]);
+  return out;
+}
+
+/** Whether a path is a loop: more than two points, the last back on the first. */
+const isLoop = (p: LevelPath) => p.points.length > 2 && Math.hypot(p.points[0][0] - p.points[p.points.length - 1][0], p.points[0][1] - p.points[p.points.length - 1][1]) < 0.5;
 
 interface KitRoad {
   path: LevelPath;
@@ -218,7 +249,7 @@ export class Roads {
 
     // ------------------------------------------------------------ the roads
     const paved = paths.filter((p) => p.surface === 'paved');
-    const isKit = (p: LevelPath) => !p.driveway && !p.culdesac && p.markings !== false;
+    const isKit = (p: LevelPath) => !p.driveway && !p.culdesac && !p.parking && p.markings !== false;
     const roads: KitRoad[] = paved.filter(isKit).map((p) => {
       const pts = resampleSpline(p.points, c.step);
       const sw = p.sidewalk ?? 0;
@@ -343,7 +374,9 @@ export class Roads {
       for (const t of asParent) cuts.push(...t.mouth, ...(t.across ?? []));
       const fromJ = (t: Tee, d: number) => (t.atEnd ? len - d : d);
       for (const t of asBranch) cuts.push(fromJ(t, t.paintFrom));
+      const noLines = r.path.lines === false;
       const decide = (s: number, f: RoleFace): Act => {
+        if (noLines && (f.role === 'edge' || f.role === 'centre')) return 'plain';
         for (const t of asParent) {
           if (s > t.mouth[0] && s < t.mouth[1] && f.side === t.side) {
             if (f.role === 'walk') return 'skip';
@@ -357,7 +390,7 @@ export class Roads {
         }
         return 'draw';
       };
-      sweep(r.tex, track, from, to, roadFaces, tapers.length ? shape : knots, r.tile, r.lift, knots.outer, asParent.length || asBranch.length ? decide : undefined, cuts);
+      sweep(r.tex, track, from, to, roadFaces, tapers.length ? shape : knots, r.tile, r.lift, knots.outer, asParent.length || asBranch.length || noLines ? decide : undefined, cuts);
       // Free ends: a curbed road that just stops gets the dead end (one that runs on tapers into the next, above).
       if (!r.curbed) continue;
       for (const atEnd of [false, true]) {
@@ -451,7 +484,8 @@ export class Roads {
       const s = (d: number) => (t.atEnd ? bl - d : d);
       const paintLift = Math.max(branch.lift, parent.lift) + c.paintLift;
       const [w0, w1] = t.atEnd ? [s(t.walk[1]), s(t.walk[0])] : [s(t.walk[0]), s(t.walk[1])];
-      paint(bt, w0, w1, -bH + cw.edge, bH - cw.edge, paintLift, cw.bar, cw.gap);
+      // A zebra where the parent has sidewalks to join (in town); on an open road only the stop bar.
+      if (parent.line.sidewalk > 0) paint(bt, w0, w1, -bH + cw.edge, bH - cw.edge, paintLift, cw.bar, cw.gap);
       // Traffic coming in drives toward the parent on its right: +x when the branch starts at the parent.
       const inSide = t.atEnd ? -1 : 1;
       const [s0, s1] = t.atEnd ? [s(t.stop[1]), s(t.stop[0])] : [s(t.stop[0]), s(t.stop[1])];
@@ -541,7 +575,7 @@ export class Roads {
 
     // ------------------------------------------------------------ lots and driveways
     for (const p of paved) {
-      if (isKit(p) || p.culdesac) continue;
+      if (isKit(p) || p.culdesac || p.parking) continue;
       const pts = resampleSpline(p.points, c.step);
       if (!pts.some(([x, z]) => inRect(bounds, x, z, -p.width))) continue;
       const half = p.width / 2;
@@ -549,6 +583,266 @@ export class Roads {
       const face: ProfileFace = { a: [-tileKnots.asphalt, P.deck], b: [tileKnots.asphalt, P.deck], ua: u[0], ub: u[1], v0: P.vMid, v1: P.vMid, n: [0, 1] };
       const track = trackOf(pts);
       sweep(c.textures.street, track, 0, track.length, [face], { asphalt: half, curb: half, outer: half }, P.length, p.driveway ? c.lift : liftFor(half), half);
+    }
+
+    // ------------------------------------------------------------ parking lots
+    // The aisle and the aprons at its ends in the lot texture's plain asphalt; each stall one cell of
+    // its stall grid (its lines shared with the next), stretched to the stall's size.
+    const pk = c.parking;
+    const plain: UV = pk.plain;
+    /**
+     * A strip across `track` from s0 to s1 and lateral o0 to o1, cut every `cb.step` along, each
+     * corner's uv from `uv(s, o)`; `clip(s)`, if given, caps |o| there (a lot's rounded corners).
+     */
+    const strip = (tex: string, track: Track, s0: number, s1: number, o0: number, o1: number, lift: number, uv: (s: number, o: number) => UV, clip?: (s: number) => number) => {
+      const n = Math.max(1, Math.ceil((s1 - s0) / pk.curb.step));
+      const pt = (s: number, o: number): V3 => {
+        if (clip) o = Math.sign(o) * Math.min(Math.abs(o), clip(s));
+        const r = track.at(s);
+        const x = r.x + r.ax * o, z = r.z + r.az * o;
+        return [x, ground(x, z) + lift, z];
+      };
+      for (let i = 0; i < n; i++) {
+        const a = s0 + ((s1 - s0) * i) / n, b = s0 + ((s1 - s0) * (i + 1)) / n;
+        out.tri(tex, pt(a, o0), pt(a, o1), pt(b, o0), uv(a, o0), uv(a, o1), uv(b, o0), [0, 1, 0]);
+        out.tri(tex, pt(a, o1), pt(b, o1), pt(b, o0), uv(a, o1), uv(b, o1), uv(b, o0), [0, 1, 0]);
+      }
+    };
+    for (const p of paved) {
+      if (!p.parking) continue;
+      const pts = resampleSpline(p.points, c.step);
+      if (!pts.some(([x, z]) => inRect(bounds, x, z, -p.width))) continue;
+      const track = trackOf(pts);
+      const L = track.length, half = p.width / 2;
+      const [sw, sd] = p.parking.stall ?? pk.stall;
+      const aisle = Math.max(0.5, (p.parking.aisle ?? p.width - 2 * sd) / 2);
+      const run = stallRun(L, sw, pk.endApron);
+      const flat = () => plain;
+      // Rounded corners (as the curb's): how far out the asphalt reaches at s.
+      const rc = Math.max(0.1, Math.min(pk.curb.corner, half - 0.5, L / 2 - 0.5));
+      const clip = (s: number) => {
+        const e = Math.min(s, L - s);
+        return e >= rc ? half : half - rc + Math.sqrt(Math.max(0, rc * rc - (rc - Math.max(0, e)) ** 2));
+      };
+      strip(pk.texture, track, 0, L, -aisle, aisle, pk.lift, flat);
+      for (const side of [-1, 1]) {
+        const [o0, o1] = side > 0 ? [aisle, half] : [-half, -aisle];
+        strip(pk.texture, track, 0, run.from, o0, o1, pk.lift, flat, clip);
+        strip(pk.texture, track, run.from + run.count * sw, L, o0, o1, pk.lift, flat, clip);
+        // Stalls: u from the open end (at the aisle) to the head line at the lot's edge, v across the stall.
+        for (let i = 0; i < run.count; i++) {
+          const s0 = run.from + i * sw;
+          const uv = (s: number, o: number): UV => [pk.stallU[0] + ((Math.abs(o) - aisle) / (half - aisle)) * (pk.stallU[1] - pk.stallU[0]), pk.stallV[0] + ((s - s0) / sw) * (pk.stallV[1] - pk.stallV[0])];
+          strip(pk.texture, track, s0, s0 + sw, o0, o1, pk.lift, uv);
+        }
+      }
+      // The accessible stall: the last on the +x side (the far end, on the right driving in), its symbol painted in it.
+      if (run.count > 0) {
+        const a = pk.accessible;
+        const sMid = run.from + (run.count - 0.5) * sw;
+        const oMid = aisle + (half - aisle) * a.from + a.size[0] / 2;
+        const uv = (s: number, o: number): UV => [a.u[0] + ((o - (oMid - a.size[0] / 2)) / a.size[0]) * (a.u[1] - a.u[0]), a.v[0] + ((s - (sMid - a.size[1] / 2)) / a.size[1]) * (a.v[1] - a.v[0])];
+        strip(a.texture, track, sMid - a.size[1] / 2, sMid + a.size[1] / 2, oMid - a.size[0] / 2, oMid + a.size[0] / 2, pk.lift + c.paintLift, uv);
+      }
+      // The curb: the base tile's curb and a band of its walk round the lot, its corners rounded, open
+      // where a road or path ends in the lot (a road's own width; a path's with `gapPad` either side).
+      const cb = pk.curb;
+      const local = (q: Vec2) => {
+        const n = nearestOnLine(q, pts);
+        const dx = q[0] - n.at[0], dz = q[1] - n.at[1];
+        // Across: +o is the lot's +x side (as track.at's ax, az).
+        const r = track.at(n.along);
+        return { s: n.along + dx * n.t[0] + dz * n.t[1], o: dx * r.ax + dz * r.az };
+      };
+      const openings: { edge: 'near' | 'far' | 'pos' | 'neg'; at: number; half: number }[] = [];
+      for (const q of paths) {
+        if (q === p) continue;
+        for (const e of [q.points[0], q.points[q.points.length - 1]]) {
+          const l = local(e);
+          if (l.s < -2 || l.s > L + 2 || Math.abs(l.o) > half + 2) continue;
+          const kit = q.surface === 'paved' && isKit(q);
+          const gap = q.width / 2 + (kit ? 0 : cb.gapPad);
+          const d = { near: l.s, far: L - l.s, pos: half - l.o, neg: half + l.o };
+          const edge = (Object.keys(d) as (keyof typeof d)[]).reduce((a, b) => (d[b] < d[a] ? b : a));
+          openings.push({ edge, at: edge === 'near' || edge === 'far' ? l.o : l.s, half: gap });
+        }
+      }
+      // The rim in lot coordinates, from the middle of the near end, every `cb.step` m.
+      const rim: { s: number; o: number; open: boolean }[] = [];
+      const isOpen = (edge: string, at: number) => openings.some((g) => g.edge === edge && Math.abs(at - g.at) < g.half);
+      const line = (edge: 'near' | 'far' | 'pos' | 'neg', s0: number, o0: number, s1: number, o1: number) => {
+        const n = Math.max(1, Math.ceil(Math.hypot(s1 - s0, o1 - o0) / cb.step));
+        for (let i = 0; i < n; i++) {
+          const t = i / n, ss = s0 + (s1 - s0) * t, oo = o0 + (o1 - o0) * t;
+          rim.push({ s: ss, o: oo, open: isOpen(edge, edge === 'near' || edge === 'far' ? oo : ss) });
+        }
+      };
+      const arc = (cs: number, co: number, a0: number) => {
+        const n = Math.max(2, Math.ceil((rc * Math.PI) / 2 / cb.step));
+        for (let i = 0; i < n; i++) {
+          // From a0 a quarter turn back (the rim runs that way round the lot in lot coordinates).
+          const a = a0 - ((i / n) * Math.PI) / 2;
+          rim.push({ s: cs + Math.cos(a) * rc, o: co + Math.sin(a) * rc, open: false });
+        }
+      };
+      line('near', 0, 0, 0, half - rc);
+      arc(rc, half - rc, Math.PI);
+      line('pos', rc, half, L - rc, half);
+      arc(L - rc, half - rc, Math.PI / 2);
+      line('far', L, half - rc, L, -half + rc);
+      arc(L - rc, -half + rc, 0);
+      line('neg', L - rc, -half, rc, -half);
+      arc(rc, -half + rc, -Math.PI / 2);
+      line('near', 0, -half + rc, 0, 0);
+      rim.push(rim[0]);
+      const world = rim.map(({ s: ss, o }): Vec2 => {
+        const r = track.at(Math.max(0, Math.min(L, ss)));
+        const t: Vec2 = [-r.az, r.ax];
+        const ext = ss - Math.max(0, Math.min(L, ss));
+        return [r.x + r.ax * o + t[0] * ext, r.z + r.az * o + t[1] * ext];
+      });
+      // The walk faces lie on the track's +x side: make that outward.
+      let rimTrack = trackOf(world, true);
+      const r0 = rimTrack.at(rimTrack.length / 8), mid = track.at(L / 2);
+      const flip = (r0.x - mid.x) * r0.ax + (r0.z - mid.z) * r0.az < 0;
+      if (flip) {
+        world.reverse();
+        rim.reverse();
+        rimTrack = trackOf(world, true);
+      }
+      const openAt = (ps: number) => {
+        let lo = 0, hi = rimTrack.samples.length - 1;
+        while (hi - lo > 1) {
+          const m = (lo + hi) >> 1;
+          if (rimTrack.samples[m] <= ps) lo = m;
+          else hi = m;
+        }
+        // A segment is open when its start point is (the rim was walked the other way when flipped).
+        return flip ? rim[hi].open : rim[lo].open;
+      };
+      const curbW = tileKnots.curb - tileKnots.asphalt;
+      sweep(c.textures.street, rimTrack, 0, rimTrack.length, walkFaces, { asphalt: 0, curb: curbW, outer: curbW + cb.walk }, P.length, pk.lift, half + cb.walk + 2, (ps) => (openAt(ps) ? 'skip' : 'draw'));
+    }
+
+    // ------------------------------------------------------------ unpaved roads
+    // The dirt tile's cross-section swept along each dirt or gravel path with a look, stretched to its
+    // width. An end on another road starts just inside its edge (a paved road's drawn edge, an unpaved
+    // one's deck), and the mouth flares, the tracks spreading out.
+    const D = c.dirt;
+    const tileR = kit.dirt;
+    const unpaved = paths
+      .filter((p) => p.surface !== 'paved' && p.look && D.looks[p.look])
+      .map((p) => {
+        const loop = isLoop(p);
+        // A short one (a pad) is cut finer, so its rounded ends come out smooth.
+        let run = 0;
+        for (let i = 1; i < p.points.length; i++) run += Math.hypot(p.points[i][0] - p.points[i - 1][0], p.points[i][1] - p.points[i - 1][1]);
+        const step = run < 4 * p.width ? Math.min(D.step, p.width / 12) : D.step;
+        const pts = loop ? resampleLoop(p.points, step) : resampleSpline(p.points, step);
+        return { p, loop, pts, half: p.width / 2, track: trackOf(pts, loop) };
+      });
+    const smooth = (u: number) => u * u * (3 - 2 * u);
+    /** The share of an unpaved road's half-width that is its deck (the rest, its shoulders). */
+    const deckShare = Math.max(...tileR.pts.filter((q) => q.y >= tileR.deck - 1e-4).map((q) => Math.abs(q.x))) / tileR.half;
+    /**
+     * What an unpaved road may end on: every paved road and every other unpaved road. `out(p)` is how
+     * far p is outside its edge (negative inside): a paved road's drawn edge (a lot's is its rectangle,
+     * square at the ends), an unpaved one's deck. `on` is how far outside that an end still lies on it.
+     */
+    interface Edge { paved: boolean; out: (p: Vec2) => number; on: number }
+    const lineEdge = (pts: Vec2[], edge: number) => (p: Vec2) => nearestOnLine(p, pts).d - edge;
+    const edges: Edge[] = paved
+      .filter((p) => !p.culdesac && !p.driveway)
+      .map((p) => {
+        const pts = resampleSpline(p.points, c.step);
+        if (!p.parking) return { paved: true, out: lineEdge(pts, p.width / 2 + (p.sidewalk ?? 0)), on: 0 };
+        const half = p.width / 2;
+        const L = nearestOnLine(pts[pts.length - 1], pts).length;
+        return { paved: true, out: (q: Vec2) => {
+          const n = nearestOnLine(q, pts);
+          const dx = q[0] - n.at[0], dz = q[1] - n.at[1];
+          const sx = n.along + dx * n.t[0] + dz * n.t[1];
+          const o = Math.abs(dx * n.t[1] - dz * n.t[0]);
+          const ds = Math.max(-sx, sx - L), dO = o - half;
+          return ds > 0 && dO > 0 ? Math.hypot(ds, dO) : Math.max(ds, dO);
+        }, on: 0 };
+      });
+    for (const d of unpaved) {
+      const look = D.looks[d.p.look!];
+      const faces = ribbonFaces(tileR, look.ruts, look.plainV ?? D.plainV);
+      const tint = hexToLinear(look.tint);
+      const len = d.track.length;
+      // Its ends: what each lies on, how far in from it the surface starts, and that road's half-width.
+      const ends = d.loop
+        ? []
+        : [false, true].map((atEnd) => {
+            const e = atEnd ? d.pts[d.pts.length - 1] : d.pts[0];
+            const pointAt = (s: number): Vec2 => {
+              const r = d.track.at(atEnd ? len - s : s);
+              return [r.x, r.z];
+            };
+            // Another unpaved road takes this end only if it is a loop or no narrower (a pad and the road into it each lie on the other).
+            const others: Edge[] = unpaved
+              .filter((o) => o !== d && (o.loop || o.half >= d.half))
+              .map((o) => ({ paved: false, out: lineEdge(o.pts, o.half * deckShare), on: o.half * (1 - deckShare) }));
+            const on = [...edges, ...others].find((o) => o.out(e) <= o.on);
+            if (!on) return null;
+            // It starts just inside that edge; the mouth flares from the edge out.
+            const trim = trimToEdge((s) => on.out(pointAt(s)), -D.overlap, len);
+            return { atEnd, paved: on.paved, trim, reach: trim + D.overlap };
+          });
+      const from = ends[0]?.trim ?? 0, to = len - (ends[1]?.trim ?? 0);
+      if (to - from < 0.5) continue;
+      // A free end rounds off (a pad's or a spur's), its edge drawn in to a point.
+      const round = Math.min(d.half, (to - from) / 2) * D.endRound;
+      /** Half-width and deck height at distance s: flared and (under another unpaved road) lowered near a mouth, rounded at a free end. */
+      const shape = (s: number) => {
+        let half = d.half, lift = D.lift;
+        if (!d.loop && round > 0)
+          for (const [e, fromEnd] of [[ends[0], s - from], [ends[1], to - s]] as const) {
+            if (e || fromEnd >= round) continue;
+            const k = 1 - Math.max(0, fromEnd) / round;
+            half *= Math.max(0.05, Math.sqrt(1 - k * k));
+          }
+        for (const e of ends) {
+          if (!e) continue;
+          const fromEnd = e.atEnd ? len - s : s;
+          half += D.flare * d.half * (1 - smooth(Math.min(1, Math.max(0, (fromEnd - e.reach) / (D.flareLength * d.p.width)))));
+          if (!e.paved) lift -= D.branchDrop * (1 - smooth(Math.min(1, Math.max(0, (fromEnd - e.reach - 1) / 4))));
+        }
+        return { half, lift };
+      };
+      // A loop takes a whole number of tiles, so the texture meets itself.
+      const tile0 = tileR.length * (d.half / tileR.half) * D.tileStretch;
+      const tile = d.loop ? len / Math.max(1, Math.round(len / tile0)) : tile0;
+      const rings = new Map<number, { x: number; z: number; ax: number; az: number; half: number; lift: number }>();
+      const ring = (s: number) => {
+        let r = rings.get(s);
+        if (!r) rings.set(s, (r = { ...d.track.at(s), ...shape(s) }));
+        return r;
+      };
+      const sink = D.lift + D.edgeSink;
+      const vert = (r: ReturnType<typeof ring>, x: number, y: number): V3 => {
+        const o = (x / tileR.half) * r.half;
+        const px = r.x + r.ax * o, pz = r.z + r.az * o;
+        return [px, ground(px, pz) + r.lift - (1 - y / tileR.deck) * sink, pz];
+      };
+      const tex = look.texture;
+      for (const seg of tileSegments(d.track.samples, from, to, tile)) {
+        const A = ring(seg.a), B = ring(seg.b);
+        if (!inRect(bounds, A.x, A.z, -A.half) && !inRect(bounds, B.x, B.z, -B.half)) continue;
+        const ua = tileR.u[0] + (tileR.u[1] - tileR.u[0]) * seg.fa, ub = tileR.u[0] + (tileR.u[1] - tileR.u[0]) * seg.fb;
+        for (const f of faces) {
+          const aa = vert(A, f.a[0], f.a[1]), ab = vert(A, f.b[0], f.b[1]);
+          const ba = vert(B, f.a[0], f.a[1]), bb = vert(B, f.b[0], f.b[1]);
+          // The face's normal across the road (its slope over the true width), turned into the world.
+          const dx = ((f.b[0] - f.a[0]) / tileR.half) * A.half, dy = ((f.b[1] - f.a[1]) / tileR.deck) * sink;
+          const l = Math.hypot(dx, dy) || 1;
+          const n: V3 = [(A.ax * -dy) / l, dx / l, (A.az * -dy) / l];
+          out.tri(tex, aa, ab, ba, [ua, f.va], [ua, f.vb], [ub, f.va], n, tint);
+          out.tri(tex, ab, bb, ba, [ua, f.vb], [ub, f.vb], [ub, f.va], n, tint);
+        }
+      }
     }
 
     for (const [tex, b] of out.buckets) {

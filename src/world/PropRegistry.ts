@@ -131,10 +131,11 @@ export const propTypes: Record<string, PropDef> = {
       const half: [number, number, number] = [(max[0] - min[0]) / 2, (max[1] - min[1]) / 2, (max[2] - min[2]) / 2];
       // Things on a desk or a cabinet top never block.
       if (kind === 'tabletop') return { surface: 'wood', shapes: [] };
-      if (kind === 'streetProp') {
-        // A post: lamps, hydrants and benches block only near their base.
+      if (kind === 'streetProp' || kind === 'sign') {
+        // A post: lamps, hydrants and benches block only near their base. A sign's post stands at its origin, behind the plate.
         const r = Math.min(half[0], half[2], config.town.postRadius);
-        return { surface: 'rock', shapes: [{ kind: 'cylinder', center: [c[0], half[1], c[2]], radius: Math.max(0.1, r), halfHeight: half[1] }] };
+        const [px, pz] = kind === 'sign' ? [0, 0] : [c[0], c[2]];
+        return { surface: 'rock', shapes: [{ kind: 'cylinder', center: [px, half[1], pz], radius: Math.max(0.1, r), halfHeight: half[1] }] };
       }
       // Buildings, cars and furniture: their box, shrunk a little so eaves and mirrors do not catch the player.
       const k = config.town.colliderShrink;
