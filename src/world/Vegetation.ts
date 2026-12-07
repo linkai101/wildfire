@@ -248,6 +248,7 @@ export class Vegetation {
       map: imp.texture,
       alphaTest: config.kit.alphaTest,
       lod: { near: v().lod12, far: v().maxDistance, fade: v().fade * 1.5 },
+      burn: 'card',
     });
     far.mapColor.value = 1;
     this.farMats.push(far);

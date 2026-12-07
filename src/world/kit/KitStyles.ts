@@ -7,7 +7,7 @@
  */
 import type { BufferAttribute } from 'three';
 import { config } from '../../config';
-import { createStylisedMaterial, type StylisedMaterialHandle } from '../../art/StylisedMaterial';
+import { createStylisedMaterial, type BurnMode, type StylisedMaterialHandle } from '../../art/StylisedMaterial';
 import { kitCutouts, type KitCategory } from './manifest';
 import type { KitLibrary, KitModel } from './KitLibrary';
 
@@ -48,6 +48,7 @@ export class KitStyles {
       map,
       alphaTest: cutout ? k.alphaTest : 0,
       lod: { near: b.near, far: b.far, fade: b.fade },
+      burn: burnModeOf(cat, kitMaterial),
     });
     const e = { handle, style, cat, band, cutout };
     this.entries.set(key, e);
@@ -67,6 +68,14 @@ export class KitStyles {
     });
     this.entries.clear();
   }
+}
+
+/** How fire marks a kit material: bark chars, tree and bush leaves drop, small plants burn away, rocks soot over. */
+function burnModeOf(cat: KitCategory, kitMaterial: string): BurnMode {
+  if (cat === 'rock') return 'surface';
+  if (kitMaterial.startsWith('Bark')) return 'wood';
+  if (cat === 'tree') return 'foliage';
+  return 'plant';
 }
 
 function apply(e: StyleEntry): void {

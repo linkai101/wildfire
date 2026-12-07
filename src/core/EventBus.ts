@@ -2,6 +2,8 @@
  * Typed event bus. Gameplay publishes; narrative (and later tools) subscribe.
  * Pure: no Three.js.
  */
+import type { FireEvents } from '../fire/FireDirector';
+
 export type EventMap = Record<string, unknown>;
 export type Handler<T> = (payload: T) => void;
 
@@ -40,7 +42,7 @@ export class EventBus<E extends EventMap> {
 }
 
 /** Game events. Extended per milestone. */
-export interface GameEvents extends EventMap {
+export interface GameEvents extends EventMap, FireEvents {
   'art:presetChanged': { name: string };
   'world:rebuilt': Record<string, never>;
   footstep: { surface: import('../physics/shapes').Surface; speed: number; sprint: boolean };

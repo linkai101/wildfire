@@ -4,6 +4,7 @@
  *  - Tools: free fly, stats overlay, minimap, collider lines
  *  - Time of day: art preset dropdown (blends live) and the blend time
  *  - Settings: render scale and field of view
+ *  - Wildfire: fire scene presets, spot fire / put out where you look
  */
 import { config } from '../config';
 import type { ArtDirector } from '../art/ArtDirector';
@@ -21,6 +22,19 @@ export interface DebugHooks {
   stats: Toggle;
   minimap: Toggle;
   colliders: Toggle;
+  fire?: FireHooks;
+}
+
+/** The game's wildfire, as the panel drives it. */
+export interface FireHooks {
+  scenes: { id: string; name: string }[];
+  current(): string | null;
+  /** Load a scene (null = no fire). */
+  load(id: string | null): void;
+  /** Light a spot fire where the view meets the ground. */
+  spotAhead(): void;
+  /** Put out the spot fire nearest where the view meets the ground. */
+  putOutAhead(): void;
 }
 
 /** A slider in the Settings section: label, config object, key, min, max, step, display. */
@@ -61,11 +75,16 @@ const STYLE = `
 .debug-panel input[type=range]{flex:1;max-width:100px;height:4px;appearance:none;background:rgba(255,255,255,.15);cursor:pointer}
 .debug-panel input[type=range]::-webkit-slider-thumb{appearance:none;width:8px;height:14px;background:#f3e6cf}
 .debug-panel input[type=range]::-moz-range-thumb{width:8px;height:14px;border:0;border-radius:0;background:#f3e6cf}
+.debug-panel .btns{display:flex;gap:4px;margin:4px 0}
+.debug-panel .btn{flex:1;padding:3px 4px;font-size:11px;background:rgba(255,255,255,.12)}
+.debug-panel .btn:hover{background:rgba(243,230,207,.3)}
+.debug-panel .hint{font-size:10px;opacity:.6;margin:2px 0}
 `;
 
 export class DebugPanel {
   private root: HTMLDivElement;
   private tagRefresh: (() => void)[] = [];
+  private valueRefresh: (() => void)[] = [];
 
   constructor(director: ArtDirector, hooks: DebugHooks) {
     if (!document.getElementById('debug-panel-style')) {
@@ -129,6 +148,8 @@ export class DebugPanel {
     root.append(el('h2', '', 'Settings'));
     for (const s of SETTINGS) root.append(slider(s.name, s, () => hooks.syncConfig()));
 
+    if (hooks.fire) this.buildFire(root, hooks.fire);
+
     document.body.appendChild(root);
   }
 
@@ -144,6 +165,43 @@ export class DebugPanel {
   /** Refresh displayed values. */
   refresh(): void {
     this.refreshTools();
+    this.valueRefresh.forEach((f) => f());
+  }
+
+  private buildFire(root: HTMLElement, fire: FireHooks): void {
+    root.append(el('h2', '', 'Fire'));
+    const select = el('select', '');
+    const none = el('option', '', 'No fire');
+    none.value = '';
+    select.append(none);
+    for (const s of fire.scenes) {
+      const o = el('option', '', s.name);
+      o.value = s.id;
+      select.append(o);
+    }
+    select.value = fire.current() ?? '';
+    select.addEventListener('change', () => {
+      fire.load(select.value || null);
+      select.blur();
+    });
+    root.append(select);
+    const btns = el('div', 'btns');
+    const button = (label: string, key: string, fn: () => void) => {
+      const b = el('button', 'btn', label);
+      b.append(el('kbd', '', key));
+      b.addEventListener('click', () => {
+        fn();
+        b.blur();
+      });
+      btns.append(b);
+    };
+    button('Spot fire', 'I', () => fire.spotAhead());
+    button('Put out', 'F', () => fire.putOutAhead());
+    root.append(btns);
+    // A stage or sequence may change the scene.
+    this.valueRefresh.push(() => {
+      if (document.activeElement !== select) select.value = fire.current() ?? '';
+    });
   }
 
   /** Re-read the tool toggles (changed by keyboard shortcuts). */
@@ -159,7 +217,6 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: stri
   if (text !== undefined) e.textContent = text;
   return e;
 }
-
 
 function slider(name: string, s: Omit<Setting, 'name'>, onChange: () => void): HTMLDivElement {
   const row = el('div', 'row');

@@ -8,6 +8,7 @@
  *   ?cam=x,h,z,yaw,pitch  deterministic capture (freezes time, no input): h above ground, yaw in radians, pitch in degrees
  *   ?preset=<name>        start on an art preset
  *   ?biome=<name>         override the level biome
+ *   ?fire=<scene>         load a wildfire scene (src/data/fire-scenes.json) at start
  *   ?debug=1              enable debug tools: the debug panel (H), stats (F3),
  *                         minimap (M) and free fly (`)
  */
@@ -32,7 +33,11 @@ import type { World } from '../world/World';
 import { KitLibrary } from '../world/kit/KitLibrary';
 import { loadTownModels } from '../world/town/TownModels';
 import { loadRoadKit } from '../world/RoadKitAssets';
-import type { Level, LevelMarker } from '../world/levelTypes';
+import type { Level, LevelMarker, Rect } from '../world/levelTypes';
+import { growRect, playableRect } from '../world/levelTypes';
+import { FireDirector, type FireEvents } from '../fire/FireDirector';
+import { FireRenderer } from '../fire/FireRenderer';
+import { fireScenes } from '../fire/fireScenes';
 import { contextFor, loadWorld, resolveMapId } from '../world/maps';
 import { mapUrl, type WorldContext, type WorldMapEntry } from '../world/worldDef';
 import { EventBus, type GameEvents } from './EventBus';
@@ -57,7 +62,13 @@ export class Game {
     const mapId = resolveMapId(loaded, new URLSearchParams(location.search).get('map'));
     const level = loaded.maps[mapId];
     const [physics, kit] = await Promise.all([PhysicsWorld.create(), KitLibrary.load(), loadTownModels(), loadRoadKit()]);
-    return new Game(container, mapId, level, contextFor(loaded, mapId), loaded.world.maps, physics, kit);
+    // Every map's square, grown: the coarse fire grid (fires seen from other maps).
+    const squares = Object.values(loaded.maps).map((m) => playableRect(m));
+    const worldRect = growRect(
+      { minX: Math.min(...squares.map((r) => r.minX)), minZ: Math.min(...squares.map((r) => r.minZ)), maxX: Math.max(...squares.map((r) => r.maxX)), maxZ: Math.max(...squares.map((r) => r.maxZ)) },
+      config.fire.farReach,
+    );
+    return new Game(container, mapId, level, contextFor(loaded, mapId), loaded.world.maps, physics, kit, worldRect);
   }
 
   readonly events = new EventBus<GameEvents>();
@@ -77,6 +88,9 @@ export class Game {
   readonly minimap: Minimap | null = null;
   readonly menu: PauseMenu;
   readonly audio = new AudioBus();
+  /** Wildfire: the API stages and tools use (src/fire/FireDirector.ts). */
+  readonly fire: FireDirector;
+  private fireView: FireRenderer;
   readonly overlay = new Overlay();
   private params = new URLSearchParams(location.search);
   private shotMode: boolean;
@@ -106,6 +120,7 @@ export class Game {
     maps: WorldMapEntry[],
     readonly physics: PhysicsWorld,
     kit: KitLibrary,
+    worldRect: Rect,
   ) {
     this.shotMode = this.params.has('cam');
     const d = this.params.get('debug');
@@ -122,6 +137,28 @@ export class Game {
     this.events.on('player:landed', (e) => this.rig.onLanded(e.speed));
     if (config.audio.enabled) new Footsteps(this.audio, this.events);
 
+    const f = config.fire;
+    this.fire = new FireDirector(
+      {
+        mapRect: playableRect(level),
+        worldRect,
+        margin: f.margin,
+        farCell: f.farCell,
+        field: { ...f, seed: level.terrain.seed },
+        defaultWind: f.wind,
+        defaultTransition: f.transition,
+      },
+      (type, payload) => (this.events as unknown as EventBus<FireEvents>).emit(type, payload),
+    );
+    this.fireView = new FireRenderer(this.scene, this.fire, this.world);
+    this.fireView.pixelRatio = this.renderer.getPixelRatio();
+    const fireParam = this.params.get('fire');
+    if (fireParam) {
+      const scene = fireScenes.find((s) => s.id === fireParam);
+      if (scene) this.fire.loadScene(scene);
+      else console.warn(`No fire scene "${fireParam}" (scenes: ${fireScenes.map((s) => s.id).join(', ')})`);
+    }
+
     if (this.debug) {
       const map = (this.minimap = new Minimap(this.world));
       this.panel = new DebugPanel(this.art, {
@@ -130,6 +167,17 @@ export class Game {
         stats: { get: () => this.overlay.visible, set: (on) => this.overlay.setVisible(on) },
         minimap: { get: () => map.visible, set: (on) => map.setVisible(on) },
         colliders: { get: () => this.physics.debugLines.visible, set: (on) => (this.physics.debugLines.visible = on) },
+        fire: {
+          scenes: fireScenes.map((s) => ({ id: s.id, name: s.name ?? s.id })),
+          current: () => this.fire.sceneId,
+          load: (id) => {
+            const scene = fireScenes.find((s) => s.id === id);
+            if (scene) this.fire.loadScene(scene);
+            else this.fire.clear();
+          },
+          spotAhead: () => this.debugSpotFire(),
+          putOutAhead: () => this.debugPutOut(),
+        },
       });
     }
 
@@ -262,7 +310,9 @@ export class Game {
     const statsKey = i.pressed('toggleStats');
     const flyKey = i.pressed('toggleFreeFly');
     const mapKey = i.pressed('toggleMinimap');
+    const spotKey = i.pressed('debugSpotFire');
     if (!panel) return;
+    if (spotKey) this.debugSpotFire();
     if (panelKey) {
       panel.toggle();
       // Free the mouse so the panel can be used; click the game to look around again.
@@ -282,6 +332,44 @@ export class Game {
     }
   }
 
+  /**
+   * Debug: where the view meets the ground (marching along the view ray up to
+   * `fire.debug.aimRange` m), else the point `aheadDistance` m ahead.
+   */
+  private aimPoint(): [number, number] {
+    const d = config.fire.debug;
+    const p = this.camera.position;
+    this.camera.getWorldDirection(_fwd);
+    const s = this.world.sampler;
+    for (let t = d.aimStep; t <= d.aimRange; t += d.aimStep) {
+      const x = p.x + _fwd.x * t, y = p.y + _fwd.y * t, z = p.z + _fwd.z * t;
+      if (y <= s.height(x, z)) return [x, z];
+    }
+    const l = Math.hypot(_fwd.x, _fwd.z) || 1;
+    return [p.x + (_fwd.x / l) * d.aheadDistance, p.z + (_fwd.z / l) * d.aheadDistance];
+  }
+
+  /** Debug (I, or the panel): light a spot fire where you look. */
+  private debugSpotFire(): void {
+    const [x, z] = this.aimPoint();
+    const d = config.fire.debug;
+    this.fire.addSpotFire(x, z, { radius: d.spotRadius, intensity: d.spotIntensity });
+  }
+
+  /** Debug (panel): put out the spot fire nearest where you look, at once. */
+  private debugPutOut(): void {
+    const [x, z] = this.aimPoint();
+    const id = this.fire.nearestSuppressible(x, z, config.fire.debug.putOutSearch);
+    if (id) this.fire.putOut(id);
+  }
+
+  /** Debug (hold F): put fire out where you look, as a tool would each step. */
+  private debugSuppress(dt: number): void {
+    const [x, z] = this.aimPoint();
+    const d = config.fire.debug;
+    this.fire.extinguish(x, z, d.suppressRadius, d.suppressRate * dt);
+  }
+
   private syncConfig(): void {
     this.stage.syncConfig();
     this.player.applyControllerConfig();
@@ -299,6 +387,8 @@ export class Game {
     this.player.fixedUpdate(dt, active);
     this.physics.step();
     this.physics.updateStreaming(this.player.curr.x, this.player.curr.z);
+    if (this.debug && this.input.down('debugSuppress')) this.debugSuppress(dt);
+    this.fire.update(dt);
   }
 
   private tick(): void {
@@ -326,6 +416,7 @@ export class Game {
     this.rig.update(dt, alpha);
     const cam = this.camera.position;
     this.physics.updateDebug();
+    this.fireView.update(dt, cam);
     this.stage.render(dt, this.time);
     if (this.minimap?.visible) {
       this.camera.getWorldDirection(_fwd);
@@ -339,7 +430,8 @@ export class Game {
       cam,
       `trees ${this.world.vegetation.instanceCount}/${this.world.vegetation.totalInstances}  preset ${this.art.currentName}\n` +
         `speed ${p.speed.toFixed(2)} m/s  ${p.grounded ? 'grounded' : 'airborne'}  sprint ${p.sprintT.toFixed(2)}  ${p.surface}\n` +
-        `bodies ${this.physics.bodyCount}  streamed colliders ${this.physics.streamedCount}  cam ${this.rig.mode}  ctx ${this.input.contexts.top}`,
+        `bodies ${this.physics.bodyCount}  streamed colliders ${this.physics.streamedCount}  cam ${this.rig.mode}  ctx ${this.input.contexts.top}\n` +
+        `fire ${this.fire.sceneId ?? '-'}  areas ${this.fire.areaList.length}  flames ${this.fireView.flames.count}  smoke ${this.fireView.smoke.count}  embers ${this.fireView.embers.count}  haze ${this.fireView.haze.toFixed(2)}`,
     );
 
     this.frame++;

@@ -19,6 +19,7 @@ The plan is in [`PLAN.md`](PLAN.md).
   - **Fire Camp** (`fire-camp`, 500 m): the highway along its south side, the fire road leaving it at a junction and running north to a cabin, an engine landing and the fire site's knoll.
   - The town's houses, church and barn come from the "Low-poly Buildings & Village" pack. Its stores, street furniture and cars come from KayKit City Builder Bits (CC0). See [Town models](#town-models). Other buildings (the fire station, the cabin) are still placeholder blocks. All trees and the dressing come from the Stylized Nature MegaKit (CC0).
 - **Still open in M1:** an integrated-GPU performance pass.
+- **Wildfire** (see [Wildfire](#wildfire)): authored fires per stage (burning, smouldering, burned, scorched areas), flames, smoke columns, embers, burn scars on ground and trees, fire light and smoke haze, and the base for putting fires out. Presets in the debug panel.
 - **The world editor** is at `/editor` (see [World editor](#world-editor)): place, move, rotate, scale and delete kit models, props, markers, triggers and dressing areas, with undo and save to the open map's file.
 - The narrative scaffolding comes in M3.
 
@@ -42,6 +43,7 @@ npm run shots -- --only lake_shore                   # one view
 npm run shots -- --biome californiaFoothills
 npm run shots -- --cam "x,heightAboveGround,z,yawRad,pitchDeg;..."   # scouting shots
 npm run shots -- --editor --map town                 # the world editor -> screenshots/town__editor.png
+npm run shots -- --map fire-camp --fire ridge-run    # with a wildfire scene loaded (-> ...__fire-ridge-run.png)
 ```
 
 The harness starts Vite, opens headless Chromium (ANGLE/Metal on macOS), waits for `window.__gameReady`, and saves a PNG for every view of every map (`<map>__<view>__<preset>.png`). The views are camera positions in `scripts/shot-views.json`, written by `scripts/build-world.ts` (`view(...)` in each map's section) and opened with `?cam=`. It also writes a labelled `screenshots/contact.png`. Compare the shots with `reference/` after every visual change.
@@ -66,6 +68,7 @@ The interact prompt is the only on-screen text in play; `interact.prompt: false`
 | Stats overlay (fps, draw calls, triangles, position, player state) | F3 |
 | Minimap of the playable area (north up; player arrow and view wedge) | M |
 | Free fly: toggle / up / down / fast | ` (backquote) / Space or E / Q or C / Shift |
+| Wildfire: light a spot fire / put fire out (hold), both where you look | I / F |
 
 Without the flag none of these exist, and the keys do nothing. While the debug panel is open, Esc frees the mouse for the panel instead of pausing; click the game to look around again. Free fly goes anywhere. Turning it off drops the player on the ground under the camera, unless that is deep water or outside the play area (then the player stays where they were). The level editor is a separate route (`/editor`), not a key.
 
@@ -83,6 +86,7 @@ The minimap (`src/debug/Minimap.ts`) covers only the playable square. Its ground
 - `?biome=californiaFoothills` overrides the level biome.
 - `?cam=x,h,z,yaw,pitch` is a deterministic capture from any position. `h` is the height above the ground and pitch is in degrees.
 - `?debug=1` turns on the debug tools: the debug panel, the stats overlay, the minimap and free fly.
+- `?fire=ridge-run` loads a wildfire scene from `src/data/fire-scenes.json` at start.
 
 ## Debug panel
 
@@ -91,6 +95,7 @@ Open the game with `?debug=1` and press **H** (`src/debug/DebugPanel.ts`). It is
 - **Tools**: free fly, stats overlay, minimap and collider lines, each with an ON/OFF tag.
 - **Time of day**: a dropdown of art presets (it blends live) and the blend time.
 - **Settings**: render scale and field of view. To add more, add entries to the `SETTINGS` list at the top of the file.
+- **Fire**: a dropdown of fire scenes (`src/data/fire-scenes.json`; "No fire" clears), **Spot fire** (same as I) and **Put out** (puts out the spot fire nearest where you look, at once; hold F to put fire out gradually). Both aim where the view meets the ground (`config.fire.debug`). Fire look values are in `config.fire`.
 
 All UI text (debug panel, pause menu, stats overlay) uses the **Kulim Park** Google Font (SIL Open Font License), loaded in `index.html` and exposed as the CSS variable `--font`.
 
@@ -259,6 +264,53 @@ The rest of the world is still there in the distance, so the lookout sees the to
 - **Data:** a trigger is interactable when its tags include `interact`. `goto:<marker id>` names an `arrival` marker (its y is the feet's height above the ground there, its rotation the way you face). `prompt:<text>` is the prompt's wording. Both are edited in the editor like any trigger and marker.
 - **In reach:** the eye is inside the trigger's volume, and the view points at its centre (within `maxAngleDeg`, or the view ray passes within `focusRadius`). The one nearest the middle of the view wins. A quiet "E  Climb up" shows low in the frame (`InteractPrompt`).
 - **Using:** E pushes the `cinematic` input context, fades to `fadeColor` (`fadeOut`), moves the player during the `hold`, fades back in (`fadeIn`), pops the context and emits `interact` on the event bus (`{ trigger, to }`). A trigger without `goto` only emits the event, for later scripting.
+
+## Wildfire
+
+`src/fire/`. Fires are **authored, not simulated**: each stage of the game says what burns, where, how hard, and when it changes. Nothing spreads on its own. Settings are in `config.fire`.
+
+- **Data** (`fireTypes.ts`, pure): a *fire scene* has areas, smoke columns, wind and haze. An **area** is a circle or polygon in world metres with a **state**:
+  - `burning`: flames, with char under them;
+  - `smouldering`: burned out, with embers and thin smoke;
+  - `burned`: a cold black scar;
+  - `scorched`: singed only (browned leaves, dark ground).
+
+  Options: `intensity` (flame height and density, glow, smoke), `coverage` (patchy fire below 1), `edge` (ragged outline width), `fringe` (scorch ring outside), `smoke` (column scale, 0 = none), `extinguishable` and `resistance` (see below), and `spreadFrom` (the next state change sweeps out from this point instead of fading in everywhere). A **smoke column** on its own (`columns`) stands anywhere, for fires beyond the maps.
+- **Scenes:** `src/data/fire-scenes.json` holds the debug presets: smoke report, spot fires, fire site ablaze, ridge run, aftermath. They are validated on load and by the tests.
+- **API** (`FireDirector.ts`, pure, tested; `game.fire`), for stages, sequences and tools:
+
+  ```ts
+  fire.loadScene(scene, { transition: 8 });            // replace everything (clear() for none)
+  fire.setArea({ id, shape, state: 'burning', intensity: 0.9, spreadFrom: [x, z] }, { transition: 30 });
+  fire.setState('east-flank', 'smouldering', { transition: 60 });
+  fire.addSpotFire(x, z, { radius: 2 });              // a small fire the player can put out
+  fire.setColumn({ id: 'far-smoke', position: [x, z], height: 600 });
+  fire.setWind(directionDeg, speed); fire.setHaze(0.4);
+  fire.extinguish(x, z, radius, amount);              // a tool calls this each step with amount × dt
+  fire.putOut(id);                                     // a whole extinguishable area at once
+  fire.nearestSuppressible(x, z, maxDistance);        // the spot fire a tool or prompt should target
+  fire.canSuppress(x, z); fire.nearestFire(x, z, r); fire.heatAt(x, z); fire.burnAt(x, z);
+  ```
+
+  Events on the game bus: `fire:scene`, `fire:area`, `fire:spot`, `fire:suppressed` (`affected`, `blocked`, `cellsOut`), `fire:out` (an area was put out completely).
+- **Putting fires out:** only areas with `extinguishable: true` respond (spot fires by default). Each call lowers heat in every cell the radius reaches (any part of the cell), less toward the edge and divided by the area's `resistance`. Cells that drop below `outHeat` go out and steam for `steamSeconds`. Cells about to ignite are wetted too, so a wet line holds. When all of an area is out, it becomes `burned` and `fire:out` is sent. Big fires (not extinguishable) report `blocked` cells, so a tool can tell the player it is hopeless. Relighting an area (`setState(id, 'burning')`) clears its suppression.
+- **Grids** (`FireField.ts`, pure, tested): areas are rasterised into heat, char, suppression and steam per cell.
+  - The **fine grid** (`fire.cell`, 2 m) covers the loaded map's square plus `fire.margin`. Flames, wisps, embers, steam and suppression are here.
+  - The **coarse grid** (`fire.farCell`, 12 m) covers every map's square plus `fire.farReach`. Fires on other maps show from it, so the lookout sees the fire camp's fire.
+  - State changes ease over the transition, with per-cell jitter or the `spreadFrom` sweep.
+- **Drawing** (`FireRenderer.ts`, three draws plus texture uploads only when the grids change):
+  - **Burn maps:** the grids as textures that every stylised material reads (`burn` option in `src/art/StylisedMaterial.ts`).
+    - Ground, buildings and rocks char per pixel, with ash drifts and flecks, a scorch ring and glowing ember flecks where hot.
+    - Bark chars.
+    - Leaves brown, then drop. `look.leafKeep` of burned trees keep brown leaves; the rest stand as bare snags, shadows included.
+    - Grass and small plants burn away.
+    - Far tree cards darken and thin.
+    - **Fire light** (the heat, blurred to `look.lightReach`) lights everything near flames.
+  - **Flames** (`Flames.ts`): procedural flickering cards that lean downwind. Every hot cell has a chance of one (at least `minNear` near the camera, so spot fires always show), every 2nd or 4th cell further out (larger), and coarse-grid cells far away. Forest cells crown (`crownHeight`). Capped at `flames.max`, nearest first.
+  - **Smoke** (`Smoke.ts`): soft lit puffs that loop in the shader. Columns rise per area (several over a large fire), lean with the wind, shear out at the top and glow from below near the flames. Low wisps rise over the flames near the camera, and steam where fire was put out. Puff counts keep a column continuous (`smoke.overlap`).
+  - **Embers** (`Embers.ts`): sparks from flames within `embers.range`.
+  - **Haze:** the scene's haze, plus more near big fires (`haze.*`), tints the sky toward the smoke colour, thickens the fog and dims the sun's glow.
+- **Cost:** with no fire, the shaders skip all fire work (`uFireOn`) and nothing is picked or uploaded. With fire, there are three extra draws. Sites are re-picked twice a second or after moving `refreshDistance`.
 
 ## World editor
 

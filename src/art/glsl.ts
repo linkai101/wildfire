@@ -15,6 +15,8 @@ uniform float uSkyAwayAmt;
 uniform vec3 uSunDir;
 uniform vec3 uSunGlowColor;
 uniform vec3 uSunGlow;
+uniform vec4 uSmokeHaze;
+uniform vec2 uSmokeFx;
 
 vec3 skyGradient(vec3 dir, float glowScale) {
   float y = dir.y;
@@ -29,7 +31,13 @@ vec3 skyGradient(vec3 dir, float glowScale) {
   c = mix(c, uSkyAway, away * uSkyAwayAmt);
   // Sun glow: a tight halo and a broad warm wash.
   float s = max(dot(dir, uSunDir), 0.0);
-  c += uSunGlowColor * (pow(s, uSunGlow.x) * uSunGlow.y + s * s * s * uSunGlow.z) * glowScale;
+  c += uSunGlowColor * (pow(s, uSunGlow.x) * uSunGlow.y + s * s * s * uSunGlow.z) * glowScale * (1.0 - uSmokeHaze.a * uSmokeFx.y);
+  // Wildfire smoke: the sky takes the smoke's hue at its own brightness, most near the horizon.
+  if (uSmokeHaze.a > 0.0) {
+    float hz = uSmokeHaze.a * (1.0 - 0.6 * smoothstep(0.0, 0.8, y));
+    vec3 hue = uSmokeHaze.rgb / max(dot(uSmokeHaze.rgb, vec3(0.3333)), 1e-3);
+    c = mix(c, hue * dot(c, vec3(0.3333)), hz);
+  }
   return c;
 }
 `;
@@ -55,7 +63,7 @@ vec3 applyStylisedFog(vec3 col, vec3 worldPos, vec3 camPos) {
   col = mix(col, vec3(l), hazeT * uHaze.x);
   col = mix(col, sky, hazeT * uHaze.y);
 
-  float fd = d * uFogDensity;
+  float fd = d * uFogDensity * (1.0 + uSmokeHaze.a * uSmokeFx.x);
   float fog = 1.0 - exp(-fd * fd);
   float hAbove = max(worldPos.y - uFogHeight.z, 0.0);
   float hf = uFogHeight.x * exp(-hAbove * uFogHeight.y) * (1.0 - exp(-d * 0.012));
@@ -101,5 +109,33 @@ float stBayer4(vec2 fc) {
   int i = p.x + p.y * 4;
   int m[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
   return (float(m[i]) + 0.5) / 16.0;
+}
+`;
+
+/**
+ * Wildfire maps (src/fire/FireRenderer.ts): char (r), heat (g) and steam (b)
+ * at a world x/z, from the fine grid over the loaded map, else the coarse
+ * one over the world; and the fire light there.
+ */
+export const BURN_PARS = /* glsl */ `
+uniform float uFireOn;
+uniform sampler2D uBurnMap;
+uniform vec4 uBurnRect;
+uniform sampler2D uBurnFar;
+uniform vec4 uBurnFarRect;
+uniform sampler2D uFireGlow;
+vec4 stBurnAt(vec2 xz) {
+  vec2 uv = (xz - uBurnRect.xy) * uBurnRect.zw;
+  if (uv.x > 0.0 && uv.y > 0.0 && uv.x < 1.0 && uv.y < 1.0) return textureLod(uBurnMap, uv, 0.0);
+  uv = (xz - uBurnFarRect.xy) * uBurnFarRect.zw;
+  if (uv.x > 0.0 && uv.y > 0.0 && uv.x < 1.0 && uv.y < 1.0) return textureLod(uBurnFar, uv, 0.0);
+  return vec4(0.0);
+}
+float stFireLightAt(vec2 xz) {
+  vec2 uv = (xz - uBurnRect.xy) * uBurnRect.zw;
+  if (uv.x > 0.0 && uv.y > 0.0 && uv.x < 1.0 && uv.y < 1.0) return textureLod(uFireGlow, uv, 0.0).r;
+  uv = (xz - uBurnFarRect.xy) * uBurnFarRect.zw;
+  if (uv.x > 0.0 && uv.y > 0.0 && uv.x < 1.0 && uv.y < 1.0) return textureLod(uBurnFar, uv, 0.0).a;
+  return 0.0;
 }
 `;

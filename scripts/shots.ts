@@ -13,6 +13,7 @@
  *   npm run shots -- --only lookout     one view (with --map, or searched in every map)
  *   npm run shots -- --cam "x,h,z,yaw,pitch"     from anywhere (with --map; ';' separates several)
  *   npm run shots -- --editor           the world editor (/editor) from its default view (with --map)
+ *   npm run shots -- --fire ridge-run   with a wildfire scene (src/data/fire-scenes.json) loaded
  */
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'vite';
@@ -34,6 +35,7 @@ const allViews = JSON.parse(readFileSync(`${root}scripts/shot-views.json`, 'utf8
 const presets = Object.keys(JSON.parse(readFileSync(`${root}src/data/art-presets.json`, 'utf8')).presets);
 const only = arg('only');
 const biome = arg('biome');
+const fire = arg('fire');
 const presetArg = arg('preset');
 const width = Number(arg('width') ?? 1280);
 const height = Number(arg('height') ?? 720);
@@ -87,11 +89,12 @@ try {
     } else {
       const q = new URLSearchParams({ map: s.map, cam: s.cam!, preset: s.preset });
       if (biome) q.set('biome', biome);
+      if (fire) q.set('fire', fire);
       await page.goto(`${url}?${q}`);
       await page.waitForFunction(() => window.__gameReady === true, null, { timeout: 120_000 });
       await page.waitForTimeout(400);
     }
-    const file = s.editor ? `${root}screenshots/${s.map}__editor.png` : `${root}screenshots/${s.map}__${s.name}__${s.preset}${biome ? `__${biome}` : ''}.png`;
+    const file = s.editor ? `${root}screenshots/${s.map}__editor.png` : `${root}screenshots/${s.map}__${s.name}__${s.preset}${biome ? `__${biome}` : ''}${fire ? `__fire-${fire}` : ''}.png`;
     await page.screenshot({ path: file });
     console.log(`${file.replace(root, '')}  (${Date.now() - t0} ms)`);
     written.push(file);

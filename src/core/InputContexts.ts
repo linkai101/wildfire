@@ -23,6 +23,8 @@ export type Action =
   | 'toggleStats'
   | 'toggleFreeFly'
   | 'toggleMinimap'
+  | 'debugSpotFire'
+  | 'debugSuppress'
   | 'interact';
 
 export type InputContext = 'gameplay' | 'menu' | 'cinematic' | 'editor';
@@ -45,12 +47,15 @@ export const defaultBindings: Bindings = {
   toggleStats: ['F3'],
   toggleFreeFly: ['Backquote'],
   toggleMinimap: ['KeyM'],
+  /** Wildfire testing: light a spot fire ahead (I), hold to put fire out ahead (F). */
+  debugSpotFire: ['KeyI'],
+  debugSuppress: ['KeyF'],
   interact: ['KeyE'],
 };
 
 /** Which actions each context lets through. Debug toggles stay live everywhere. */
 export const contextActions: Record<InputContext, Action[]> = {
-  gameplay: ['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'sprint', 'jump', 'ascend', 'descend', 'look', 'pause', 'toggleDebugPanel', 'toggleStats', 'toggleFreeFly', 'toggleMinimap', 'interact'],
+  gameplay: ['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'sprint', 'jump', 'ascend', 'descend', 'look', 'pause', 'toggleDebugPanel', 'toggleStats', 'toggleFreeFly', 'toggleMinimap', 'debugSpotFire', 'debugSuppress', 'interact'],
   menu: ['pause', 'toggleDebugPanel', 'toggleStats', 'toggleMinimap'],
   cinematic: ['pause', 'toggleStats', 'toggleMinimap'],
   editor: ['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'sprint', 'ascend', 'descend', 'look', 'toggleDebugPanel', 'toggleStats', 'toggleMinimap'],

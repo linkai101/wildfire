@@ -911,6 +911,185 @@ export const config = {
     } as Record<string, { tint: string; mapColor: number }>,
   },
 
+  /**
+   * Wildfire (src/fire/). Fires are authored per stage (src/data/fire-scenes.json,
+   * FireDirector), not simulated. Look values are live in the debug panel's
+   * Wildfire section; grid sizes apply on the next scene load.
+   */
+  fire: {
+    /** Detail grid cell (m) over the loaded map's square, plus `margin` around it. */
+    cell: 2,
+    margin: 60,
+    /** Coarse grid cell (m) over the whole world: fires on other maps, seen from afar. */
+    farCell: 12,
+    /** The coarse grid covers every map's square grown by this much (m). */
+    farReach: 900,
+    /** Area outline noise: width (m) and feature size (1/m). */
+    edgeNoise: 5,
+    edgeNoiseScale: 0.07,
+    /** Scorch ring outside an area (m). */
+    fringe: 9,
+    /** Patchiness noise feature size (1/m), for coverage below 1. */
+    patchScale: 0.06,
+    defaultIntensity: 0.7,
+    /** Seconds a state change takes when none is given (0 = instant). */
+    transition: 0,
+    /** Per-cell random delay as a fraction of the transition (organic fades). */
+    transitionJitter: 0.35,
+    /** Char (0..1) the ground reaches in each state. */
+    char: { burning: 0.85, smouldering: 1, burned: 1, scorched: 0.3 } as Record<string, number>,
+    /** Heat of smouldering ground, as a fraction of its intensity. */
+    smoulderHeat: 0.24,
+    /** Heat under this counts as out. */
+    outHeat: 0.04,
+    /** Seconds of steam after a cell is put out. */
+    steamSeconds: 6,
+    /** Burn texture uploads per second while anything changes. */
+    uploadHz: 15,
+    /** Seconds between flame/smoke/ember site refreshes (and on moving `refreshDistance` m). */
+    refreshSeconds: 0.5,
+    refreshDistance: 12,
+
+    /** Ground, wood and leaves in burned ground (src/art/StylisedMaterial.ts). */
+    look: {
+      charColor: '#231C1C',
+      ashColor: '#6E655F',
+      scorchColor: '#6A4426',
+      /** Scorched foliage (browned needles and leaves). */
+      leafScorchColor: '#8A5428',
+      /** How much the burn colour replaces the surface (char, scorch). */
+      charAmount: 0.92,
+      scorchAmount: 0.55,
+      /** Ash patches across char (0..1) and their noise size (1/m). */
+      ash: 0.45,
+      ashScale: 0.3,
+      /** Fraction of burned trees that keep (browned) leaves; the rest stand as bare snags. */
+      leafKeep: 0.3,
+      /** Char where leaves start to drop, and where they are all gone. */
+      leafDropStart: 0.5,
+      leafDropEnd: 0.9,
+      /** Grass and small plants burn away above this char. */
+      plantBurnAway: 0.45,
+      /** Embers in hot ground: colour, strength, and flicker speed. */
+      emberColor: '#FF6A1E',
+      ember: 1.1,
+      emberFlicker: 3,
+      /** Fire light on everything near flames: colour, strength, and how far it reaches (m, the glow blur). */
+      lightColor: '#FF7A2E',
+      light: 0.7,
+      lightReach: 18,
+      /** How quickly fire light saturates with the amount of fire near (bigger = a small fire lights more). */
+      lightGain: 5,
+    },
+
+    flames: {
+      /** Most flame cards drawn. */
+      max: 1800,
+      /** Flame cards per burning cell at full heat, within `near` m (fewer, larger beyond). */
+      density: 0.35,
+      /** Least chance of a flame on a hot cell within `near` m (small spot fires always show flame). */
+      minNear: 0.45,
+      /** Of those, the fraction in forest that crown (tall flames in the trees). */
+      crownShare: 0.25,
+      near: 120,
+      /** Flames are drawn out to this distance (m). */
+      far: 1600,
+      /** Flame height (m) at intensity 0 and 1 on open ground; crown fire in forest. */
+      heightLow: 0.8,
+      heightHigh: 3.2,
+      crownHeight: 11,
+      /** Forest density above which a hot cell (heat over `crownHeat`) crowns. */
+      crownForest: 0.35,
+      crownHeat: 0.65,
+      /** Card width as a fraction of height. */
+      width: 0.85,
+      /** Flicker speed and brightness. */
+      speed: 1.4,
+      brightness: 1.1,
+      /** How much a flame hides what is behind it (0 = pure glow, 1 = opaque). */
+      body: 0.35,
+      /** Far flames: scale multiplier past `near`. */
+      farScale: 2.6,
+      /** How much fog hides flames (they glow through haze). */
+      fog: 0.45,
+      coreColor: '#FFF1B8',
+      midColor: '#FF9A2E',
+      tipColor: '#C8361A',
+    },
+
+    smoke: {
+      /** Most smoke puffs drawn (each a soft card). */
+      max: 2400,
+      /** Column top above the ground (m) at intensity 1, and its base radius. */
+      columnHeight: 520,
+      columnRadius: 14,
+      /** Puffs per column at intensity 1 (at least `overlap` puffs per puff size of rise, so a column never breaks into beads). */
+      puffs: 140,
+      overlap: 3.5,
+      /** Seconds for a puff to rise to the top. */
+      life: 55,
+      /** Puff size (m) at the base and at the top. */
+      sizeBase: 14,
+      sizeTop: 120,
+      /** Lean in the wind: horizontal drift per metre of rise per m/s. */
+      lean: 0.09,
+      /** Ground smoke: low wisps over burning cells near the camera. */
+      wisps: 260,
+      wispHeight: 26,
+      wispSize: 9,
+      wispRange: 260,
+      opacity: 0.45,
+      litColor: '#E8D2BE',
+      shadeColor: '#5C4E52',
+      /** Smoke lit from below by flames (shows at dusk and night). */
+      glowColor: '#FF7A30',
+      glow: 1.2,
+      /** Height (m) over which the glow fades up the column. */
+      glowReach: 70,
+      /** Steam where fire is put out: colour, rise (m) and puff size (m). */
+      steamColor: '#F2EEE8',
+      steamHeight: 7,
+      steamSize: 4,
+      /** How much fog fades smoke. */
+      fog: 0.6,
+    },
+
+    embers: {
+      max: 900,
+      /** Drawn within this distance (m). */
+      range: 90,
+      /** Seconds aloft, rise height (m), point size (px at 10 m). */
+      life: 4,
+      rise: 14,
+      size: 3.2,
+      color: '#FFB04A',
+    },
+
+    haze: {
+      /** Haze added by fire near the camera: full at this heat-weighted area (m²) within `reach` m. */
+      reach: 400,
+      fullArea: 6000,
+      /** Most the automatic haze reaches. */
+      autoMax: 0.6,
+      /** Seconds to settle to a new haze. */
+      settle: 3,
+      color: '#9C7058',
+      /** Fog density multiplier at full haze, and how much the sun's glow dims. */
+      fogBoost: 2.4,
+      sunDim: 0.6,
+    },
+
+    /** Wind when a scene sets none: degrees toward (from north), m/s. */
+    wind: { direction: 60, speed: 4 },
+
+    /**
+     * Debug tools, aimed where the view meets the ground (within aimRange m, else aheadDistance m ahead):
+     * spot fire radius and intensity; hold-F suppression radius and rate (per second); how far from the
+     * aim point "Put out" looks for a spot fire.
+     */
+    debug: { spotRadius: 2.5, spotIntensity: 0.6, suppressRadius: 4, suppressRate: 1.5, putOutSearch: 10, aimRange: 80, aimStep: 0.5, aheadDistance: 12 },
+  },
+
   audio: {
     /** Sound is off for now; flip to true to bring back the bus and footsteps. */
     enabled: false,

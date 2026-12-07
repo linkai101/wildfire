@@ -11,6 +11,8 @@
  *  - optional see-through surfaces (window glass): `opacity`
  *  - optional wind sway (vertex attribute aSway), camera-facing billboards,
  *    distance normal flattening, and dithered LOD crossfade bands
+ *  - wildfire (`burn`): char, ash and scorch from the fire maps, embers in
+ *    hot ground, fire light near flames, leaves and plants burned away
  */
 import {
   DoubleSide,
@@ -23,7 +25,7 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 import { artUniforms, LOCAL_LIGHTS } from './uniforms';
-import { DITHER_GLSL, FOG_PARS, SKY_PARS } from './glsl';
+import { BURN_PARS, DITHER_GLSL, FOG_PARS, NOISE_GLSL, SKY_PARS } from './glsl';
 
 export interface StylisedOptions {
   /** Sway by wind; geometry must carry an `aSway` attribute (0 at base, 1 at tips). */
@@ -51,7 +53,19 @@ export interface StylisedOptions {
    * coarse terrain between their vertices. Edit `depthPull.value` later.
    */
   depthPull?: number;
+  /**
+   * How fire marks it (default `surface`):
+   *  - `surface`: charred and ashed where it stands, per pixel (ground, buildings, rocks)
+   *  - `wood`: bark, charred as a whole by the fire under the instance
+   *  - `foliage`: leaves, browned, then dropped (some trees keep brown leaves)
+   *  - `plant`: grass and small plants, browned, then burned away
+   *  - `card`: far tree cards, darkened and thinned
+   *  - `none`: untouched (glass, unlit)
+   */
+  burn?: BurnMode;
 }
+
+export type BurnMode = 'surface' | 'wood' | 'foliage' | 'plant' | 'card' | 'none';
 
 export interface StylisedMaterialHandle {
   material: MeshLambertMaterial;
@@ -78,6 +92,11 @@ uniform vec4 uLod;
 uniform float uDepthPull;
 varying vec3 vStWorld;
 varying vec2 vStLod;
+#ifdef ST_BURN_INST
+${BURN_PARS}
+varying vec4 vStBurn;
+varying float vStBurnSeed;
+#endif
 #ifdef ST_WIND
 attribute float aSway;
 #endif
@@ -114,6 +133,18 @@ stWp = modelMatrix * stWp;
   stWp.xz += vec2(sin(stPhase), cos(stPhase * 1.3) * 0.6) * uWind.x * uWindScale * stGust * aSway;
 #endif
 vStWorld = stWp.xyz;
+#ifdef ST_BURN_INST
+{
+  // Whole instances burn alike: sample the fire under the instance's origin.
+  #ifdef USE_INSTANCING
+    vec3 stBc = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+  #else
+    vec3 stBc = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+  #endif
+  vStBurn = uFireOn > 0.5 ? stBurnAt(stBc.xz) : vec4(0.0);
+  vStBurnSeed = fract(sin(dot(floor(stBc.xz * 4.0), vec2(12.9898, 78.233))) * 43758.5453);
+}
+#endif
 #ifdef ST_LOD
   float stD = distance(stCenter.xz, uCamPos.xz);
   float stTn = uLod.x < 0.0 ? 1.0 : clamp((stD - uLod.x) / uLod.z + 0.5, 0.0, 1.0);
@@ -153,6 +184,106 @@ float stMipAlpha(float a, vec2 uv) {
 /** Inserted after map_pars_fragment, where the \`map\` sampler is declared. */
 const MAP_HELPERS = `#ifdef USE_MAP\n${MIP_ALPHA_GLSL}\n#endif`;
 
+/** Fire uniforms and helpers for the fragment shader (and the depth pass of leaves). */
+const BURN_FRAG_PARS = /* glsl */ `
+#ifndef ST_BURN_INST
+${BURN_PARS}
+#else
+uniform float uFireOn;
+uniform sampler2D uFireGlow;
+uniform sampler2D uBurnFar;
+uniform vec4 uBurnRect;
+uniform vec4 uBurnFarRect;
+float stFireLightAt(vec2 xz) {
+  vec2 uv = (xz - uBurnRect.xy) * uBurnRect.zw;
+  if (uv.x > 0.0 && uv.y > 0.0 && uv.x < 1.0 && uv.y < 1.0) return textureLod(uFireGlow, uv, 0.0).r;
+  uv = (xz - uBurnFarRect.xy) * uBurnFarRect.zw;
+  if (uv.x > 0.0 && uv.y > 0.0 && uv.x < 1.0 && uv.y < 1.0) return textureLod(uBurnFar, uv, 0.0).a;
+  return 0.0;
+}
+varying vec4 vStBurn;
+varying float vStBurnSeed;
+#endif
+${NOISE_GLSL}
+uniform float uTime;
+uniform vec3 uCharColor;
+uniform vec3 uAshColor;
+uniform vec3 uScorchColor;
+uniform vec3 uLeafScorchColor;
+uniform vec4 uBurnLook;
+uniform vec4 uLeafBurn;
+uniform vec3 uEmberColor;
+uniform vec2 uEmber;
+uniform vec3 uFireLightColor;
+uniform float uFireLight;
+`;
+
+/**
+ * Burn the surface colour (after vertex colour, before lighting): scorch,
+ * then char with ash patches; leaves and plants drop away. Leaves
+ * stEmber (emissive, added after the shadow tint) and stFireL (fire light).
+ */
+const FRAG_BURN = /* glsl */ `
+vec3 stEmber = vec3(0.0);
+float stFireL = 0.0;
+#ifdef ST_BURN
+if (uFireOn > 0.5) {
+  #ifdef ST_BURN_INST
+    vec4 stB = vStBurn;
+  #else
+    vec4 stB = stBurnAt(vStWorld.xz);
+  #endif
+  stFireL = stFireLightAt(vStWorld.xz);
+  float stChar = stB.r;
+  float stHeat = stB.g;
+  vec3 stCol = diffuseColor.rgb;
+  float stLum = dot(stCol, vec3(0.3333));
+  float stFlick = 0.65 + 0.35 * sin(uTime * uEmber.y + stValueNoise(vStWorld.xz * 0.7) * 6.283);
+  #if defined(ST_BURN_SURFACE)
+    if (stChar > 0.002) {
+      float stN = stValueNoise(vStWorld.xz * uBurnLook.w);
+      float stN2 = stValueNoise(vStWorld.xz * 0.9 + 7.3);
+      float stC = clamp(stChar * 1.3 - 0.3 * stN2, 0.0, 1.0);
+      // Char with broad ash drifts, fine ash flecks and uneven blackness (painted, not noisy).
+      float stF = stValueNoise(mat2(0.8, -0.6, 0.6, 0.8) * vStWorld.xz * uBurnLook.w * 8.0 + 3.1);
+      vec3 stBurnt = uCharColor * (0.8 + 0.4 * stN2);
+      stBurnt = mix(stBurnt, uAshColor, smoothstep(0.5, 0.8, stN) * uBurnLook.z);
+      stBurnt = mix(stBurnt, uAshColor * 1.1, smoothstep(0.7, 0.9, stF) * uBurnLook.z * 0.7);
+      stCol = mix(stCol, uScorchColor * (0.55 + stLum), smoothstep(0.0, 0.35, stC) * uBurnLook.y);
+      stCol = mix(stCol, stBurnt, smoothstep(0.35, 0.85, stC) * uBurnLook.x);
+    }
+    if (stHeat > 0.002) {
+      // Embers: small glowing flecks in the char, more of them the hotter it is.
+      float stSpots = smoothstep(0.78 - 0.25 * stHeat, 0.95, stValueNoise(vStWorld.xz * 2.6 + vec2(0.0, uTime * 0.05)));
+      stEmber = uEmberColor * uEmber.x * stHeat * stSpots * stFlick;
+    }
+  #elif defined(ST_BURN_WOOD)
+    stCol = mix(stCol, uScorchColor * (0.4 + stLum), smoothstep(0.1, 0.4, stChar) * uBurnLook.y);
+    stCol = mix(stCol, uCharColor * (0.8 + 0.6 * stValueNoise(vStWorld.xz * 3.0 + vStWorld.y * 2.0)), smoothstep(0.4, 0.9, stChar) * uBurnLook.x);
+    if (stHeat > 0.002) {
+      float stStreak = smoothstep(0.55, 0.9, stValueNoise(vec2(vStWorld.x + vStWorld.z, vStWorld.y * 1.5) * 2.2));
+      stEmber = uEmberColor * uEmber.x * stHeat * stStreak * stFlick;
+    }
+  #elif defined(ST_BURN_FOLIAGE) || defined(ST_BURN_CARD)
+    bool stKeep = vStBurnSeed < uLeafBurn.x;
+    stCol = mix(stCol, uLeafScorchColor * (0.5 + stLum), smoothstep(0.1, 0.45, stChar));
+    stCol = mix(stCol, uCharColor * 1.4, smoothstep(0.55, 1.0, stChar) * (stKeep ? 0.45 : 0.8));
+    #ifdef ST_BURN_FOLIAGE
+      if (!stKeep && stValueNoise(vStWorld.xz * 1.4 + vStWorld.y * 1.1) < smoothstep(uLeafBurn.y, uLeafBurn.z, stChar)) discard;
+    #else
+      if (!stKeep && stValueNoise(vStWorld.xz * 0.35 + vStWorld.y * 0.3) < 0.7 * smoothstep(uLeafBurn.y, uLeafBurn.z, stChar)) discard;
+    #endif
+    // Crowns alight: leaves glow with the flames.
+    stEmber = uEmberColor * uEmber.x * 0.6 * smoothstep(0.3, 0.9, stHeat) * stFlick;
+  #elif defined(ST_BURN_PLANT)
+    stCol = mix(stCol, uLeafScorchColor * (0.5 + stLum), smoothstep(0.05, uLeafBurn.w, stChar));
+    if (stChar > uLeafBurn.w + 0.15 * stValueNoise(vStWorld.xz * 2.0)) discard;
+  #endif
+  diffuseColor.rgb = stCol;
+}
+#endif
+`;
+
 const FRAG_PARS = /* glsl */ `
 uniform vec3 uHemiSky;
 uniform vec3 uHemiGround;
@@ -170,6 +301,9 @@ varying vec2 vStLod;
 ${SKY_PARS}
 ${FOG_PARS}
 ${DITHER_GLSL}
+#ifdef ST_BURN
+${BURN_FRAG_PARS}
+#endif
 `;
 
 // Map: alpha always, colour mixed in by uMapColor (tint comes from material.color).
@@ -232,6 +366,14 @@ stRim *= uRim.x * (0.3 + 0.7 * clamp(dot(-stV, stL), 0.0, 1.0)) * mix(0.25, 1.0,
   }
   reflectedLight.directDiffuse += diffuseColor.rgb * stLocal;
   stShade *= 1.0 - clamp(dot(stLocal, vec3(0.3333)), 0.0, 1.0);
+  // Fire light: flames light what is near them, from every side.
+  #ifdef ST_BURN
+  vec3 stFire = uFireLightColor * uFireLight * stFireL;
+  #else
+  vec3 stFire = vec3(0.0);
+  #endif
+  reflectedLight.directDiffuse += diffuseColor.rgb * stFire;
+  stShade *= 1.0 - clamp(dot(stFire, vec3(0.3333)), 0.0, 1.0);
 #endif
 `;
 
@@ -242,6 +384,34 @@ const FRAG_SHADOW_TINT = /* glsl */ `
   vec3 stTintHue = uShadowTint / max(dot(uShadowTint, vec3(0.3333)), 1e-3);
   float stLum = dot(outgoingLight, vec3(0.3333));
   outgoingLight = mix(outgoingLight, stTintHue * stLum, stShade * uShadowTintAmt * 0.6);
+}
+#endif
+`;
+
+const FRAG_EMBER = /* glsl */ `
+outgoingLight += stEmber;
+`;
+
+const DEPTH_BURN_PARS = /* glsl */ `
+#if defined(ST_BURN_FOLIAGE) || defined(ST_BURN_PLANT)
+uniform float uFireOn;
+uniform vec4 uLeafBurn;
+varying vec4 vStBurn;
+varying float vStBurnSeed;
+${NOISE_GLSL}
+#endif
+`;
+
+/** Depth pass of leaves and plants: drop what fire burned away, so it casts no shadow. */
+const DEPTH_BURN = /* glsl */ `
+#if defined(ST_BURN_FOLIAGE) || defined(ST_BURN_PLANT)
+if (uFireOn > 0.5) {
+  float stChar = vStBurn.r;
+  #ifdef ST_BURN_FOLIAGE
+    if (vStBurnSeed >= uLeafBurn.x && stValueNoise(vStWorld.xz * 1.4 + vStWorld.y * 1.1) < smoothstep(uLeafBurn.y, uLeafBurn.z, stChar)) discard;
+  #else
+    if (stChar > uLeafBurn.w + 0.15 * stValueNoise(vStWorld.xz * 2.0)) discard;
+  #endif
 }
 #endif
 `;
@@ -260,6 +430,12 @@ function definesFor(o: StylisedOptions, depth: boolean): Record<string, string> 
   if (o.billboard || o.noFlip) d.ST_NOFLIP = '';
   if (o.depthPull !== undefined && !depth) d.ST_DEPTH_PULL = '';
   if (depth) d.ST_DEPTH = '';
+  const burn = o.unlit || o.opacity !== undefined ? 'none' : (o.burn ?? 'surface');
+  if (burn !== 'none') {
+    d.ST_BURN = '';
+    d[`ST_BURN_${burn.toUpperCase()}`] = '';
+    if (burn !== 'surface') d.ST_BURN_INST = '';
+  }
   return d;
 }
 
@@ -302,11 +478,12 @@ export function createStylisedMaterial(opts: StylisedOptions = {}): StylisedMate
       .replace('void main() {', `void main() {\n${FRAG_LOD_DISCARD}`)
       .replace('#include <map_pars_fragment>', `#include <map_pars_fragment>\n${MAP_HELPERS}`)
       .replace('#include <map_fragment>', FRAG_MAP)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG_BURN}`)
       .replace('#include <lights_lambert_fragment>', '')
       .replace('#include <lights_fragment_begin>', FRAG_LIGHTS)
       .replace('#include <lights_fragment_maps>', '')
       .replace('#include <lights_fragment_end>', '')
-      .replace('#include <opaque_fragment>', `${FRAG_SHADOW_TINT}\n#include <opaque_fragment>`)
+      .replace('#include <opaque_fragment>', `${FRAG_SHADOW_TINT}\n${FRAG_EMBER}\n#include <opaque_fragment>`)
       .replace('#include <fog_fragment>', FRAG_FOG);
   };
   material.customProgramCacheKey = () => key;
@@ -323,9 +500,9 @@ export function createStylisedMaterial(opts: StylisedOptions = {}): StylisedMate
     Object.assign(shader.uniforms, artUniforms, { uLod: lodUniform, uMapMipBoost: mapMipBoost, uWindScale: windScale });
     patchVertex(shader);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vStWorld;\nvarying vec2 vStLod;\nuniform float uMapMipBoost;\n${DITHER_GLSL}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vStWorld;\nvarying vec2 vStLod;\nuniform float uMapMipBoost;\n${DITHER_GLSL}\n${DEPTH_BURN_PARS}`)
       .replace('#include <map_pars_fragment>', `#include <map_pars_fragment>\n${MAP_HELPERS}`)
-      .replace('void main() {', `void main() {\n${FRAG_LOD_DISCARD}`)
+      .replace('void main() {', `void main() {\n${FRAG_LOD_DISCARD}\n${DEPTH_BURN}`)
       .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_MAP\n  diffuseColor.a = stMipAlpha(diffuseColor.a, vMapUv);\n#endif');
   };
   depth.customProgramCacheKey = () => `depth:${key}`;

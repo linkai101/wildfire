@@ -3,7 +3,15 @@
  * The same uniform objects are handed to every program, so the ArtDirector
  * writes a preset once and the whole world follows.
  */
-import { Color, Vector2, Vector3, Vector4 } from 'three';
+import { Color, DataTexture, LinearFilter, Vector2, Vector3, Vector4, type Texture } from 'three';
+
+/** A 1×1 all-zero texture: no fire until the fire system binds real maps. */
+function emptyMap(): Texture {
+  const t = new DataTexture(new Uint8Array(4), 1, 1);
+  t.magFilter = t.minFilter = LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
 
 /** How many local lights the stylised material takes. */
 export const LOCAL_LIGHTS = 4;
@@ -72,6 +80,35 @@ export const artUniforms = {
   uWind: { value: new Vector3() },
   /** Far-normal flattening: x start, y end, z amount */
   uFlatten: { value: new Vector3() },
+
+  // Wildfire (src/fire/FireRenderer.ts writes these; see config.fire.look).
+  /** 1 while any fire or scar exists (shaders skip all fire work at 0). */
+  uFireOn: { value: 0 },
+  /** Fine fire grid over the loaded map: r char, g heat, b steam. Rect: minX, minZ, 1/width, 1/depth. */
+  uBurnMap: { value: emptyMap() },
+  uBurnRect: { value: new Vector4(0, 0, 0, 0) },
+  /** Coarse fire grid over the world, same channels. */
+  uBurnFar: { value: emptyMap() },
+  uBurnFarRect: { value: new Vector4(0, 0, 0, 0) },
+  /** Fire light: blurred heat over the fine grid's rect. */
+  uFireGlow: { value: emptyMap() },
+  uCharColor: { value: new Color() },
+  uAshColor: { value: new Color() },
+  uScorchColor: { value: new Color() },
+  uLeafScorchColor: { value: new Color() },
+  /** x char amount, y scorch amount, z ash, w ash noise scale */
+  uBurnLook: { value: new Vector4() },
+  /** x leaf keep fraction, y leaf drop start, z leaf drop end, w plant burn-away */
+  uLeafBurn: { value: new Vector4() },
+  uEmberColor: { value: new Color() },
+  /** x ember strength, y flicker speed */
+  uEmber: { value: new Vector2() },
+  uFireLightColor: { value: new Color() },
+  uFireLight: { value: 0 },
+  /** Smoke haze over sky and fog: rgb hue, a amount. */
+  uSmokeHaze: { value: new Vector4(0, 0, 0, 0) },
+  /** x fog density boost at full haze, y sun glow dimming */
+  uSmokeFx: { value: new Vector2() },
 };
 
 export type ArtUniforms = typeof artUniforms;

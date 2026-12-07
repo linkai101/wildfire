@@ -63,7 +63,7 @@ export class Grass {
 
   constructor(private fields: WorldFields) {
     const g = config.grass;
-    this.handle = createStylisedMaterial({ wind: true, doubleSided: true, noFlip: true, lod: { near: null, far: g.radius - (g.radius - g.fadeStart) / 2, fade: g.radius - g.fadeStart } });
+    this.handle = createStylisedMaterial({ wind: true, doubleSided: true, noFlip: true, burn: 'plant', lod: { near: null, far: g.radius - (g.radius - g.fadeStart) / 2, fade: g.radius - g.fadeStart } });
     this.handle.windScale.value = g.sway;
     this.mesh = new InstancedMesh(buildTuft(), this.handle.material, g.maxInstances);
     this.mesh.count = 0;
