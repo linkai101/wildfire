@@ -15,7 +15,7 @@ import { PLAYER_GROUPS } from '../physics/PhysicsWorld';
 import type { Surface } from '../physics/shapes';
 import type { WorldFields } from '../world/fields';
 import { clampToPolygon } from '../world/playArea';
-import { approach, smoothVelocity, targetVelocity, uphillRampScale } from './movement';
+import { approach, onTerrain, smoothVelocity, targetVelocity, uphillRampScale } from './movement';
 
 export class PlayerController {
   /** Capsule centre at the last two fixed steps (render interpolates). */
@@ -151,10 +151,12 @@ export class PlayerController {
     const s = this.fields.sampler;
 
     // Grade along the intended direction of travel, from the height field, smoothed.
+    // On a structure above the terrain (a deck, the lookout) the floor is level: the hill under it does not count.
+    const terrain = onTerrain(this.curr.y - p.height / 2, s.height(this.curr.x, this.curr.z), p);
     const tv0 = targetVelocity(move.x, move.y, this.yaw, this.sprintT, 0, p);
     let rawGrade = 0;
     const tl = Math.hypot(tv0.x, tv0.z);
-    if (tl > 1e-3 && this.grounded) {
+    if (tl > 1e-3 && this.grounded && terrain) {
       const dx = (tv0.x / tl) * p.gradeProbe;
       const dz = (tv0.z / tl) * p.gradeProbe;
       rawGrade = (s.height(this.curr.x + dx, this.curr.z + dz) - s.height(this.curr.x - dx, this.curr.z - dz)) / (2 * p.gradeProbe);
@@ -191,7 +193,9 @@ export class PlayerController {
     if (this.grounded && this.vy <= 0) {
       // Follow the ground along the move, so the controller neither has to
       // climb (which eats speed on steep ground) nor slides us downhill.
-      dy = s.height(this.curr.x + hx, this.curr.z + hz) - s.height(this.curr.x, this.curr.z) - p.groundStick;
+      // On a structure, no vertical move at all: the controller's snap-to-ground and autostep keep us on
+      // its floor, and pressing into a flat floor makes the controller catch (a stutter in the walk).
+      dy = terrain ? s.height(this.curr.x + hx, this.curr.z + hz) - s.height(this.curr.x, this.curr.z) - p.groundStick : 0;
     }
     return { x: hx, y: dy, z: hz };
   }

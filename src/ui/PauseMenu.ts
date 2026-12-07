@@ -53,7 +53,7 @@ export class PauseMenu {
       </style>
       <div class="card">
         <h1>Wildfire</h1>
-        <p class="hint">WASD to walk · Shift to hurry · Esc to pause</p>
+        <p class="hint">WASD to walk · Shift to sprint · Esc to pause</p>
         ${maps.length > 1 ? `<label>Map <select data-map>${maps.map((m) => `<option value="${m.id}">${m.name}</option>`).join('')}</select></label>` : ''}
         ${config.audio.enabled ? '<label>Volume <input data-k="volume" type="range" min="0" max="1" step="0.01"></label>' : ''}
         <label>Mouse sensitivity <input data-k="sensitivity" type="range" min="0.0006" max="0.006" step="0.0001"></label>

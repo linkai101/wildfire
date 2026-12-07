@@ -17,6 +17,11 @@
 - Licence (from the pack's README): commercial use allowed in your projects; no reselling or redistributing the files. **Not CC0**: used at the project owner's request. Do not publish these files on their own, for example in a public repository.
 - The suburb houses, the church and the barn. Copied as they are (GLB with vertex colours) with `node scripts/import-town.ts`.
 
+## `town/office/`: Office - Cartoon Office Pack (Free)
+
+- Licence (from the pack's README): use in personal or commercial projects and change them freely; credit not required; no reselling or sharing the files themselves, on their own or in another pack or library. **Not CC0**: used at the project owner's request. Do not publish these files on their own, for example in a public repository.
+- The lookout cab's desk, chair, lamp, phone, paper stack, mug, filing cabinet, water cooler, tall plant and bin (the wall clock is imported but not placed). Copied as they are (FBX and the atlas) with `node scripts/import-town.ts`; the game bakes the atlas into vertex colours at load.
+
 ## `roads/`: Modular Roads - Base (free)
 
 - Licence: **none stated**. The pack came without a licence file. It is used at the project owner's request. Do not publish these files on their own, for example in a public repository, until its licence is confirmed.

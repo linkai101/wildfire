@@ -7,6 +7,8 @@
  *  - shadowed/unlit areas tinted violet-teal by uShadowTint (never black)
  *  - a soft rim term from the low sun
  *  - the colour-fog patch (sky gradient along the view ray, height fog, haze)
+ *  - up to LOCAL_LIGHTS small local lights (a desk lamp), wrap-lit, no shadows
+ *  - optional see-through surfaces (window glass): `opacity`
  *  - optional wind sway (vertex attribute aSway), camera-facing billboards,
  *    distance normal flattening, and dithered LOD crossfade bands
  */
@@ -20,7 +22,7 @@ import {
   type Texture,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
-import { artUniforms } from './uniforms';
+import { artUniforms, LOCAL_LIGHTS } from './uniforms';
 import { DITHER_GLSL, FOG_PARS, SKY_PARS } from './glsl';
 
 export interface StylisedOptions {
@@ -37,6 +39,8 @@ export interface StylisedOptions {
   noFlip?: boolean;
   /** Skip lighting entirely (emissive-like surfaces such as windows at night). */
   unlit?: boolean;
+  /** See-through (window glass): this opacity, drawn after the opaque world without writing depth. */
+  opacity?: number;
   /** Cut-out texture: alpha always applies, colour by `mapColor`. */
   map?: Texture;
   /** Discard below this alpha (with `map`). */
@@ -159,6 +163,8 @@ uniform float uWrap;
 uniform vec2 uRim;
 uniform float uMapColor;
 uniform float uMapMipBoost;
+uniform vec4 uLocalPos[${LOCAL_LIGHTS}];
+uniform vec3 uLocalColor[${LOCAL_LIGHTS}];
 varying vec3 vStWorld;
 varying vec2 vStLod;
 ${SKY_PARS}
@@ -214,6 +220,18 @@ stRim *= uRim.x * (0.3 + 0.7 * clamp(dot(-stV, stL), 0.0, 1.0)) * mix(0.25, 1.0,
 #else
   reflectedLight.directDiffuse += diffuseColor.rgb * stSun * (stLit + stRim);
   reflectedLight.indirectDiffuse += diffuseColor.rgb * stAmb;
+  // Local lights: a smooth falloff to their reach, wrapped like the sun; what they light is not "in shade".
+  vec3 stLocal = vec3(0.0);
+  for (int i = 0; i < ${LOCAL_LIGHTS}; i++) {
+    vec4 stLp = uLocalPos[i];
+    if (stLp.w <= 0.0) continue;
+    vec3 stD = stLp.xyz - vStWorld;
+    float stF = clamp(1.0 - length(stD) / stLp.w, 0.0, 1.0);
+    vec3 stLv = normalize((viewMatrix * vec4(stD, 0.0)).xyz);
+    stLocal += uLocalColor[i] * stF * stF * clamp(dot(stN, stLv) * 0.5 + 0.5, 0.0, 1.0);
+  }
+  reflectedLight.directDiffuse += diffuseColor.rgb * stLocal;
+  stShade *= 1.0 - clamp(dot(stLocal, vec3(0.3333)), 0.0, 1.0);
 #endif
 `;
 
@@ -269,6 +287,11 @@ export function createStylisedMaterial(opts: StylisedOptions = {}): StylisedMate
   if (opts.map) {
     material.map = opts.map;
     material.alphaTest = opts.alphaTest ?? 0.5;
+  }
+  if (opts.opacity !== undefined) {
+    material.transparent = true;
+    material.opacity = opts.opacity;
+    material.depthWrite = false;
   }
   material.defines = defs;
   material.onBeforeCompile = (shader) => {

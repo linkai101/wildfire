@@ -10,104 +10,236 @@ import { hexToLinear, type RGB } from '../../art/color';
 import type { LinearPalette } from '../fields';
 import { mulberry32 } from '../noise';
 import { GeoBuilder, beam, box, cone, cyl, mixRgb, scaleRgb, trs } from './geomKit';
+import { cabFurniture, lookoutLayout } from './lookoutLayout';
+import type { PropLight } from '../PropRegistry';
 
-export function buildLookoutTower(pal: LinearPalette): BufferGeometry {
+/** `params.footingDepth`: piers reach at least this far below the ground (distant copies stand over a coarse, sagging hilltop). */
+export function buildLookoutTower(pal: LinearPalette, params: Record<string, unknown> = {}): BufferGeometry {
+  const c = config.buildings.lookout;
+  const below = Math.max(c.pier.below, Number(params.footingDepth ?? 0));
+  const L = lookoutLayout({ ...c, pier: { ...c.pier, below } });
   const b = new GeoBuilder();
-  const baseHalf = 4.2;
-  const topHalf = 2.8;
-  const legH = 14;
   const wood = pal.woodLight;
   const woodDark = mixRgb(pal.woodLight, pal.woodDark, 0.5);
-  const corners = (half: number, y: number) => [
-    new Vector3(-half, y, -half), new Vector3(half, y, -half), new Vector3(half, y, half), new Vector3(-half, y, half),
-  ];
-  const addBeam = (a: Vector3, c: Vector3, w: number, color = wood) => {
-    const { geo, matrix } = beam(a, c, w, w);
+  const tread = mixRgb(pal.woodLight, pal.woodDark, 0.2);
+  const concrete = hexToLinear(c.concrete);
+  const V = (p: readonly number[]) => new Vector3(p[0], p[1], p[2]);
+  const addBeam = (a: Vector3, e: Vector3, w: number, color: RGB, h = w) => {
+    const { geo, matrix } = beam(a, e, w, h);
     b.add(geo, { flat: true, color, matrix });
     geo.dispose();
   };
+  const addBox = (bx: { min: number[]; max: number[] }, color: RGB) => {
+    const [x0, y0, z0] = bx.min;
+    const [x1, y1, z1] = bx.max;
+    b.add(box(x1 - x0, y1 - y0, z1 - z0), { flat: true, color, matrix: trs((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2) });
+  };
 
-  // Footings, legs and braces.
-  const bottom = corners(baseHalf, 0);
-  const topC = corners(topHalf, legH);
-  for (let i = 0; i < 4; i++) {
-    b.add(box(1, 0.5, 1), { flat: true, color: pal.rockShade, matrix: trs(bottom[i].x, 0.15, bottom[i].z) });
-    addBeam(bottom[i], topC[i], 0.32);
+  // Piers: a little wider at the foot.
+  for (const p of L.piers) {
+    const h = p.max[1] - p.min[1];
+    const r = ((p.max[0] - p.min[0]) / 2) * Math.SQRT2;
+    const g = cyl(r, r * 1.25, h, 4);
+    b.add(g, { flat: true, color: concrete, matrix: trs((p.min[0] + p.max[0]) / 2, (p.min[1] + p.max[1]) / 2, (p.min[2] + p.max[2]) / 2, Math.PI / 4) });
+    g.dispose();
   }
-  const levels = 4;
-  for (let l = 0; l <= levels; l++) {
-    const t = l / levels;
-    const y = legH * t;
-    const half = baseHalf + (topHalf - baseHalf) * t;
-    const ring = corners(half, y);
-    for (let i = 0; i < 4; i++) {
-      const a = ring[i];
-      const c = ring[(i + 1) % 4];
-      if (l > 0) addBeam(a, c, 0.2, woodDark);
-      if (l < levels) {
-        const t2 = (l + 1) / levels;
-        const half2 = baseHalf + (topHalf - baseHalf) * t2;
-        const next = corners(half2, legH * t2);
-        addBeam(a, next[(i + 1) % 4], 0.14, woodDark);
-        addBeam(c, next[i], 0.14, woodDark);
+  for (const m of L.members) addBeam(V(m.a), V(m.b), m.size, m.kind === 'leg' ? wood : woodDark);
+
+  // Flights: two stringers under open treads.
+  for (const f of L.flights) {
+    const run = f.going * (f.risers - 1);
+    const rotY = f.dir[0] !== 0 ? Math.PI / 2 : 0;
+    for (const side of [-1, 1]) {
+      const o = side * (f.width / 2 + 0.04);
+      const at = (d: number, y: number) => new Vector3(f.from[0] + f.dir[0] * d + f.out[0] * o, y, f.from[2] + f.dir[1] * d + f.out[1] * o);
+      // The stringer's top runs just under the treads' back edges.
+      addBeam(at(-0.05, f.from[1] - 0.02), at(run, f.to[1] - f.riser - 0.02), 0.07, woodDark, 0.26);
+    }
+    for (let i = 1; i < f.risers; i++) {
+      const d = (i - 0.5) * f.going;
+      b.add(box(f.width + 0.06, 0.05, f.going + 0.04), {
+        flat: true, color: tread,
+        matrix: trs(f.from[0] + f.dir[0] * d, f.from[1] + i * f.riser - 0.025, f.from[2] + f.dir[1] * d, rotY),
+      });
+    }
+  }
+  for (const l of L.landings) addBox(l, tread);
+  for (const d of L.deck) addBox(d, wood);
+
+  // Rails: posts, a handrail and a mid rail.
+  for (const r of L.rails) {
+    const a = V(r.a), e = V(r.b);
+    const len = Math.hypot(e.x - a.x, e.z - a.z);
+    const posts = Math.max(1, Math.ceil(len / 1.5));
+    for (let i = 0; i <= posts; i++) {
+      const p = a.clone().lerp(e, i / posts);
+      addBeam(p, p.clone().setY(p.y + r.height), 0.07, wood);
+    }
+    const up = new Vector3(0, r.height, 0);
+    addBeam(a.clone().add(up), e.clone().add(up), 0.08, wood);
+    up.y = r.height * 0.5;
+    addBeam(a.clone().add(up), e.clone().add(up), 0.05, wood);
+  }
+
+  // Cab: wall below the sills, an open band of window frames, a doorway on the front with the door swung in,
+  // a ceiling, and a hipped roof over the catwalk.
+  const plank = pal.woodLight;
+  // The shell is laid out in lookoutLayout (cabFrame): planks below the sills and round the door, trim for the rest.
+  const F = L.frame;
+  for (const w of F.walls) addBox(w, plank);
+  for (const x of [...F.sills, ...F.posts, ...F.heads]) addBox(x, wood);
+  for (const x of F.casing) addBox(x, woodDark);
+  const doorColor = hexToLinear(config.buildings.door);
+  addBox(L.doorLeaf, doorColor);
+  // Ceiling, then the roof (its overhang shades the catwalk).
+  addBox(L.ceiling, hexToLinear(c.interior.colors.ceiling));
+  // The roof: a thick eave slab (fascia round the edge, a flat soffit under the overhang), the hipped pyramid on it.
+  addBox(L.roof.slab, woodDark);
+  const roof = cone(L.roof.half * Math.SQRT2, L.roof.apex - L.roof.base, 4);
+  b.add(roof, { flat: true, color: pal.roof, matrix: trs(0, (L.roof.base + L.roof.apex) / 2, 0, Math.PI / 4) });
+  roof.dispose();
+  // The foot of the stair is shut by a collider only (lookoutCollision's gate), nothing drawn.
+  return b.build();
+}
+
+/** The cab's window panes (drawn with the see-through glass material; see World). */
+export function buildLookoutGlass(): BufferGeometry {
+  const c = config.buildings.lookout;
+  const color = hexToLinear(c.glass.color);
+  const b = new GeoBuilder();
+  for (const g of lookoutLayout(c).frame.glass) {
+    b.add(box(g.max[0] - g.min[0], g.max[1] - g.min[1], g.max[2] - g.min[2]), { flat: true, color, matrix: trs((g.min[0] + g.max[0]) / 2, (g.min[1] + g.max[1]) / 2, (g.min[2] + g.max[2]) / 2) });
+  }
+  return b.build();
+}
+
+/** The cab's lights in tower space: the desk lamp. */
+export function lookoutLights(): PropLight[] {
+  const l = config.buildings.lookout.interior.lamp;
+  return [{ pos: [l.at[0], config.buildings.lookout.deckHeight + l.y, l.at[1]], color: l.color, intensity: l.intensity, radius: l.radius, bulb: l.bulb, halo: l.halo }];
+}
+
+/**
+ * The lookout cab's own fittings (prop type lookoutInterior, origin at the
+ * tower's base like the tower, so it is placed with the same position and
+ * rotation): a fire finder on its stand and a rug.
+ * The rest of the furniture is office-pack models placed as `model` props.
+ */
+export function buildLookoutInterior(pal: LinearPalette): BufferGeometry {
+  const c = config.buildings.lookout;
+  const col = c.interior.colors;
+  const brass = hexToLinear(col.brass);
+  const woodDark = mixRgb(pal.woodLight, pal.woodDark, 0.6);
+  const b = new GeoBuilder();
+  const at = (w: number, h: number, d: number, x: number, y: number, z: number, color: RGB) =>
+    b.add(box(w, h, d), { flat: true, color, matrix: trs(x, y, z) });
+  for (const { kind, box: bx } of cabFurniture(c)) {
+    const [x0, y0, z0] = bx.min;
+    const [x1, y1, z1] = bx.max;
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, h = y1 - y0, d = z1 - z0;
+    switch (kind) {
+      case 'firefinder': {
+        buildFireFinder(b, { cx, cz, y0, h, r: w / 2 }, { wood: woodDark, woodDark: mixRgb(pal.woodDark, woodDark, 0.35), brass, paper: hexToLinear(col.paper), ink: hexToLinear(col.mapInk) });
+        break;
+      }
+      case 'rug': {
+        at(w, h, d, cx, y0 + h / 2, cz, hexToLinear(col.rug));
+        at(w - 0.2, h + 0.002, d - 0.2, cx, y0 + h / 2 + 0.001, cz, mixRgb(hexToLinear(col.rug), hexToLinear(col.paper), 0.25));
+        at(w - 0.4, h + 0.004, d - 0.4, cx, y0 + h / 2 + 0.002, cz, hexToLinear(col.rug));
+        break;
       }
     }
   }
-
-  // Zig-zag stairs inside the frame: alternating flights with landings.
-  const flights = 4;
-  const stairW = 1.1;
-  for (let f = 0; f < flights; f++) {
-    const y0 = (legH / flights) * f;
-    const y1 = (legH / flights) * (f + 1);
-    const dir = f % 2 === 0 ? 1 : -1;
-    const x = 0.9;
-    const z0 = -dir * 2.2;
-    const z1 = dir * 2.2;
-    const steps = 9;
-    for (let s = 0; s < steps; s++) {
-      const t = (s + 0.5) / steps;
-      b.add(box(stairW, 0.06, 0.32), { flat: true, color: wood, matrix: trs(x, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t) });
-    }
-    for (const sx of [x - stairW / 2, x + stairW / 2]) addBeam(new Vector3(sx, y0, z0), new Vector3(sx, y1, z1), 0.12, woodDark);
-    // Handrail on the outer side.
-    addBeam(new Vector3(x + stairW / 2, y0 + 1, z0), new Vector3(x + stairW / 2, y1 + 1, z1), 0.06, wood);
-    b.add(box(stairW + 0.4, 0.12, 1.2), { flat: true, color: wood, matrix: trs(x, y1, z1 + dir * 0.4) });
-  }
-
-  // Cab: deck with catwalk, walls with a band of windows, pyramid roof.
-  const cabHalf = 2.3;
-  const deckHalf = 3.4;
-  const deckY = legH;
-  b.add(box(deckHalf * 2, 0.25, deckHalf * 2), { flat: true, color: wood, matrix: trs(0, deckY, 0) });
-  const rail = corners(deckHalf, deckY + 1.05);
-  const railLow = corners(deckHalf, deckY + 0.12);
-  for (let i = 0; i < 4; i++) {
-    addBeam(rail[i], rail[(i + 1) % 4], 0.08);
-    addBeam(railLow[i], rail[i], 0.1);
-    // Balusters.
-    for (let k = 1; k < 6; k++) {
-      const p = railLow[i].clone().lerp(railLow[(i + 1) % 4], k / 6);
-      addBeam(p, p.clone().setY(deckY + 1.05), 0.05);
-    }
-  }
-  const sillY = deckY + 1.0;
-  b.add(box(cabHalf * 2, 1.0, cabHalf * 2), { flat: true, color: pal.woodLight, matrix: trs(0, deckY + 0.6, 0) });
-  b.add(box(cabHalf * 2 - 0.1, 1.5, cabHalf * 2 - 0.1), { flat: true, color: pal.window, matrix: trs(0, sillY + 0.85, 0) });
-  for (const c of corners(cabHalf, 0)) b.add(box(0.16, 1.7, 0.16), { flat: true, color: wood, matrix: trs(c.x, sillY + 0.85, c.z) });
-  // Window mullions.
-  for (let i = -2; i <= 2; i++) {
-    const o = (i / 2.5) * cabHalf;
-    b.add(box(0.06, 1.5, 0.06), { flat: true, color: wood, matrix: trs(o, sillY + 0.85, cabHalf) });
-    b.add(box(0.06, 1.5, 0.06), { flat: true, color: wood, matrix: trs(o, sillY + 0.85, -cabHalf) });
-    b.add(box(0.06, 1.5, 0.06), { flat: true, color: wood, matrix: trs(cabHalf, sillY + 0.85, o) });
-    b.add(box(0.06, 1.5, 0.06), { flat: true, color: wood, matrix: trs(-cabHalf, sillY + 0.85, o) });
-  }
-  b.add(box(cabHalf * 2 + 0.1, 0.2, cabHalf * 2 + 0.1), { flat: true, color: pal.woodLight, matrix: trs(0, sillY + 1.7, 0) });
-  const roof = cone(deckHalf * 1.42, 1.6, 4);
-  b.add(roof, { flat: true, color: pal.roof, matrix: trs(0, sillY + 2.6, 0, Math.PI / 4) });
-  roof.dispose();
   return b.build();
+}
+
+/**
+ * An Osborne-style fire finder (an original model of the general instrument):
+ * a square wooden stand with an apron and a low shelf, and on it a round map
+ * table: a paper map with range rings and cross lines, a brass azimuth
+ * ring ticked every 10 degrees, and the sights at opposite ends of a diameter
+ * (a front frame with cross hairs, a rear peep plate) with two handles. Fits
+ * inside the cylinder of radius `r`, height `h`, its foot at `y0`.
+ */
+function buildFireFinder(
+  b: GeoBuilder,
+  { cx, cz, y0, h, r }: { cx: number; cz: number; y0: number; h: number; r: number },
+  k: { wood: RGB; woodDark: RGB; brass: RGB; paper: RGB; ink: RGB },
+): void {
+  const put = (w: number, hh: number, d: number, x: number, y: number, z: number, color: RGB, rotY = 0) =>
+    b.add(box(w, hh, d), { flat: true, color, matrix: trs(cx + x, y, cz + z, rotY) });
+  const disc = (rad: number, hh: number, y: number, color: RGB, seg = 32, sx = 1, sz = 1, x = 0, z = 0, rotY = 0) => {
+    const g = cyl(rad, rad, hh, seg);
+    b.add(g, { flat: true, color, matrix: trs(cx + x, y, cz + z, rotY, sx, 1, sz) });
+    g.dispose();
+  };
+  /** A flat ring of `seg` short boxes, each `width` across and `hh` tall, centred on radius `rad`. */
+  const ring = (rad: number, width: number, hh: number, y: number, color: RGB, seg = 48) => {
+    const len = ((2 * Math.PI * rad) / seg) * 1.04;
+    for (let i = 0; i < seg; i++) {
+      const a = (i / seg) * Math.PI * 2;
+      put(len, hh, width, rad * Math.sin(a), y, rad * Math.cos(a), color, a);
+    }
+  };
+
+  // Stand: square, its corners inside the collider's circle.
+  const s = r * 0.68, leg = 0.06, topT = 0.04;
+  const standTop = y0 + h * 0.83;
+  for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) put(leg, standTop - topT - y0, leg, sx * (s - leg / 2 - 0.02), (y0 + standTop - topT) / 2, sz * (s - leg / 2 - 0.02), k.woodDark);
+  for (const [ax, az] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+    const span = 2 * (s - 0.03);
+    put(az ? span : 0.025, 0.11, az ? 0.025 : span, ax * (s - 0.035), standTop - topT - 0.055, az * (s - 0.035), k.woodDark);
+  }
+  put(2 * s - 0.1, 0.025, 2 * s - 0.1, 0, y0 + 0.2, 0, k.woodDark);
+  put(2 * s, topT, 2 * s, 0, standTop - topT / 2, 0, k.wood);
+
+  // The map table: a wooden base plate, the paper map, its markings.
+  const plate = 0.035, base = standTop + plate;
+  disc(r, plate, standTop + plate / 2, k.woodDark);
+  const mapR = r - 0.055;
+  disc(mapR, 0.006, base + 0.003, k.paper);
+  const ink = base + 0.0065;
+  for (const rr of [mapR * 0.33, mapR * 0.66]) ring(rr, 0.006, 0.002, ink, k.ink, 40);
+  put(0.005, 0.002, 2 * mapR, 0, ink, 0, k.ink);
+  put(2 * mapR, 0.002, 0.005, 0, ink, 0, k.ink);
+  disc(0.012, 0.004, ink + 0.001, k.ink, 8);
+
+  // Azimuth ring: brass, ticked every 10 degrees (longer at the four quarters).
+  ring(r - 0.027, 0.05, 0.018, base + 0.009, k.brass, 56);
+  for (let i = 0; i < 36; i++) {
+    const a = (i / 36) * Math.PI * 2, long = i % 9 === 0;
+    const rr = r - (long ? 0.03 : 0.018);
+    put(0.004, 0.003, long ? 0.04 : 0.018, rr * Math.sin(a), base + 0.0195, rr * Math.cos(a), k.ink, a);
+  }
+
+  // Sights at opposite ends of a diameter, turned to some bearing; handles between them.
+  const bearing = 0.55, sightR = r - 0.027, top = y0 + h, ringTop = base + 0.018;
+  const along = (rad: number, a: number) => [rad * Math.sin(a), rad * Math.cos(a)] as const;
+  {
+    // Front sight: two posts, a top bar, a vertical hair and a cross wire.
+    const [fx, fz] = along(sightR, bearing);
+    const tall = top - ringTop, wide = 0.09;
+    const tx = Math.cos(bearing), tz = -Math.sin(bearing);
+    for (const sd of [-1, 1]) put(0.012, tall, 0.012, fx + tx * sd * wide / 2, ringTop + tall / 2, fz + tz * sd * wide / 2, k.brass, bearing);
+    put(wide + 0.012, 0.012, 0.012, fx, top - 0.006, fz, k.brass, bearing);
+    put(0.003, tall - 0.012, 0.003, fx, ringTop + (tall - 0.012) / 2, fz, k.ink, bearing);
+    put(wide, 0.003, 0.003, fx, ringTop + tall * 0.55, fz, k.ink, bearing);
+    put(wide + 0.03, 0.012, 0.03, fx, ringTop + 0.006, fz, k.brass, bearing);
+  }
+  {
+    // Rear sight: a narrow plate with a dark peep, on a foot.
+    const [px, pz] = along(sightR, bearing + Math.PI);
+    const tall = (top - ringTop) * 0.8;
+    put(0.045, tall, 0.006, px, ringTop + tall / 2, pz, k.brass, bearing);
+    put(0.012, 0.012, 0.008, px, ringTop + tall * 0.7, pz, k.ink, bearing);
+    put(0.06, 0.012, 0.03, px, ringTop + 0.006, pz, k.brass, bearing);
+  }
+  for (const sd of [-1, 1]) {
+    const [hx, hz] = along(sightR, bearing + (sd * Math.PI) / 2);
+    const knob = cyl(0.012, 0.014, 0.045, 8);
+    b.add(knob, { color: k.brass, matrix: trs(cx + hx, ringTop + 0.0225, cz + hz) });
+    knob.dispose();
+  }
 }
 
 // ---------------------------------------------------------------- town

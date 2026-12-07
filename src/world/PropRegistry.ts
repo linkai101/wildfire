@@ -10,10 +10,11 @@ import type { LinearPalette } from './fields';
 import type { ColliderShape, PropCollision } from '../physics/shapes';
 import { config } from '../config';
 import {
-  buildBridge, buildFireStation, buildHouse, buildLookoutTower, buildRangerStation, buildShop, buildStorefront, buildStreetLamp,
+  buildBridge, buildFireStation, buildHouse, buildLookoutGlass, buildLookoutInterior, buildLookoutTower, lookoutLights, buildRangerStation, buildShop, buildStorefront, buildStreetLamp,
   footprintOf, storeysOf, wallHeightOf, type TownBuildingKind,
 } from './props/buildings';
 import { buildRock } from './props/rocks';
+import { cabFurnitureCollision, lookoutCollision, lookoutLayout } from './props/lookoutLayout';
 import { buildPlaceholder, placeholderSpec, placeholderTop } from './props/placeholders';
 import { townModel } from './town/TownModels';
 import { townModels } from './town/townManifest';
@@ -42,6 +43,28 @@ export interface PropDef {
   castShadow: boolean;
   /** Static collision in prop-local space (geometry passed for hull shapes). */
   collision?(geo: BufferGeometry, params: Record<string, unknown>): PropCollision;
+  /**
+   * Points (prop-local x, z, before scale) that must stand on the ground, such
+   * as a tower's footings: the prop is set at the lowest ground under them, so
+   * none hangs in the air (the footings reach down to hide the rest). Distant
+   * copies keep their true height and get `params.footingDepth`, how far their
+   * footings must reach down to the coarse ground drawn under them.
+   */
+  footings?(params: Record<string, unknown>): [number, number][];
+  /** See-through parts (window glass) in prop-local space: World draws them with a glass material, without shadows. */
+  glass?(params: Record<string, unknown>): BufferGeometry | null;
+  /** Local lights in prop-local space (see art.localLights). */
+  lights?(params: Record<string, unknown>): PropLight[];
+}
+
+/** A small local light: position (prop-local), colour, strength, reach (m), and a glowing bulb and halo (radius, m). */
+export interface PropLight {
+  pos: [number, number, number];
+  color: string;
+  intensity: number;
+  radius: number;
+  bulb: number;
+  halo: number;
 }
 
 /** Convex hull points from a geometry (a simplified shape, not the triangles). */
@@ -50,6 +73,15 @@ export function hullFrom(geo: BufferGeometry, shrink = 0.95): ColliderShape {
   const pts: number[] = [];
   for (let i = 0; i < p.count; i++) pts.push(p.getX(i) * shrink, p.getY(i) * shrink, p.getZ(i) * shrink);
   return { kind: 'hull', points: pts };
+}
+
+/** World (x, z) of a prop's footings, or just its origin. */
+export function footingsOf(def: PropDef, params: Record<string, unknown>, pos: [number, number], rotY: number, scale: number): [number, number][] {
+  const pts = def.footings?.(params);
+  if (!pts?.length) return [pos];
+  const c = Math.cos(rotY), s = Math.sin(rotY);
+  // Three.js rotation about +Y, as transformShape.
+  return pts.map(([x, z]) => [pos[0] + (x * c + z * s) * scale, pos[1] + (-x * s + z * c) * scale]);
 }
 
 /** A prop's scatter clearance for its params and scale. */
@@ -75,6 +107,11 @@ function townBuilding(kind: TownBuildingKind, build: PropDef['build'], porchDept
   };
 }
 
+/** The tower's pier corners: it stands on the lowest ground under them. */
+function towerFootings(): [number, number][] {
+  return lookoutLayout(config.buildings.lookout).piers.flatMap((p) => [[p.min[0], p.min[2]], [p.max[0], p.max[2]], [p.min[0], p.max[2]], [p.max[0], p.min[2]]] as [number, number][]);
+}
+
 export const propTypes: Record<string, PropDef> = {
   /** An imported town model (src/world/town/townManifest.ts), by `params.model`. */
   model: {
@@ -92,13 +129,20 @@ export const propTypes: Record<string, PropDef> = {
       const kind = townModels[String(p.model)]?.kind ?? 'streetProp';
       const c: [number, number, number] = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2];
       const half: [number, number, number] = [(max[0] - min[0]) / 2, (max[1] - min[1]) / 2, (max[2] - min[2]) / 2];
+      // Things on a desk or a cabinet top never block.
+      if (kind === 'tabletop') return { surface: 'wood', shapes: [] };
       if (kind === 'streetProp') {
         // A post: lamps, hydrants and benches block only near their base.
         const r = Math.min(half[0], half[2], config.town.postRadius);
         return { surface: 'rock', shapes: [{ kind: 'cylinder', center: [c[0], half[1], c[2]], radius: Math.max(0.1, r), halfHeight: half[1] }] };
       }
-      // Buildings and cars: their box, shrunk a little so eaves and mirrors do not catch the player.
+      // Buildings, cars and furniture: their box, shrunk a little so eaves and mirrors do not catch the player.
       const k = config.town.colliderShrink;
+      if (kind === 'furniture' && p.interior) {
+        // In the lookout cab, too tall to jump onto (a table, a counter, the desk).
+        const top = Math.max(max[1], config.buildings.lookout.interior.blockHeight);
+        return { surface: 'wood', shapes: [{ kind: 'box', center: [c[0], (min[1] + top) / 2, c[2]], half: [half[0] * k, (top - min[1]) / 2, half[2] * k] }] };
+      }
       return { surface: kind === 'car' ? 'rock' : 'wood', shapes: [{ kind: 'box', center: c, half: [half[0] * k, half[1], half[2] * k] }] };
     },
   },
@@ -182,17 +226,23 @@ export const propTypes: Record<string, PropDef> = {
     collision: (geo) => ({ shapes: [hullFrom(geo)], surface: 'rock' }),
   },
   lookoutTower: {
-    build: (pal) => buildLookoutTower(pal),
+    build: buildLookoutTower,
     clearRadius: 10,
     castShadow: true,
-    // Scenery for now: legs, footings and the stair column block the player.
-    collision: () => ({
-      surface: 'wood',
-      shapes: [
-        ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz]): ColliderShape => ({ kind: 'cylinder', center: [sx * 4.05, 1.6, sz * 4.05], radius: 0.45, halfHeight: 1.6 })),
-        { kind: 'box', center: [0.9, 1.6, 0], half: [0.7, 1.6, 2.6] },
-      ],
-    }),
+    // Every frame member, the stair (gated at its foot), landings, catwalk, rails, and the cab's walls and open door.
+    collision: () => ({ surface: 'wood', shapes: lookoutCollision(lookoutLayout(config.buildings.lookout), { catwalk: config.buildings.lookout.catwalkBlock, furniture: config.buildings.lookout.interior.blockHeight }) }),
+    footings: towerFootings,
+    glass: () => buildLookoutGlass(),
+  },
+  /** The cab's furniture and its desk lamp's light: placed with the tower (same position and rotation), so a scene can swap it. */
+  lookoutInterior: {
+    build: (pal) => buildLookoutInterior(pal),
+    clearRadius: 0,
+    castShadow: true,
+    collision: () => ({ surface: 'wood', shapes: cabFurnitureCollision(config.buildings.lookout) }),
+    lights: () => lookoutLights(),
+    // Grounded exactly as the tower is.
+    footings: towerFootings,
   },
 };
 

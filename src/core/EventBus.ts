@@ -45,4 +45,6 @@ export interface GameEvents extends EventMap {
   'world:rebuilt': Record<string, never>;
   footstep: { surface: import('../physics/shapes').Surface; speed: number; sprint: boolean };
   'player:landed': { speed: number };
+  /** The player used an interactable trigger (tags `interact`), and arrived at `to` if it had one. */
+  interact: { trigger: string; to: string | null };
 }

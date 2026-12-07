@@ -5,6 +5,12 @@ import type { Config } from '../config';
 
 type PlayerCfg = Config['player'];
 
+/**
+ * Whether the feet are on the terrain (so its slope applies) rather than on
+ * a structure above it: feet within `structureClearance` of the terrain height.
+ */
+export const onTerrain = (feetY: number, terrainY: number, cfg: Pick<PlayerCfg, 'structureClearance'>) => feetY - terrainY <= cfg.structureClearance;
+
 /** Exponential approach factor for a time constant (frame-rate independent). */
 export const approach = (dt: number, tau: number) => (tau <= 0 ? 1 : 1 - Math.exp(-dt / tau));
 

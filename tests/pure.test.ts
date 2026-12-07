@@ -143,6 +143,29 @@ describe('HeightSampler', () => {
   });
 });
 
+describe('building pads', () => {
+  // A smoothed road climbing a hill, ending beside a summit pad.
+  const mk = (overPaths: boolean) => ({
+    terrain: {
+      size: 400, seed: 4,
+      patches: [
+        { kind: 'raise' as const, center: [0, 0] as [number, number], radius: 150, amount: 40 },
+        { kind: 'flatten' as const, center: [0, 0] as [number, number], radius: 16, falloff: 0.45, overPaths },
+      ],
+    },
+    paths: [{ id: 'trail', points: [[-120, 0], [-60, 0], [-14, 0]] as [number, number][], width: 2, smooth: 80 }],
+  });
+  const spread = (s: HeightSampler) => {
+    const hs = [[-5, -5], [5, -5], [5, 5], [-5, 5], [0, 0]].map(([x, z]) => s.height(x, z));
+    return Math.max(...hs) - Math.min(...hs);
+  };
+
+  it('a trail ending beside a flatten tilts it, but not a pad levelled over the paths', () => {
+    expect(spread(new HeightSampler(mk(false), config.height))).toBeGreaterThan(0.1);
+    expect(spread(new HeightSampler(mk(true), config.height))).toBeLessThan(1e-6);
+  });
+});
+
 describe('path surfaces', () => {
   const mk = (surface?: 'dirt' | 'gravel' | 'paved') => ({
     terrain: { size: 200, seed: 9, patches: [{ kind: 'flatten' as const, center: [0, 0] as [number, number], radius: 200, height: 5, falloff: 0.95 }] },

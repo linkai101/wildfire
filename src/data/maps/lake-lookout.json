@@ -63,8 +63,9 @@
       {
         "kind": "flatten",
         "center": [102, -159],
-        "radius": 16,
-        "falloff": 0.45
+        "radius": 18,
+        "falloff": 0.5,
+        "overPaths": true
       },
       {
         "kind": "flatten",
@@ -458,6 +459,445 @@
       "position": [102, 0, -159],
       "rotationY": 2.686,
       "scale": 1
+    },
+    {
+      "id": "tower_1_cab",
+      "type": "lookoutInterior",
+      "position": [102, 0, -159],
+      "rotationY": 2.686,
+      "scale": 1,
+      "params": {
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_desk_1",
+      "type": "model",
+      "position": [100.401, 14, -157.1],
+      "rotationY": 2.686,
+      "scale": 1,
+      "params": {
+        "model": "office_desk",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_chair_2",
+      "type": "model",
+      "position": [100.697, 14, -157.478],
+      "rotationY": 5.828,
+      "scale": 1,
+      "params": {
+        "model": "office_chair",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_lamp_3",
+      "type": "model",
+      "position": [100.82, 14.74, -156.705],
+      "rotationY": 2.686,
+      "scale": 1,
+      "params": {
+        "model": "office_lamp",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_phone_4",
+      "type": "model",
+      "position": [99.939, 14.74, -157.248],
+      "rotationY": 3.036,
+      "scale": 1,
+      "params": {
+        "model": "office_phone",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_papers_5",
+      "type": "model",
+      "position": [100.445, 14.74, -157.145],
+      "rotationY": 2.836,
+      "scale": 1,
+      "params": {
+        "model": "office_papers",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_mug_6",
+      "type": "model",
+      "position": [100.174, 14.74, -157.5],
+      "rotationY": 4.857,
+      "scale": 1,
+      "params": {
+        "model": "office_mug",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_cabinet_7",
+      "type": "model",
+      "position": [98.958, 14, -158.018],
+      "rotationY": 2.686,
+      "scale": 1,
+      "params": {
+        "model": "office_cabinet",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_papers_8",
+      "type": "model",
+      "position": [98.958, 15.33, -158.018],
+      "rotationY": 2.986,
+      "scale": 1,
+      "params": {
+        "model": "office_papers",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_bin_9",
+      "type": "model",
+      "position": [99.288, 14, -157.511],
+      "rotationY": 2.686,
+      "scale": 1,
+      "params": {
+        "model": "office_bin",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_fridge_10",
+      "type": "model",
+      "position": [102.989, 14, -156.155],
+      "rotationY": 4.257,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_fridge",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_counter_11",
+      "type": "model",
+      "position": [103.384, 14, -157.052],
+      "rotationY": 4.257,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_counter",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_stove_12",
+      "type": "model",
+      "position": [103.824, 14, -157.95],
+      "rotationY": 4.257,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_stove",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_sink_13",
+      "type": "model",
+      "position": [104.264, 14, -158.848],
+      "rotationY": 4.257,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_sink",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_board_14",
+      "type": "model",
+      "position": [103.285, 14.9, -157.123],
+      "rotationY": 4.177,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_board",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_knife_15",
+      "type": "model",
+      "position": [103.275, 14.95, -157.239],
+      "rotationY": 3.907,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_knife",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_tomato_16",
+      "type": "model",
+      "position": [103.242, 14.95, -156.944],
+      "rotationY": 4.257,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_tomato",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_carrot_17",
+      "type": "model",
+      "position": [103.437, 14.95, -157.205],
+      "rotationY": 3.757,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_carrot",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_bread_18",
+      "type": "model",
+      "position": [103.548, 14.9, -156.66],
+      "rotationY": 4.007,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_bread",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_pot_19",
+      "type": "model",
+      "position": [103.835, 14.94, -157.7],
+      "rotationY": 4.057,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_pot",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_pan_20",
+      "type": "model",
+      "position": [103.715, 14.94, -158.182],
+      "rotationY": 4.857,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_pan",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_banana_21",
+      "type": "model",
+      "position": [103.706, 14.955, -158.164],
+      "rotationY": 3.857,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_banana",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_mug_22",
+      "type": "model",
+      "position": [104.082, 14.9, -159.294],
+      "rotationY": 1.856,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_mug",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_mug_23",
+      "type": "model",
+      "position": [101.62, 15.04, -156.179],
+      "rotationY": 4.886,
+      "scale": 1,
+      "params": {
+        "model": "office_mug",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_papers_24",
+      "type": "model",
+      "position": [99.456, 15.04, -157.217],
+      "rotationY": 2.786,
+      "scale": 1,
+      "params": {
+        "model": "office_papers",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_crate_25",
+      "type": "model",
+      "position": [104.777, 14, -159.555],
+      "rotationY": 4.207,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_crate",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_apple_26",
+      "type": "model",
+      "position": [104.698, 14.03, -159.46],
+      "rotationY": 4.257,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_apple",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_apple_27",
+      "type": "model",
+      "position": [104.845, 14.03, -159.533],
+      "rotationY": 3.256,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_apple",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_carrot_28",
+      "type": "model",
+      "position": [104.772, 14.04, -159.702],
+      "rotationY": 1.656,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_carrot",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_cooler_29",
+      "type": "model",
+      "position": [104.664, 14, -160.345],
+      "rotationY": 5.828,
+      "scale": 1,
+      "params": {
+        "model": "office_cooler",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_table_30",
+      "type": "model",
+      "position": [102.85, 14, -161.189],
+      "rotationY": 4.257,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_table",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_chair_31",
+      "type": "model",
+      "position": [103.461, 14, -160.89],
+      "rotationY": 4.257,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_chair",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_chair_32",
+      "type": "model",
+      "position": [102.239, 14, -161.489],
+      "rotationY": 1.115,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_chair",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_plate_33",
+      "type": "model",
+      "position": [102.861, 14.76, -160.939],
+      "rotationY": 4.257,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_plate",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_cheese_34",
+      "type": "model",
+      "position": [102.861, 14.81, -160.939],
+      "rotationY": 4.857,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_cheese",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_mug_35",
+      "type": "model",
+      "position": [102.45, 14.76, -160.918],
+      "rotationY": 5.156,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_mug",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_bowl_36",
+      "type": "model",
+      "position": [102.696, 14.76, -161.421],
+      "rotationY": 4.257,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_bowl",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_apple_37",
+      "type": "model",
+      "position": [102.687, 14.79, -161.447],
+      "rotationY": 4.257,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_apple",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_apple_38",
+      "type": "model",
+      "position": [102.71, 14.8, -161.358],
+      "rotationY": -0.024,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_apple",
+        "interior": true
+      }
+    },
+    {
+      "id": "tower_1_plant_39",
+      "type": "model",
+      "position": [105.158, 14, -160.081],
+      "rotationY": 3.086,
+      "scale": 1,
+      "params": {
+        "model": "office_plant",
+        "interior": true
+      }
     }
   ],
   "dressing": {
@@ -828,8 +1268,35 @@
       "kind": "playerSpawn",
       "position": [152, 0, -8],
       "rotationY": 0.32
+    },
+    {
+      "id": "tower_top",
+      "kind": "arrival",
+      "position": [100.379, 14, -163.692],
+      "rotationY": 2.686
+    },
+    {
+      "id": "tower_base",
+      "kind": "arrival",
+      "position": [101.165, 0, -165.25],
+      "rotationY": 5.828
     }
   ],
-  "triggers": [],
+  "triggers": [
+    {
+      "id": "tower_climb",
+      "shape": "sphere",
+      "position": [99.845, 1, -162.556],
+      "size": [2.5],
+      "tags": ["interact", "goto:tower_top", "prompt:Climb up"]
+    },
+    {
+      "id": "tower_descend",
+      "shape": "sphere",
+      "position": [100.918, 14.6, -163.428],
+      "size": [2],
+      "tags": ["interact", "goto:tower_base", "prompt:Climb down"]
+    }
+  ],
   "defaultArtPreset": "goldenHour"
 }

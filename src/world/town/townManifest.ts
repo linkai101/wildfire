@@ -7,20 +7,31 @@
  *  - `kaykit`: KayKit City Builder Bits (CC0, glTF with one palette texture,
  *    about 1 unit = `config.town.kaykitScale` metres): the main street's
  *    stores, street furniture and parked cars.
+ *  - `office`: Cartoon Office Pack (free; FBX in Roblox studs, 4.5 per metre,
+ *    fronts toward -X, one palette atlas): furniture for the lookout cab.
+ *  - `food`: Cartoon Food Pack (free; same maker and layout as the office
+ *    pack): the lookout cab's kitchen, cookware and food.
+ *    Both are loaded with three's FBXLoader, scaled to metres and turned to face +Z.
  *
- * Every model faces +Z (its front door, porch or shop window), origin at the
- * base. A `model` prop places one: `{ "type": "model", "params": { "model": "cottage_red" } }`.
+ * Every model faces +Z (its front door, porch, shop window, desk drawers or
+ * chair seat), origin at the base. A `model` prop places one: `{ "type": "model", "params": { "model": "cottage_red" } }`.
  */
 
-export type TownPack = 'village' | 'kaykit';
-/** What a model is: buildings block the player with their footprint box, small props with a post, cars with their body. */
-export type TownModelKind = 'house' | 'store' | 'civic' | 'streetProp' | 'car';
+export type TownPack = 'village' | 'kaykit' | 'office' | 'food';
+/**
+ * What a model is: buildings block the player with their footprint box, small
+ * props with a post, cars with their body, furniture with its footprint box;
+ * tabletop things (on a desk or cabinet) do not block.
+ */
+export type TownModelKind = 'house' | 'store' | 'civic' | 'streetProp' | 'car' | 'furniture' | 'tabletop';
 
 export interface TownModelDef {
   pack: TownPack;
   kind: TownModelKind;
   /** Editor label. */
   label: string;
+  /** The file's name in its pack, when it differs from the model's. */
+  file?: string;
 }
 
 export const townModels: Record<string, TownModelDef> = {
@@ -60,10 +71,64 @@ export const townModels: Record<string, TownModelDef> = {
   car_sedan: { pack: 'kaykit', kind: 'car', label: 'Car, sedan' },
   car_hatchback: { pack: 'kaykit', kind: 'car', label: 'Car, hatchback' },
   car_stationwagon: { pack: 'kaykit', kind: 'car', label: 'Car, station wagon' },
+  // Furniture for the lookout cab (office pack).
+  office_desk: { pack: 'office', kind: 'furniture', label: 'Desk', file: 'Desk' },
+  office_chair: { pack: 'office', kind: 'furniture', label: 'Desk chair', file: 'Office_Chair_Blue' },
+  office_cabinet: { pack: 'office', kind: 'furniture', label: 'Filing cabinet', file: 'Filing_Cabinet' },
+  office_cooler: { pack: 'office', kind: 'furniture', label: 'Water cooler', file: 'Water_Cooler' },
+  office_plant: { pack: 'office', kind: 'furniture', label: 'Potted plant', file: 'Plant_Tall' },
+  office_bin: { pack: 'office', kind: 'furniture', label: 'Waste bin', file: 'Trash_Bin' },
+  office_lamp: { pack: 'office', kind: 'tabletop', label: 'Desk lamp', file: 'Desk_Lamp' },
+  office_phone: { pack: 'office', kind: 'tabletop', label: 'Telephone', file: 'Desk_Phone' },
+  office_papers: { pack: 'office', kind: 'tabletop', label: 'Paper stack', file: 'Paper_Stack' },
+  office_mug: { pack: 'office', kind: 'tabletop', label: 'Mug', file: 'Mug' },
+  office_clock: { pack: 'office', kind: 'tabletop', label: 'Wall clock', file: 'Wall_Clock' },
+  // The lookout cab's kitchen (food pack).
+  kitchen_counter: { pack: 'food', kind: 'furniture', label: 'Kitchen counter', file: 'Counter' },
+  kitchen_sink: { pack: 'food', kind: 'furniture', label: 'Counter with sink', file: 'Counter_Sink' },
+  kitchen_stove: { pack: 'food', kind: 'furniture', label: 'Stove', file: 'Stove' },
+  kitchen_fridge: { pack: 'food', kind: 'furniture', label: 'Fridge', file: 'Fridge' },
+  kitchen_table: { pack: 'food', kind: 'furniture', label: 'Kitchen table', file: 'Table' },
+  kitchen_chair: { pack: 'food', kind: 'furniture', label: 'Kitchen chair', file: 'Chair' },
+  kitchen_crate: { pack: 'food', kind: 'furniture', label: 'Crate', file: 'Crate' },
+  kitchen_pot: { pack: 'food', kind: 'tabletop', label: 'Pot', file: 'Pot' },
+  kitchen_pan: { pack: 'food', kind: 'tabletop', label: 'Frying pan', file: 'Frying_Pan' },
+  kitchen_board: { pack: 'food', kind: 'tabletop', label: 'Cutting board', file: 'Cutting_Board' },
+  kitchen_knife: { pack: 'food', kind: 'tabletop', label: "Chef's knife", file: 'Knife_Chef' },
+  kitchen_bowl: { pack: 'food', kind: 'tabletop', label: 'Bowl', file: 'Bowl' },
+  kitchen_plate: { pack: 'food', kind: 'tabletop', label: 'Plate', file: 'Plate' },
+  kitchen_mug: { pack: 'food', kind: 'tabletop', label: 'Coffee mug', file: 'Coffee_Mug' },
+  kitchen_bread: { pack: 'food', kind: 'tabletop', label: 'Bread loaf', file: 'Bread_Loaf' },
+  kitchen_apple: { pack: 'food', kind: 'tabletop', label: 'Apple', file: 'Apple' },
+  kitchen_banana: { pack: 'food', kind: 'tabletop', label: 'Banana', file: 'Banana' },
+  kitchen_carrot: { pack: 'food', kind: 'tabletop', label: 'Carrot', file: 'Carrot' },
+  kitchen_tomato: { pack: 'food', kind: 'tabletop', label: 'Tomato', file: 'Tomato' },
+  kitchen_cheese: { pack: 'food', kind: 'tabletop', label: 'Cheese', file: 'Cheese_Block' },
+  kitchen_egg: { pack: 'food', kind: 'tabletop', label: 'Egg', file: 'Egg' },
 };
+
+/**
+ * The two cartoon packs (office, food) share a layout: studs per metre, and the
+ * turn (about +Y) that brings their fronts to +Z. The office pack's README says
+ * fronts face -X, but as FBXLoader reads them they face +X (checked in the
+ * screenshots: a desk's drawers, a chair's seat, a stove's knobs).
+ */
+export const CARTOON_UNITS_PER_METRE = 4.5;
+export const CARTOON_TURN = -Math.PI / 2;
+/** Each cartoon pack's palette atlas, under public/models/town/. */
+export const CARTOON_ATLAS: Record<'office' | 'food', string> = {
+  office: 'office/Cartoon_Office_Pack_Atlas.png',
+  food: 'food/Cartoon_Food_Pack_Atlas.png',
+};
+export const isCartoonPack = (p: TownPack): p is 'office' | 'food' => p === 'office' || p === 'food';
 
 /** The models of a kind, in manifest order. */
 export const townModelsOf = (kind: TownModelKind): string[] => Object.keys(townModels).filter((k) => townModels[k].kind === kind);
 
 /** Served path of a model under public/models/town/. */
-export const townModelFile = (name: string): string => (townModels[name]?.pack === 'kaykit' ? `kaykit/${name}.gltf` : `village/${name}.glb`);
+export const townModelFile = (name: string): string => {
+  const d = townModels[name];
+  if (d?.pack === 'kaykit') return `kaykit/${name}.gltf`;
+  if (d && isCartoonPack(d.pack)) return `${d.pack}/${d.file ?? name}.fbx`;
+  return `village/${name}.glb`;
+};

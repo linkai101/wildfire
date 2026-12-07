@@ -34,10 +34,6 @@ const SEED = 1987;
 const BIOME = 'californiaFoothills';
 const PRESET = 'goldenHour';
 const EYE = 1.65;
-/** Eye height on the lookout's catwalk above the ground at the tower (the deck is at 14 m). */
-const LOOKOUT_EYE = 15.9;
-/** Distance from the tower's centre to the middle of the catwalk (cab wall 2.3, deck edge 3.4). */
-const CATWALK = 3.05;
 /** Where the town reads from afar: the shops at the crossroads. */
 const TOWN_CENTRE: Vec2 = [-880, 85];
 
@@ -126,7 +122,7 @@ const PINE_SPECIES = { pine: 0.85, oak: 0.1, rock: 0.05 };
  * Where the player may walk in each map (terrain.playArea), clockwise on the
  * north-up map. Walls stand on these edges, and only the ground near them is
  * built in detail; the rest of the world is distant scenery.
- *  - Lake and Lookout: the trailhead (with the highway past the lot), the
+ *  - Trail: the trailhead (with the highway past the lot), the
  *    trail and the lookout hill, down to the lake's east shore.
  *  - Fire Camp: the fire road from the highway junction north to the fire,
  *    the cabin, and the lake road to the lake's west shore.
@@ -157,7 +153,7 @@ function squareAround(poly: Vec2[]): { center: Vec2; size: number } {
  * (the lake lies in two), each map being played on its own.
  */
 const MAPS = {
-  'lake-lookout': { name: 'Lake and Lookout', ...squareAround(PLAY_AREAS['lake-lookout']!) },
+  'lake-lookout': { name: 'Trail', ...squareAround(PLAY_AREAS['lake-lookout']!) },
   town: { name: 'Town', center: [-890, 80] as Vec2, size: 500 },
   'fire-camp': { name: 'Fire Camp', ...squareAround(PLAY_AREAS['fire-camp']!) },
 };
@@ -197,6 +193,8 @@ const worldPatches = [
 const TOWER: Vec2 = [102, -159];
 /** The lookout hill: a broad base and a steeper cone on top (gentle outskirts for the lot, road and lake). */
 const TOWER_HILL = { base: { radius: 300, amount: 24 }, cone: { radius: 150, amount: 46 } };
+/** The tower's pad: level out to radius x falloff, levelled after the trail so its last bend cannot tilt it. */
+const TOWER_PAD = { radius: 18, falloff: 0.5 };
 const LAKE_CENTRE: Vec2 = [-165, -20];
 /** On the east shore, below the lookout hill, looking west over the lake. */
 const LAKE_SHORE_VIEW: Vec2 = [-28, -60];
@@ -246,7 +244,7 @@ function lakeLookout() {
     { kind: 'raise', center: LAKESIDE_DIP.center, radius: LAKESIDE_DIP.radius, amount: LAKESIDE_DIP.amount },
     { kind: 'raise', center: [-200, -250], radius: 110, amount: 14 },
     { kind: 'raise', center: [250, 230], radius: 120, amount: 10 },
-    { kind: 'flatten', center: TOWER, radius: 16, falloff: 0.45 },
+    { kind: 'flatten', center: TOWER, radius: TOWER_PAD.radius, falloff: TOWER_PAD.falloff, overPaths: true },
     { kind: 'flatten', center: LOT, radius: 45, falloff: 0.2 },
   ];
   const paths = [
@@ -276,6 +274,20 @@ function lakeLookout() {
   const props = [
     { id: 'tower_1', type: 'lookoutTower', position: [TOWER[0], 0, TOWER[1]], rotationY: r3(facing(TRAIL[TRAIL.length - 2][0] - TOWER[0], TRAIL[TRAIL.length - 2][1] - TOWER[1])), scale: 1 },
   ];
+  // The cab's furniture, placed with the tower (its own prop, so a scene can swap it).
+  props.push({ ...props[0], id: 'tower_1_cab', type: 'lookoutInterior', params: { interior: true } });
+  const lk = config.buildings.lookout;
+  const towerRot = props[0].rotationY as number;
+  const toWorld = ([lx, lz]: Vec2): Vec2 => [lx * Math.cos(towerRot) + lz * Math.sin(towerRot), -lx * Math.sin(towerRot) + lz * Math.cos(towerRot)];
+  const towerAt = (l: Vec2): Vec2 => {
+    const [x, z] = toWorld(l);
+    return [TOWER[0] + x, TOWER[1] + z];
+  };
+  // The cab's furniture and kitchen (the Cartoon Office and Food packs): model props on the cab floor, so they can be moved in the editor.
+  (lk.interior.models as { model: string; at: Vec2; turn: number; y?: number }[]).forEach((o, i) => {
+    const [x, z] = towerAt(o.at);
+    props.push({ id: `tower_1_${o.model.replace(/^[a-z]+_/, '')}_${i + 1}`, type: 'model', position: [r3(x), r3(lk.deckHeight + (o.y ?? 0)), r3(z)], rotationY: r3(towerRot + o.turn), scale: 1, params: { model: o.model, interior: true } });
+  });
   const dressing = {
     areas: [
       areaTemplate('summit', TOWER),
@@ -298,22 +310,58 @@ function lakeLookout() {
     ],
   };
   // On the catwalk, mid-way along the side that faces the view best (the corner posts stay out of the middle of the frame).
-  const towerRot = props[0].rotationY as number;
+  const catwalkMid = (lk.cabHalf + lk.deckHalf) / 2;
   const catwalk = (to: Vec2): Vec2 => {
     const dx = to[0] - TOWER[0], dz = to[1] - TOWER[1];
-    const axes: Vec2[] = [[Math.sin(towerRot), Math.cos(towerRot)], [Math.cos(towerRot), -Math.sin(towerRot)]];
-    let best: Vec2 = axes[0], dot = -Infinity;
-    for (const [ax, az] of axes) for (const sgn of [1, -1]) {
-      const d = (ax * dx + az * dz) * sgn;
-      if (d > dot) [dot, best] = [d, [ax * sgn, az * sgn]];
+    let best: Vec2 = [0, 0], dot = -Infinity;
+    for (const side of [[1, 0], [-1, 0], [0, 1], [0, -1]] as Vec2[]) {
+      const [ax, az] = toWorld(side);
+      const d = ax * dx + az * dz;
+      if (d > dot) [dot, best] = [d, [ax, az]];
     }
-    return [TOWER[0] + best[0] * CATWALK, TOWER[1] + best[1] * CATWALK];
+    return [TOWER[0] + best[0] * catwalkMid, TOWER[1] + best[1] * catwalkMid];
   };
-  const markers = [spawn([LOT[0] - 6, LOT[1] - 2], TOWER)];
+  /** Eye height on the catwalk above the ground at the tower (the pad is level). */
+  const LOOKOUT_EYE = lk.deckHeight + EYE;
+  // Up and down the tower by interaction (the stair is shut for now): at the gate, E climbs to the catwalk; at the stair head, E climbs down.
+  const L = lookoutLayout(lk);
+  const mid = (b: { min: number[]; max: number[] }): Vec2 => [(b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2];
+  const gate = mid(L.gate);
+  const outward: Vec2 = [-L.flights[0].dir[0], -L.flights[0].dir[1]];
+  const at = (l: Vec2) => towerAt(l).map(r3);
+  const enter = at([gate[0] + outward[0] * 0.4, gate[1] + outward[1] * 0.4]);
+  const base = at([gate[0] + outward[0] * 3.4, gate[1] + outward[1] * 3.4]);
+  // On the catwalk at the stair head, between the opening and the railing, facing along the catwalk.
+  const top = L.flights[L.flights.length - 1];
+  const head: Vec2 = [top.to[0], top.to[2]];
+  const past = (lk.deckHalf - (head[0] * top.dir[0] + head[1] * top.dir[1])) / 2;
+  const arrive = at([head[0] + top.dir[0] * past, head[1] + top.dir[1] * past]);
+  const exit = at([head[0] - top.dir[0] * 0.1, head[1] - top.dir[1] * 0.1]);
+  const [ax, az] = toWorld(top.dir as Vec2);
+  // A quarter turn left of the way the stair climbs: along the catwalk, toward the door.
+  const climbYaw = r3(Math.atan2(-ax, -az) + Math.PI / 2);
+  const markers = [
+    spawn([LOT[0] - 6, LOT[1] - 2], TOWER),
+    { id: 'tower_top', kind: 'arrival', position: [arrive[0], lk.deckHeight, arrive[1]], rotationY: climbYaw },
+    { id: 'tower_base', kind: 'arrival', position: [base[0], 0, base[1]], rotationY: r3(towerRot + Math.PI) },
+  ];
+  const triggers = [
+    { id: 'tower_climb', shape: 'sphere', position: [enter[0], 1, enter[1]], size: [2.5], tags: ['interact', 'goto:tower_top', 'prompt:Climb up'] },
+    { id: 'tower_descend', shape: 'sphere', position: [exit[0], lk.deckHeight + 0.6, exit[1]], size: [2], tags: ['interact', 'goto:tower_base', 'prompt:Climb down'] },
+  ];
   const views = [
     view('lookout', catwalk(TOWN_CENTRE), TOWN_CENTRE, LOOKOUT_EYE),
     view('lookout_fire', catwalk(FIRE_SITE), FIRE_SITE, LOOKOUT_EYE),
     view('lookout_lake', catwalk(LAKE_CENTRE), LAKE_CENTRE, LOOKOUT_EYE),
+    view('lookout_cab', towerAt([-1.1, -1.3]), towerAt([1.4, 2.4]), LOOKOUT_EYE),
+    view('lookout_cab_desk', towerAt([-0.2, 1.3]), towerAt([0.8, -2.6]), LOOKOUT_EYE),
+    view('lookout_cab_kitchen', towerAt([1.7, 0.5]), towerAt([-2.6, -0.4]), LOOKOUT_EYE),
+    view('lookout_cab_table', towerAt([0.9, -1.0]), towerAt([-0.1, 2.6]), LOOKOUT_EYE),
+    { id: 'lookout_firefinder', cam: [...view('', towerAt([0.85, 0.7]), towerAt([0, 0]), LOOKOUT_EYE).cam, -38] },
+    view('lookout_stair', towerAt([lk.deckHalf - 0.4, lk.deckHalf - 0.4]), towerAt([(L.hatch.min[0] + L.hatch.max[0]) / 2 - 1, (L.hatch.min[2] + L.hatch.max[2]) / 2]), LOOKOUT_EYE),
+    view('lookout_door', towerAt([L.flights[L.flights.length - 1].to[0] + 0.4, L.flights[L.flights.length - 1].to[2] + 0.1]), towerAt([L.doorCentre[0] - 1.5, L.doorCentre[1] - 1.0]), LOOKOUT_EYE),
+    view('lookout_tower', towerAt([14, 16]), towerAt([0, 0]), 9),
+    view('lookout_gate', towerAt([gate[0] + outward[0] * 3.4, gate[1] + outward[1] * 3.4]), towerAt(gate)),
     view('summit', [TOWER[0] - 10, TOWER[1] + 6], LAKE_CENTRE),
     view('trail', TRAIL[8], LAKE_CENTRE),
     view('trailhead', [LOT[0] - 4, LOT[1] + 4], TOWER),
@@ -321,7 +369,7 @@ function lakeLookout() {
     view('beetle_kill', [BEETLE.center[0] + 40, BEETLE.center[1] + 30], BEETLE.center),
     view('lake_east', [-110, 80], [-230, -60]),
   ];
-  return { patches, paths, zones, props, dressing, markers, triggers: [], lake: LAKE, views };
+  return { patches, paths, zones, props, dressing, markers, triggers, lake: LAKE, views };
 }
 
 // ================================================================ map 3: fire camp
@@ -906,6 +954,7 @@ const vergeGrass = { id: '', path: '', seed: 52, from: 0, to: 1, spacing: 1.6, o
 const vite = await createServer({ root, server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 const { HeightSampler, resampleSpline } = await vite.ssrLoadModule('/src/world/HeightSampler.ts');
 const { config } = await vite.ssrLoadModule('/src/config.ts');
+const { lookoutLayout } = await vite.ssrLoadModule('/src/world/props/lookoutLayout.ts');
 const { composeWorld, mergeGround, validateWorld } = await vite.ssrLoadModule('/src/world/worldDef.ts');
 const { validateLevel } = await vite.ssrLoadModule('/src/world/levelValidate.ts');
 const { formatLevelJson } = await vite.ssrLoadModule('/src/world/levelFormat.ts');
@@ -1065,8 +1114,20 @@ function sight(a: Vec2, ea: number, b: Vec2, eb: number) {
   }
   return `${worst.toFixed(1)} m clear (lowest at ${at.map((v) => v.toFixed(0)).join(', ')})`;
 }
+{
+  const lk = config.buildings.lookout;
+  const rot = (maps['lake-lookout'].props as { id: string; rotationY: number }[]).find((p) => p.id === 'tower_1')!.rotationY;
+  const feet = (lookoutLayout(lk).piers as { min: number[]; max: number[] }[]).flatMap((p) => [[p.min[0], p.min[2]], [p.max[0], p.max[2]], [p.min[0], p.max[2]], [p.max[0], p.min[2]]]);
+  const hs = feet.map(([x, z]) => H([TOWER[0] + x * Math.cos(rot) + z * Math.sin(rot), TOWER[1] - x * Math.sin(rot) + z * Math.cos(rot)]));
+  const spread = Math.max(...hs) - Math.min(...hs);
+  console.info(`Lookout pad: ground under the tower's footings varies ${spread.toFixed(2)} m`);
+  if (spread > 0.05) {
+    console.error('The lookout tower stands on uneven ground (its pad no longer covers the footings)');
+    process.exit(1);
+  }
+}
 console.info(`Lookout ${H(TOWER).toFixed(1)} m; lot ${H(LOT).toFixed(1)} m; water ${llSampler.waterLevel.toFixed(1)} m; town ${H(MAPS.town.center).toFixed(1)} m`);
-console.info(`Sight lookout -> town centre (roofs, 5 m): ${sight(TOWER, LOOKOUT_EYE, TOWN_CENTRE, 5)}`);
+console.info(`Sight lookout -> town centre (roofs, 5 m): ${sight(TOWER, config.buildings.lookout.deckHeight + EYE, TOWN_CENTRE, 5)}`);
 console.info(`Sight town -> lookout tower top: ${sight([-760, 98], EYE, TOWER, 20)}`);
 console.info(`Sight fire site -> lookout tower top: ${sight([-385, -275], EYE, TOWER, 20)}`);
 for (const id of Object.keys(MAPS) as MapId[]) console.info(`${id}: square ${MAPS[id].size} m at ${MAPS[id].center.join(', ')}${PLAY_AREAS[id] ? `, play area ${PLAY_AREAS[id]!.length} points` : ', whole square played'}`);

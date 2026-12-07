@@ -6,7 +6,7 @@
 import { PATH_SURFACES, type Level } from './levelTypes';
 
 const BIOMES = ['pineMeadow', 'californiaFoothills'];
-const MARKER_KINDS = ['playerSpawn', 'actorSpawn', 'cameraPoint'];
+const MARKER_KINDS = ['playerSpawn', 'actorSpawn', 'cameraPoint', 'arrival'];
 const TRIGGER_SHAPES = ['box', 'sphere'];
 
 type Obj = Record<string, unknown>;

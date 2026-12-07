@@ -9,13 +9,14 @@
  * colliders, no shadows), so distant landmarks show without being built in
  * detail.
  */
-import { BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, Quaternion, Vector3, type Scene, type Texture, type WebGLRenderer } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DataTexture, Group, LinearFilter, Matrix4, Mesh, MeshBasicMaterial, Quaternion, SphereGeometry, Sprite, SpriteMaterial, Vector3, type Scene, type Texture, type WebGLRenderer } from 'three';
 import { config } from '../config';
 import { biomes, type BiomeName } from '../art/palette';
 import { createStylisedMaterial, type StylisedMaterialHandle } from '../art/StylisedMaterial';
+import { artUniforms, LOCAL_LIGHTS } from '../art/uniforms';
 import { HeightSampler } from './HeightSampler';
 import { WorldFields } from './fields';
-import type { Level, LevelProp } from './levelTypes';
+import type { Level, LevelProp, Rect } from './levelTypes';
 import { growRect, playableRect } from './levelTypes';
 import { playAreaOf } from './playArea';
 import { mergeGround, mergeZones, type WorldContext } from './worldDef';
@@ -27,7 +28,7 @@ import { Ridgelines } from './Ridgelines';
 import { Vegetation, type Clearance } from './Vegetation';
 import { Grass } from './Grass';
 import { GroundCover } from './GroundCover';
-import { clearRadiusOf, propTypes, treePropTypes } from './PropRegistry';
+import { clearRadiusOf, footingsOf, propTypes, treePropTypes } from './PropRegistry';
 import type { ScatterInstance } from './scatter';
 import { transformShape, type PropCollision } from '../physics/shapes';
 import { resampleSpline } from './HeightSampler';
@@ -64,6 +65,8 @@ export class World {
   private props = new Group();
   private scenery: Mesh | null = null;
   private propMat: StylisedMaterialHandle;
+  /** See-through surfaces (window glass): PropDef.glass. */
+  private glassMat: StylisedMaterialHandle;
   private terrainMat: StylisedMaterialHandle;
   /** One road material per kit texture. */
   private roadMats = new Map<Texture, StylisedMaterialHandle>();
@@ -82,6 +85,7 @@ export class World {
     this.root.name = 'world';
     this.biomeName = (biomeOverride && biomeOverride in biomes ? biomeOverride : level.biome) as BiomeName;
     this.propMat = createStylisedMaterial({});
+    this.glassMat = createStylisedMaterial({ opacity: config.buildings.lookout.glass.opacity });
     this.terrainMat = createStylisedMaterial({});
     this.scene.add(this.root);
     this.build();
@@ -128,6 +132,8 @@ export class World {
     const extraTrees: ScatterInstance[] = [];
     const draw = this.opts.drawHandPlaced ?? true;
     const chunks = new Map<string, { castShadow: boolean; parts: BufferGeometry[] }>();
+    const glassParts: BufferGeometry[] = [];
+    const lights: { pos: Vector3; color: string; intensity: number; radius: number; bulb: number; halo: number }[] = [];
     for (const p of level.props) {
       const [x, y, z] = p.position;
       // On a road or sidewalk, the ground is its surface.
@@ -149,14 +155,18 @@ export class World {
         continue;
       }
       const geo = def.build(this.fields.pal, p.params ?? {});
-      // y in level data is an offset above the ground at (x, z).
-      const pos: [number, number, number] = [x, ground + y, z];
+      // y in level data is an offset above the ground at (x, z), or under the lowest footing.
+      const feet = def.footings ? Math.min(...footingsOf(def, p.params ?? {}, [x, z], p.rotationY, p.scale).map(([fx, fz]) => this.sampler.height(fx, fz))) : ground;
+      const pos: [number, number, number] = [x, Math.min(ground, feet) + y, z];
       clearances.push({ x, z, r: clearRadiusOf(def, p.params ?? {}, p.scale) });
       if (def.collision) {
         const c = def.collision(geo, p.params ?? {});
         this.staticCollision.push({ surface: c.surface, shapes: c.shapes.map((s) => transformShape(s, pos, p.rotationY, p.scale)) });
       }
       geo.applyMatrix4(_m.compose(_v.set(...pos), _q.setFromAxisAngle(_up, p.rotationY), _s.setScalar(p.scale)));
+      const glass = def.glass?.(p.params ?? {});
+      if (glass) glassParts.push(glass.applyMatrix4(_m));
+      for (const l of def.lights?.(p.params ?? {}) ?? []) lights.push({ ...l, pos: new Vector3(...l.pos).applyMatrix4(_m) });
       // One merged mesh per chunk (and shadow casting and attribute set): a town is a few draw calls.
       const k = config.town.propChunk;
       const key = `${Math.floor(x / k)},${Math.floor(z / k)},${def.castShadow},${Object.keys(geo.attributes).sort().join('+')}`;
@@ -175,9 +185,17 @@ export class World {
       mesh.name = `props_${key}`;
       this.props.add(mesh);
     }
+    const glass = mergeFlat(glassParts);
+    for (const g of glassParts) g.dispose();
+    if (glass) {
+      const mesh = new Mesh(glass, this.glassMat.material);
+      mesh.name = 'props_glass';
+      this.props.add(mesh);
+    }
+    this.placeLights(lights);
     this.root.add(this.props);
     if (ctx) {
-      this.scenery = this.buildScenery(ctx.props, clearances, extraTrees);
+      this.scenery = this.buildScenery(ctx.props, clearances, extraTrees, playable);
       if (this.scenery) this.root.add(this.scenery);
       clearances.push(...ctx.clearings);
     }
@@ -200,11 +218,40 @@ export class World {
   }
 
   /**
+   * The level's local lights (PropDef.lights): into the stylised material's
+   * light slots (the first LOCAL_LIGHTS; the rest are dropped with a warning),
+   * each with a glowing bulb and a soft halo.
+   */
+  private placeLights(lights: { pos: Vector3; color: string; intensity: number; radius: number; bulb: number; halo: number }[]): void {
+    if (lights.length > LOCAL_LIGHTS) console.warn(`${lights.length} local lights; only ${LOCAL_LIGHTS} are drawn`);
+    const pos = artUniforms.uLocalPos.value, col = artUniforms.uLocalColor.value;
+    for (let i = 0; i < LOCAL_LIGHTS; i++) {
+      const l = lights[i];
+      if (!l) {
+        pos[i].set(0, 0, 0, 0);
+        col[i].set(0, 0, 0);
+        continue;
+      }
+      const c = new Color(l.color);
+      pos[i].set(l.pos.x, l.pos.y, l.pos.z, l.radius);
+      col[i].set(c.r * l.intensity, c.g * l.intensity, c.b * l.intensity);
+      const bulb = new Mesh(new SphereGeometry(l.bulb, 10, 6), new MeshBasicMaterial({ color: c.clone().lerp(new Color('#FFFFFF'), 0.6), fog: false }));
+      bulb.position.copy(l.pos);
+      bulb.name = 'light_bulb';
+      const halo = new Sprite(new SpriteMaterial({ map: haloTexture(), color: c, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55, fog: false }));
+      halo.position.copy(l.pos);
+      halo.scale.setScalar(l.halo * 2);
+      halo.name = 'light_halo';
+      this.props.add(bulb, halo);
+    }
+  }
+
+  /**
    * The other maps' props as one mesh (one draw call for a whole town):
    * no colliders, no shadow casting. Their footprints clear the scatter, and
    * tree props join the vegetation.
    */
-  private buildScenery(props: LevelProp[], clearances: Clearance[], trees: ScatterInstance[]): Mesh | null {
+  private buildScenery(props: LevelProp[], clearances: Clearance[], trees: ScatterInstance[], playable: Rect): Mesh | null {
     const parts: BufferGeometry[] = [];
     const m = new Matrix4();
     const q = new Quaternion();
@@ -217,8 +264,18 @@ export class World {
       }
       const def = propTypes[p.type];
       if (!def) continue;
-      const g = def.build(this.fields.pal, p.params ?? {});
-      g.applyMatrix4(m.compose(_v.set(x, ground + y, z), q.setFromAxisAngle(_up, p.rotationY), _s.setScalar(p.scale)));
+      // Far off, the ground is a coarse mesh that sags below hilltops. Keep the true height (landmarks
+      // stay on the skyline) and reach the footings down to the lowest coarse ground under them.
+      let base = ground;
+      let params = p.params ?? {};
+      if (def.footings) {
+        const feet = footingsOf(def, params, [x, z], p.rotationY, p.scale);
+        base = Math.min(ground, ...feet.map(([fx, fz]) => this.sampler.height(fx, fz)));
+        const coarse = Math.min(...feet.map(([fx, fz]) => Terrain.coarseHeight(this.sampler, playable, fx, fz)));
+        params = { ...params, footingDepth: (base + y - coarse) / p.scale + config.world.footingMargin };
+      }
+      const g = def.build(this.fields.pal, params);
+      g.applyMatrix4(m.compose(_v.set(x, base + y, z), q.setFromAxisAngle(_up, p.rotationY), _s.setScalar(p.scale)));
       parts.push(g);
       clearances.push({ x, z, r: clearRadiusOf(def, p.params ?? {}, p.scale) });
     }
@@ -336,6 +393,23 @@ export class World {
     this.scenery = null;
     this.root.clear();
   }
+}
+
+let _halo: DataTexture | null = null;
+/** A soft round glow (white to clear), for light halos. */
+function haloTexture(): DataTexture {
+  if (_halo) return _halo;
+  const n = 32;
+  const data = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const d = Math.min(1, Math.hypot(x + 0.5 - n / 2, y + 0.5 - n / 2) / (n / 2));
+    const a = Math.round(255 * (1 - d) * (1 - d));
+    data.set([255, 255, 255, a], (y * n + x) * 4);
+  }
+  _halo = new DataTexture(data, n, n);
+  _halo.magFilter = _halo.minFilter = LinearFilter;
+  _halo.needsUpdate = true;
+  return _halo;
 }
 
 const _v = new Vector3();

@@ -5,6 +5,9 @@
  */
 import { Color, Vector2, Vector3, Vector4 } from 'three';
 
+/** How many local lights the stylised material takes. */
+export const LOCAL_LIGHTS = 4;
+
 export const artUniforms = {
   uTime: { value: 0 },
   uCamPos: { value: new Vector3() },
@@ -38,6 +41,13 @@ export const artUniforms = {
   uSunLight: { value: 1 },
   uShadowTint: { value: new Color() },
   uShadowTintAmt: { value: 0.8 },
+  /**
+   * Local lights (a desk lamp...), lighting every stylised surface near them:
+   * xyz world position and w reach (m; 0 = off), and colour times strength.
+   * World sets them from the level's props; LOCAL_LIGHTS slots.
+   */
+  uLocalPos: { value: Array.from({ length: LOCAL_LIGHTS }, () => new Vector4()) },
+  uLocalColor: { value: Array.from({ length: LOCAL_LIGHTS }, () => new Vector3()) },
   uWrap: { value: 0.4 },
   /** x: strength, y: power */
   uRim: { value: new Vector2() },

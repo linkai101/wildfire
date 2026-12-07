@@ -14,11 +14,11 @@ The plan is in [`PLAN.md`](PLAN.md).
   - Jumping.
   - The title and pause menu, and the input context stack.
 - **The game has three separate maps** (California foothills, after `reference/world-map/`), picked from the title and pause menu. See [Maps](#maps).
-  - **Lake & Lookout** (`lake-lookout`, 700 m): the lookout tower on a tall forested hill, a trail of about 800 m winding up it from the trailhead lot (an irregular spiral, no steeper than about 22%), and the lake.
+  - **Trail** (`lake-lookout`, 700 m): the lookout tower on a tall forested hill, a trail of about 800 m winding up it from the trailhead lot (an irregular spiral, no steeper than about 22%), and the lake.
   - **Town** (`town`, 500 m): Main Street is the highway's stretch through town (east–west), wider and with curbed sidewalks. Its middle is a strip of about 45 stores with street lights, benches, planters and parked cars, and the fire station stands on it with the open yard east of it kept clear. Residential streets leave it square and straight, then curve away to the north and south, with a cross lane and side courts, and end in cul-de-sacs ringed by houses: about 100 houses facing the street, spaced well apart, each with a driveway (some with a car). Cars parked on Main Street face the way traffic drives on their side. A dirt farm road leaves Main Street's east end for the barn to the north. Open fields lie on the east side, from which the lookout hill and tower show over the treeline.
   - **Fire Camp** (`fire-camp`, 500 m): the highway along its south side, the fire road leaving it at a junction and running north to a cabin, an engine landing and the fire site's knoll.
   - The town's houses, church and barn come from the "Low-poly Buildings & Village" pack. Its stores, street furniture and cars come from KayKit City Builder Bits (CC0). See [Town models](#town-models). Other buildings (the fire station, the cabin) are still placeholder blocks. All trees and the dressing come from the Stylized Nature MegaKit (CC0).
-- **Still open in M1:** climbable tower stairs, and an integrated-GPU performance pass.
+- **Still open in M1:** an integrated-GPU performance pass.
 - **The world editor** is at `/editor` (see [World editor](#world-editor)): place, move, rotate, scale and delete kit models, props, markers, triggers and dressing areas, with undo and save to the open map's file.
 - The narrative scaffolding comes in M3.
 
@@ -53,9 +53,10 @@ The harness starts Vite, opens headless Chromium (ANGLE/Metal on macOS), waits f
 | Capture mouse / look | click **Begin**, then mouse |
 | Walk / hurry | WASD or arrows / hold Shift |
 | Jump | Space |
+| Use (climb the lookout tower, climb down) | E, when its prompt shows |
 | Pause (volume, sensitivity, invert Y, head-bob) | Esc |
 
-Menu settings persist in `localStorage`. Jumping is `player.allowJump` (with coyote time and a jump buffer).
+The interact prompt is the only on-screen text in play; `interact.prompt: false` hides it. Menu settings persist in `localStorage`. Jumping is `player.allowJump` (with coyote time and a jump buffer).
 
 ### Debug keys (only with `?debug=1`)
 
@@ -108,6 +109,8 @@ Other tunables are no longer in the panel. Edit them in `src/config.ts`, `src/ar
   - camera-facing silhouette cards
   - normal flattening with distance
   - dithered LOD crossfade bands
+  - up to `LOCAL_LIGHTS` (4) small local lights, such as the cab's desk lamp: set by `World` from props' `lights`, a smooth falloff to their reach, no shadows (`uLocalPos`, `uLocalColor`)
+  - see-through surfaces (`opacity`), such as window glass: drawn after the opaque world without writing depth
 - **`src/art/glsl.ts`**: the sky gradient function, shared by the sky dome and the fog, so distant geometry dissolves into exactly the sky behind it. It adds exp² distance fog, valley height fog and a haze that desaturates and lightens far geometry. A horizon fade (`render.horizonFadeStart`/`horizonFadeEnd`, metres from the camera) dissolves the edge of the terrain and the outer forest fully into the sky, so the end of the world is never visible.
 - **`src/art/Sky.ts`**: 4-stop gradient, sun glow and disc, painted cumulus lit from the sun side, and stars.
 - **`src/world/Ridgelines.ts`**: 4 backdrop silhouette rings. Each is blended further toward the sky colour behind it, with mist pooling at the base.
@@ -120,13 +123,13 @@ Other tunables are no longer in the panel. Edit them in `src/config.ts`, `src/ar
   - a heightfield built from `HeightSampler` (the terrain mesh uses the same triangle diagonal)
   - boundary walls
   - invisible blockers over lake water deeper than `physics.lakeWadeDepth` (one box per run of deep cells, so the lake can be any shape)
-  - static prop colliders (tower legs, rocks)
+  - static prop colliders (rocks, buildings, and the whole lookout tower: see [Lookout tower](#lookout-tower))
 - **Streamed colliders:** trees and scattered rocks get colliders only within `physics.streamRadius` of the player.
 - **The loop:** simulation runs at a fixed 60 Hz, and the camera is interpolated between steps.
 - **`src/player/PlayerController.ts`** is a kinematic capsule driven by Rapier's character controller (autostep, snap-to-ground, slope limits).
   - Its speed responds to direction (strafing and walking backwards are slower) and to the slope underfoot. Uphill speed falls off exponentially with grade (`player.uphillSlowdown`, floored at `minSlopeFactor`), so steep climbs are slower but never a crawl.
   - Sprint ramp-up and acceleration are quicker uphill (`player.uphillRampBoost`).
-  - **Ground following ("friction"):** when grounded, each step moves along the terrain (the vertical part is the ground's own rise or fall) rather than falling under gravity. Standing still on a slope holds position, and walking across a slope does not drift downhill.
+  - **Ground following ("friction"):** when grounded, each step moves along the terrain (the vertical part is the ground's own rise or fall) rather than falling under gravity. Standing still on a slope holds position, and walking across a slope does not drift downhill. All of this is the terrain's: with the feet more than `player.structureClearance` above it (on a deck, the lookout's catwalk or cab) the floor counts as level, so the hill under a structure neither slows the player nor lifts them (`onTerrain` in `src/player/movement.ts`). There the step is not pressed down into the floor either (`groundStick` is the terrain's only): pressing into a flat floor makes Rapier's controller catch now and then, a stutter in the walk; snap-to-ground keeps the player on it.
   - It emits `footstep` events on the stride and a `player:landed` event.
   - The maths is in `src/player/movement.ts`, which is pure and tested.
 - **`src/player/CameraRig.ts`** has player, free and cinematic modes, with blended switches. The player mode adds:
@@ -161,6 +164,7 @@ Other tunables are no longer in the panel. Edit them in `src/config.ts`, `src/ar
 - **`src/world/Grass.ts`**: tufts tinted to the ground in a `grass.radius` (55 m) radius on a `grass.cell` (0.48 m) grid, up to `grass.maxInstances`, tiled and cached. Tiles stream in nearest first within `grass.buildBudgetMs` per frame (`src/world/tileStream.ts`, pure, tested), so walking or flying never builds a whole row of tiles in one frame; above `grass.radius` over the ground nothing is built. A tuft's colour and slope come from a `grass.colorStep` grid over its tile (the terrain's own vertex spacing). Tufts, ground cover and dressing keep `roads.plantGap` clear of a paved road's drawn edge (shoulder or sidewalk), so nothing pokes through a road. Wind sway is scaled per material: `grass.sway` for tufts and `kit.sway` per kit category (tree, bush, grass, flower).
 - **`src/world/GroundCover.ts`**: kit plants within `groundCover.radius`, chosen per spot by habitat. Ferns, clover, leafy plants and mushrooms grow on the forest floor. Clover, short grass and fallen petals grow in meadows, reeds along the shore, and clover and petals on trail edges. They grow in patches (`groundCover.clumping`). Each habitat's mix and density, and each set's scale.
 - **`src/world/props/`**: procedural lookout tower, rock props and the town's simple buildings (`house`, `shop`, `fireStation`, `rangerStation`, `bridge`, and downtown's `storefront` and `streetLamp`). Their size comes from `params.footprint`, and storeys, roofs and colours from `config.buildings`. They are original designs, built from primitives with vertex colours. (The earlier procedural pines and oaks are gone; trees are kit models.)
+- **Lookout tower:** see [Lookout tower](#lookout-tower).
 - **Placeholder structures** (`src/world/props/placeholders.ts`, prop type `structure`): a block on a plinth with a gable, flat or no roof, a lying tank, an optional striped awning. `params.role` (house, shop, fireStation, careHome, barn, cabin, shed, tank, dock, ...) picks the colour, default size and roof from `config.placeholders.roles`, so the town reads from afar. They stand in until real models are made.
 - **Roads** (`src/world/Roads.ts`): every paved road is built from the "Modular Roads - Base" pack (`public/models/roads/`, copied from `asset-inbox/` with `node scripts/import-roads.ts`; see `public/models/CREDITS.md`), with the pack's own textures, draped over the ground. `src/world/RoadKitAssets.ts` loads the pieces once at boot; `src/world/roadKit.ts` (pure, tested) reads the cross-section of the pack's straight tile and maps it onto other widths.
   - Every road is the pack's straight tile (`Road1`) bent along its spline, the way the pack's own curve pieces are that tile bent. Its asphalt, curb and sidewalk are each stretched to the road's `width` and `sidewalk`, and the texture is laid tile by tile (`roads.tileStretch`). Every road has white edge lines and a yellow centre line, the American way: the highway (asphalt only) and Main Street (sidewalks of at least `roads.mainSidewalk` m) a double yellow line (`Road1_B_white`), streets a yellow dashed one (`Road1_B_dotted_yellow`). The curb and sidewalk heights are the pack's times `roads.heightScale`.
@@ -180,11 +184,13 @@ Other tunables are no longer in the panel. Edit them in `src/config.ts`, `src/ar
 - **Files:** `node scripts/import-town.ts` copies the models listed in `src/world/town/townManifest.ts` from `asset-inbox/` into `public/models/town/`:
   - `village/`: the houses, church and barn from "Low-poly Buildings & Village" (GLB, metres, vertex colours);
   - `kaykit/`: stores, street furniture and cars from KayKit City Builder Bits (glTF and one palette texture). KayKit is scaled by `config.town.kaykitScale` (metres per model unit).
-- **Loading:** `src/world/town/TownModels.ts` loads them at boot in the game and the editor. Each becomes one vertex-coloured geometry, so it uses the shared stylised prop material. KayKit's palette texture is baked into vertex colours (no texture is drawn).
+  - `office/` and `food/`: the lookout cab's furniture and kitchen from the Cartoon Office Pack and Cartoon Food Pack (same maker; FBX and one atlas each, via three's `FBXLoader`). They are laid out for Roblox: 4.5 units per metre, and as `FBXLoader` reads them the fronts face +X (the office pack's README says −X), so the loader scales them and turns them to face +Z (`CARTOON_TURN`). The manifest's `file` names the pack's file where it differs from the model name.
+- **Loading:** `src/world/town/TownModels.ts` loads them at boot in the game and the editor. Each becomes one vertex-coloured geometry, so it uses the shared stylised prop material. KayKit's palette texture and the cartoon packs' atlases are baked into vertex colours (no texture is drawn). FBX puts UV v = 0 at the image's bottom and glTF at its top, so the atlas lookup flips v for the cartoon packs.
 - **Placing:** a prop `{ "type": "model", "params": { "model": "cottage_red" } }` places one. Every model faces +Z and stands with its lowest point on y = 0 (cars sit `roads.lift` up, on the road surface).
   - Buildings and cars block the player with their footprint box (`town.colliderShrink`); street furniture blocks with a thin post.
   - Trees keep `town.yardClearance` away.
-  - The editor's Add menu lists each model under Houses, Stores, Buildings, Street furniture and Cars.
+  - Furniture (`furniture`: desk, chairs, cabinet, counters, stove, fridge, table, crate) blocks with its shrunk box; small things on tops (`tabletop`) do not block.
+  - The editor's Add menu lists each model under Houses, Stores, Buildings, Street furniture, Cars and Interior.
 - **Draw calls:** the game merges all static props into one mesh per `town.propChunk` square, so the whole town is a few dozen draw calls.
 
 ## Maps
@@ -192,7 +198,7 @@ Other tunables are no longer in the panel. Edit them in `src/config.ts`, `src/ar
 Each map is its own level in `src/data/maps/<id>.json` (schema in `src/world/levelTypes.ts`), loaded, played and edited on its own.
 
 - **Play area:** `terrain.playArea` is the polygon the player may walk (without one, the whole square). Invisible walls stand on its edges, and the player is also held `physics.boundsInset` inside it (`src/world/playArea.ts`, pure, tested). The debug minimap and the editor's overview map show it dashed.
-  - **Lake and Lookout:** the trailhead (with the stretch of highway past the lot), the trail and the lookout hill, down to the lake's east shore.
+  - **Trail:** the trailhead (with the stretch of highway past the lot), the trail and the lookout hill, down to the lake's east shore.
   - **Fire Camp:** the highway at the fire road's junction, the fire road north to the fire, the cabin, and the lake road east to a pull-out above the lake's west shore.
   - **Town:** its whole square.
   - The middle of the lake is in neither play area. There is no road south from the highway to the lake.
@@ -205,7 +211,7 @@ The rest of the world is still there in the distance, so the lookout sees the to
 
 - **Pick a map** in the title or pause menu (the page reloads on it), or open `?map=town`. The editor has the same menu in its toolbar. Without one the game opens `world.start` (`lake-lookout`).
 - **Where a map is:** `terrain.center` and `terrain.size` give its square (a whole number of `world.chunkSize` chunks). Squares may overlap (the lake lies in two). The valley walls rise `height.basinMargin` past the edge of all the maps together.
-- **The lake** is held by Lake and Lookout and comes to the Fire Camp through the world (`composeWorld`). Both maps dress the shoreline (`"path": "@lake"`); each keeps only the stretch near its own play area.
+- **The lake** is held by the Trail map and comes to the Fire Camp through the world (`composeWorld`). Both maps dress the shoreline (`"path": "@lake"`); each keeps only the stretch near its own play area.
 - **Generated:** `node scripts/build-world.ts` writes `world.json` and the three maps from the layout in code (the play areas, the lookout trail, the town's streets, stores, houses, driveways and street furniture), plus `scripts/shot-views.json`. In the town it fails if a screenshot view or the spawn stands inside a building. It fails if a spawn, a screenshot view, the trail, the fire road or the lake road falls outside its map's play area. The maps are laid out in one frame as in `world-map.png`. What lies between them (the highway, which becomes Main Street through the town, and the hills and woods) is in `world.json`. It prints the trail's, the lake road's and the highway's grades, the lake-shore view's height above the water and the sightlines between the landmarks. `--check` writes nothing. Hand edits in the editor are lost if you regenerate.
 - **Backups:** `src/data/backups/level-original.json` is the single-map world from before the split.
 
@@ -213,9 +219,43 @@ The rest of the world is still there in the distance, so the lookout sees the to
 
 - **Prop and marker heights:** for props and markers, `position[1]` is an offset above the ground at (x, z). This keeps them on the terrain when terrain settings change.
 - **Biome:** `biome` selects the palette and scatter rules in `src/art/palette.ts`. `speciesRemap` lets the same zones become oak country in `californiaFoothills`, and `groveThreshold` leaves most ground open with trees in groves.
-- **Patches and zones:** a `flatten` patch levels to the ground as shaped by the patches listed before it (put it after the `raise` it sits on). A zone's `clearings` (0..1) sets how much the biome's clearing noise opens it, so a hillside can stay solid forest.
+- **Patches and zones:** a `flatten` patch levels to the ground as shaped by the patches listed before it (put it after the `raise` it sits on). With `"overPaths": true` it is a building pad, levelled after the paths, so a trail or road ending beside it cannot tilt it (the lookout tower stands on one). A zone's `clearings` (0..1) sets how much the biome's clearing noise opens it, so a hillside can stay solid forest.
 - **Dressing:** `dressing.areas` scatter kit models in clusters inside a circle. Each layer sets models (set or model names, with weights), cluster count and size, scale, spacing, slope and trail limits, sink and tilt. `clearVegetation` keeps procedural trees out of the circle. `dressing.paths` line a level path, for example the stepping stones up to the tower. `"path": "@lake"` lines the shoreline instead, with offsets running away from the water (shore grass and stones). Placement is deterministic (`src/world/dressing.ts`, tested).
 - **Kit props:** a prop with `"type": "kit"` and `"params": { "model": "TwistedTree_2" }` places one kit model by hand. A set name such as `"oak"` picks a member. A negative `position[1]` sinks it into the ground.
+
+## Lookout tower
+
+`src/world/props/lookoutLayout.ts` (pure, tested) lays out the tower in tower space (+Z is the front). The mesh (`buildLookoutTower` in `buildings.ts`) and the colliders (`lookoutCollision`) are both built from it, so what you see is what you walk on. Sizes are in `config.buildings.lookout`.
+
+- **Frame:** four legs lean in from concrete piers to the deck. A girt runs round each bay level, and X braces fill every bay face. The front's bottom bay is the way in, with knee braces only. The face the top flight runs along has no braces in its top bay, and its top girt stops short of the stair, which comes up through the deck there (a test samples every flight against every member).
+- **Stair:** a square spiral inside the frame. One flight per bay runs along a face from corner to corner, with a landing at each corner: up the right face from the front, across the back, down the left, then along the front, beside the cab, up through an opening in the catwalk.
+  - It runs `stairOffset` out from the middle, between the cab and the frame. Each bay is split into equal risers near `riser`: 21 risers of 0.167 m, treads of 0.30 m, about 29°, 0.96 m clear between the handrails.
+  - For now it is scenery: an invisible block shuts its foot (`gateBlock` tall and running `gateDepth` up the first flight, `gateWiden` past each side, so you cannot jump round, over or onto it; nothing is drawn), an invisible collider (`hatchBlock`) stops you walking down from the catwalk, and the player goes up and down by interaction (below).
+- **Catwalk:** narrow (`deckHalf`): its railing is in line with the stair's outer handrail, and its edge just covers the legs' tops (`topHalf` + half a leg). It runs round the cab; at the front the stair opening fills it. The opening is long enough for the stair's handrails to come up through it, with a guard rail across its low end; its top end is where the stair arrives.
+- **Cab:** it takes most of the deck (`cabHalf`), with the stair coming up beside it. It is part of the same map, not a separate one, so the view out is the map itself.
+  - The shell (`cabFrame` in the layout, tested so no two pieces overlap) is an even grid of `windowBays` bays per side: plank walls below the sills, a sill ledge (`frame.sillDepth` inside), corner posts and mullions, and a head beam. Every window bay has a pane (`frame.glass`), drawn with a see-through glass material (`glass.color`, `glass.opacity`; `PropDef.glass`, no shadows, so sun still falls inside). The walls' colliders run up to the head beam, and the ledges collide too.
+  - The door is in a bay (`door.bay`) of a wall (`door.wall`): the shell is laid out with the door in the front and turned a quarter turn at a time onto its wall. Solid wall round it and a casing. In an end bay it hangs on the corner jamb and stands open flat against the next wall, whose sill ledge stops short of it. Now it is at the right wall's front end, round the corner from the stair head, standing open against the front windows. A ceiling and a hipped roof: the roof stands on an eave slab `roofThickness` thick (a fascia round the edge and a flat soffit over the catwalk), its eaves `roofOverhang` x the catwalk's half-width; the ceiling and roof come from the layout (`L.ceiling`, `L.roof`), shared by the mesh and the colliders.
+- **Getting up:** two interactable triggers and two `arrival` markers, written by `scripts/build-world.ts` from the layout (see [Interactions](#interactions)). At the gate, E ("Climb up") fades to the catwalk at the stair head, facing along the catwalk toward the door (a quarter turn left of the way the stair climbs). At the stair head, E ("Climb down") fades back to the foot of the tower, facing out.
+- **Cab interior:**
+  - `lookoutInterior` (built by `buildLookoutInterior`, placed with the tower so a scene can swap or remove it): a fire finder and a rug under the desk, from `interior.furniture`. The fire finder is an original model of the Osborne-style instrument: a square wooden stand with an apron and a low shelf, and a round map table on it (a paper map with range rings and cross lines in `colors.mapInk`, a brass azimuth ring ticked every 10°, a front sight with cross hairs and a rear peep sight on opposite sides, and two handles). It collides as a cylinder; and the desk lamp's light (`interior.lamp`, `PropDef.lights`): a local light in the stylised material, with a glowing bulb and a soft halo under the lamp's shade.
+  - Anything taller than the sill (filing cabinet, water cooler, plant) stands clear of the ledge.
+  - The furniture is ordinary `model` props, so it can be moved in the editor. `build-world` places it from `interior.models` (model, cab-space centre, turn, height above the floor).
+    - The room: the kitchen along the wall across from the door, the desk against the back wall with the filing cabinet in the corner beside it, and the table along the front wall between the water cooler and the open door. The fire finder stands in the middle.
+    - Cartoon Office Pack: the desk (with lamp, phone, papers and mug; chair pushed in; bin), the filing cabinet, the water cooler and the plant side by side in the front left corner.
+    - Cartoon Food Pack: the kitchen (fridge in the back corner, counter, stove, sink), its backs flush under the sill ledge so the tap and fridge clear it; cookware, a cutting board with vegetables, bread and a mug on the tops, a banana in the pan; a crate of produce; a table for two flush against the front wall, a chair tucked in at each end, with a plate, a mug and a bowl of apples.
+  - Interior props carry `params.interior`, so the other maps leave them out of their distant scenery.
+  - Tests check that everything fits inside the walls, that nothing overlaps, and that the door's swing stays clear.
+- **Collision:** every frame member is its own box hull. Each flight is a sloped slab through its tread nosings. Landings, the deck, the cab walls and sill ledges, the open door, the gate and the stair-head block are boxes, and every rail is a thin wall; on the catwalk the rails' walls stand `catwalkBlock` high, so you cannot jump off. The ceiling and the roof's slab are boxes and its pyramid a hull, so no jump goes through them. In the cab the window sills, the fire finder and every `interior` furniture model collide at least `interior.blockHeight` tall: nobody climbs onto a ledge, a table or a counter. `tests/lookoutWalk.test.ts` walks a capsule with the game's controller settings: the gate holds at the stair's foot, and jumping at the stair from the front or either side never lands you on it; jumping at the railing all round the catwalk never gets you off it; from the arrival spot at the stair head you cannot walk down the stair; the open catwalk never snags a step (no stutter in the walk); and you walk right round the catwalk, in at the corner door and out again, held in by the walls and the railing. Mid-face, the bottom bay's X crosses just above head height, so you can walk under it there, as in life; near the legs the braces block.
+- **Ground:** the tower stands on a pad (`flatten` with `overPaths`). `build-world` fails if the ground under its footings varies by more than 5 cm. In the other maps the summit is drawn by the coarse outer mesh (50 m vertices), which sags below the true hilltop. There the tower keeps its true height, so it stays on the skyline, and its piers reach down to the coarse ground (`Terrain.coarseHeight`, `world.footingMargin`).
+- **Views:** `scripts/build-world.ts` puts the `lookout`, `lookout_fire` and `lookout_lake` screenshot views on the catwalk at `deckHeight` + eye height, on the side that faces the target best. `lookout_cab`, `lookout_cab_desk`, `lookout_cab_kitchen` and `lookout_cab_table` look round the cab, and `lookout_firefinder` looks down at the fire finder; `lookout_stair` looks at the stair opening from the catwalk's front corner; `lookout_door` round the corner from the stair head to the door; `lookout_tower` at the whole tower; `lookout_gate` at the stair's foot from where you arrive back on the ground.
+
+## Interactions
+
+`src/core/interactions.ts` (pure, tested) with the fade in `Game.updateInteraction`. Settings are in `config.interact`.
+
+- **Data:** a trigger is interactable when its tags include `interact`. `goto:<marker id>` names an `arrival` marker (its y is the feet's height above the ground there, its rotation the way you face). `prompt:<text>` is the prompt's wording. Both are edited in the editor like any trigger and marker.
+- **In reach:** the eye is inside the trigger's volume, and the view points at its centre (within `maxAngleDeg`, or the view ray passes within `focusRadius`). The one nearest the middle of the view wins. A quiet "E  Climb up" shows low in the frame (`InteractPrompt`).
+- **Using:** E pushes the `cinematic` input context, fades to `fadeColor` (`fadeOut`), moves the player during the `hold`, fades back in (`fadeIn`), pops the context and emits `interact` on the event bus (`{ trigger, to }`). A trigger without `goto` only emits the event, for later scripting.
 
 ## World editor
 
@@ -256,7 +296,7 @@ The controls follow Unity's Scene view. The camera looks at a pivot point: it or
 ### Adding a prop type
 
 1. Write a builder that returns a vertex-coloured `BufferGeometry` (origin at the base centre, Y up, metres). See `src/world/props/buildings.ts`.
-2. Register it in `src/world/PropRegistry.ts` with a `clearRadius`. Add `collision` for static colliders, or `dynamic` for a pushable rigid body.
+2. Register it in `src/world/PropRegistry.ts` with a `clearRadius`. Add `collision` for static colliders. Add `footings` (local x, z points) if it stands on legs or piers: it is then set on the lowest ground under them, and distant copies in other maps keep their true height and get `params.footingDepth` to reach down to the coarse ground drawn there.
 3. Place it in a map file, or from the editor's **Add › Structures** list (it appears there automatically).
 
 ## Performance (M0, measured)

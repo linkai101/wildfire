@@ -56,6 +56,8 @@ export const config = {
     roadReach: 1500,
     /** Vertex spacing of the outer landscape (must divide the chunk size). */
     outerRes: 50,
+    /** Distant props with footings (the lookout tower seen from other maps) reach this far past the coarse ground under them (m). */
+    footingMargin: 0.5,
     /** Depth of the skirts that hide cracks between chunks and LODs. */
     skirtDepth: 6,
     /** How strongly far terrain is painted with forest canopy colour at the apron's outer edge (none inside the map). */
@@ -321,6 +323,179 @@ export const config = {
       parapet: 0.9,
     },
     streetLamp: { height: 4.2, post: '#2C3632', glass: '#F6E2AE' },
+    /**
+     * Fire lookout tower (src/world/props/lookoutLayout.ts; mesh and colliders
+     * both read that layout). A tapered timber frame of braced bays; inside it
+     * a square-spiral stair, one flight per bay along each face in turn with a
+     * landing at each corner, comes up through a hatch in the catwalk. Tower
+     * space: +Z is the front, where the open bay lets you in.
+     */
+    lookout: {
+      /** Top of the catwalk floor above the ground (m); scripts/build-world.ts puts the lookout views on it. */
+      deckHeight: 14,
+      deckThickness: 0.22,
+      /** Half the frame's width at the ground and under the deck (m). */
+      baseHalf: 5.3,
+      topHalf: 3.85,
+      bays: 4,
+      /** Member sizes (m): legs, horizontal girts, diagonal braces, joists. */
+      leg: 0.34,
+      girt: 0.2,
+      brace: 0.14,
+      joist: 0.12,
+      /** Concrete piers under the legs: half-width and height above the ground; `below` (m) hides uneven or coarse ground. */
+      pier: { half: 0.5, above: 0.35, below: 1.8 },
+      /**
+       * Half-widths of the catwalk deck and of the cab on it (m): a catwalk
+       * runs round the cab, and the stair comes up through it, its outer
+       * handrail in line with the catwalk railing. The deck's edge covers the
+       * legs' tops (topHalf + leg / 2).
+       */
+      deckHalf: 4.02,
+      cabHalf: 2.9,
+      /** Cab: wall below the sills, window band, roof rise (m). */
+      cabWall: 1.0,
+      windowHeight: 1.5,
+      /**
+       * The cab's window wall: each side is `windowBays` equal bays between
+       * corner posts; the door fills one bay of the front (solid wall round
+       * it). Sizes (m): mullion post and corner post (square), the head beam
+       * over the windows, and the sill: a ledge `sillDepth` deep inside the
+       * wall, `sillLip` proud outside, `sillThick` thick.
+       */
+      windowBays: 5,
+      frame: { post: 0.08, corner: 0.16, head: 0.2, sillDepth: 0.2, sillLip: 0.04, sillThick: 0.04 },
+      roofRise: 1.7,
+      /**
+       * The roof: its eaves reach `roofOverhang` x the catwalk's half-width,
+       * and stand on a slab `roofThickness` (m) thick (a fascia at the edge and
+       * a flat soffit under the overhang), the hipped pyramid on top.
+       */
+      roofOverhang: 1.03,
+      roofThickness: 0.16,
+      /**
+       * Stair (scenery for now: colliders close its foot and its
+       * head, and interactions take you up and down). Centreline distance
+       * from the middle, clear width, riser aimed for. It climbs inside the
+       * frame, beside the cab, and comes up through an opening in the catwalk.
+       */
+      stairOffset: 3.5,
+      stairWidth: 0.96,
+      riser: 0.17,
+      /** Handrail and catwalk railing height (m). */
+      railHeight: 1.0,
+      /**
+       * Invisible colliders that keep the player on the catwalk: the railing's
+       * (and the stair opening's guard rails') collider stands this high (m)
+       * above the deck, well over a jump from the deck or the rail top.
+       */
+      catwalkBlock: 2.4,
+      /** The opening in the catwalk over the top flight: how high (m) its stopping collider stands above the deck. */
+      hatchBlock: 2.4,
+      /**
+       * The invisible block over the foot of the stair: its height (m) above
+       * the ground, how far (m) it runs up the first flight (past where the
+       * treads and handrails are out of a jump's reach from the ground), and
+       * how far (m) it reaches past each side of the stair (over the handrails).
+       */
+      gateBlock: 4.0,
+      gateDepth: 2.4,
+      gateWiden: 0.15,
+      /**
+       * Cab door: its wall, the bay it is in (0 at the wall's left end, seen
+       * from outside), and its width and height (m). In an end bay it hangs at
+       * the corner and stands open flat against the next wall (whose sill
+       * ledge stops short of it). On the right wall, bay 0 is its front end,
+       * round the corner from the stair head.
+       */
+      door: { wall: 'right' as 'front' | 'right' | 'back' | 'left', bay: 0, width: 0.82, height: 2.0 },
+      /** Window glass: tint and opacity (a separate see-through material; panes laid out by the frame). */
+      glass: { color: '#D6E8EC', opacity: 0.3 },
+      concrete: '#9A938A',
+      /**
+       * Inside the cab. Windows are open frames; colliders stand in for the
+       * glass. `furniture` is the lookoutInterior prop (procedural, placed with
+       * the tower): cab-space centre (x, z) on the floor and size (x, height,
+       * z) in metres; everything but the rug blocks. `models` are placed by
+       * scripts/build-world.ts as `model` props (the Cartoon Office and Food
+       * packs), so they can be moved in the editor: model, cab-space centre, turn (the
+       * model's front starts toward +Z) and height above the floor.
+       */
+      interior: {
+        wall: 0.1,
+        ceiling: 2.6,
+        /**
+         * Furniture in the cab (the fire finder, and `model` props with
+         * `interior: true`: desk, counters, table, chairs...) collides at least
+         * this tall (m), above any jump, so no one stands on a table or counter.
+         */
+        blockHeight: 2.2,
+        colors: { ceiling: '#C9AE84', brass: '#B08A3A', rug: '#8A5A44', paper: '#E8DFC8', mapInk: '#7A6A55' },
+        furniture: [
+          { kind: 'firefinder', at: [0, 0], size: [0.9, 1.12, 0.9] },
+          { kind: 'rug', at: [0.6, -1.95], size: [2.3, 0.012, 1.7] },
+        ] as { kind: 'firefinder' | 'rug'; at: [number, number]; size: [number, number, number] }[],
+        models: [
+          // The desk against the back wall (office pack), the filing cabinet in the corner beside it.
+          { model: 'office_desk', at: [0.6, -2.41], turn: 0 },
+          // Pushed in: the seat under the desk, the arms just short of its edge (a smaller footprint to walk round).
+          { model: 'office_chair', at: [0.5, -1.94], turn: Math.PI },
+          { model: 'office_lamp', at: [0.05, -2.58], turn: 0, y: 0.74 },
+          { model: 'office_phone', at: [1.08, -2.48], turn: 0.35, y: 0.74 },
+          { model: 'office_papers', at: [0.58, -2.35], turn: 0.15, y: 0.74 },
+          { model: 'office_mug', at: [0.98, -2.15], turn: Math.PI / 2 + 0.6, y: 0.74 },
+          // Taller than the sill, so clear of its ledge.
+          { model: 'office_cabinet', at: [2.3, -2.22], turn: 0 },
+          { model: 'office_papers', at: [2.3, -2.22], turn: 0.3, y: 1.33 },
+          { model: 'office_bin', at: [1.78, -2.53], turn: 0 },
+          // The kitchen along the left wall, across from the door (food pack): fridge in the
+          // back corner, then counter, stove, sink. Their backs stand flush under the sill's
+          // ledge (the sink's tap and the fridge rise past it); worktops 0.9 m, the stove's 0.94.
+          { model: 'kitchen_fridge', at: [-2.14, -2.12], turn: Math.PI / 2 },
+          { model: 'kitchen_counter', at: [-2.1, -1.14], turn: Math.PI / 2 },
+          { model: 'kitchen_stove', at: [-2.1, -0.14], turn: Math.PI / 2 },
+          { model: 'kitchen_sink', at: [-2.1, 0.86], turn: Math.PI / 2 },
+          { model: 'kitchen_board', at: [-1.98, -1.12], turn: Math.PI / 2 - 0.08, y: 0.9 },
+          { model: 'kitchen_knife', at: [-1.92, -1.02], turn: Math.PI / 2 - 0.35, y: 0.95 },
+          { model: 'kitchen_tomato', at: [-2.02, -1.3], turn: Math.PI / 2, y: 0.95 },
+          { model: 'kitchen_carrot', at: [-2.08, -0.98], turn: Math.PI / 2 - 0.5, y: 0.95 },
+          { model: 'kitchen_bread', at: [-2.42, -1.42], turn: Math.PI / 2 - 0.25, y: 0.9 },
+          { model: 'kitchen_pot', at: [-2.22, -0.36], turn: Math.PI / 2 - 0.2, y: 0.94 },
+          { model: 'kitchen_pan', at: [-1.9, 0.02], turn: Math.PI / 2 + 0.6, y: 0.94 },
+          // Something is frying.
+          { model: 'kitchen_banana', at: [-1.9, 0.0], turn: Math.PI / 2 - 0.4, y: 0.955 },
+          { model: 'kitchen_mug', at: [-1.74, 1.18], turn: -0.83, y: 0.9 },
+          // Odds on the back window sill, over the desk.
+          { model: 'office_mug', at: [-0.9, -2.7], turn: 2.2, y: 1.04 },
+          { model: 'office_papers', at: [1.5, -2.72], turn: 0.1, y: 1.04 },
+          // A crate of produce on the floor past the sink.
+          { model: 'kitchen_crate', at: [-2.25, 1.72], turn: Math.PI / 2 - 0.05 },
+          { model: 'kitchen_apple', at: [-2.22, 1.6], turn: Math.PI / 2, y: 0.03 },
+          { model: 'kitchen_apple', at: [-2.32, 1.73], turn: 0.57, y: 0.03 },
+          { model: 'kitchen_carrot', at: [-2.18, 1.85], turn: -1.03, y: 0.04 },
+          // The water cooler in the front left corner beside the plant, facing in (clear of the sill ledge).
+          { model: 'office_cooler', at: [-1.8, 2.38], turn: Math.PI },
+          // The table along the front wall between the cooler and the open door, flush against it,
+          // a chair tucked in at each end (nothing reaches past the table into the room).
+          { model: 'kitchen_table', at: [0.2, 2.34], turn: Math.PI / 2 },
+          { model: 'kitchen_chair', at: [-0.48, 2.34], turn: Math.PI / 2 },
+          { model: 'kitchen_chair', at: [0.88, 2.34], turn: -Math.PI / 2 },
+          { model: 'kitchen_plate', at: [0.08, 2.12], turn: Math.PI / 2, y: 0.76 },
+          { model: 'kitchen_cheese', at: [0.08, 2.12], turn: Math.PI / 2 + 0.6, y: 0.81 },
+          { model: 'kitchen_mug', at: [0.44, 1.92], turn: 2.47, y: 0.76 },
+          { model: 'kitchen_bowl', at: [0.44, 2.48], turn: Math.PI / 2, y: 0.76 },
+          { model: 'kitchen_apple', at: [0.46, 2.5], turn: Math.PI / 2, y: 0.79 },
+          { model: 'kitchen_apple', at: [0.4, 2.43], turn: -2.71, y: 0.8 },
+          { model: 'office_plant', at: [-2.36, 2.36], turn: 0.4 },
+        ] as { model: string; at: [number, number]; turn: number; y?: number }[],
+        /**
+         * The desk lamp's light (a local light in the stylised material, see
+         * art.localLights) and its glowing bulb: cab-space centre, height
+         * above the floor, colour, strength, reach (m), bulb and halo radius (m).
+         */
+        lamp: { at: [0.34, -2.58] as [number, number], y: 1.02, color: '#FFC27A', intensity: 1.0, radius: 2.0, bulb: 0.035, halo: 0.22 },
+      },
+    },
   },
 
   /**
@@ -487,8 +662,20 @@ export const config = {
     /** Grade is measured this far ahead and behind (m) and smoothed with this time constant (s). */
     gradeProbe: 0.9,
     gradeSmoothing: 0.12,
-    /** Grounded moves follow the terrain's rise, minus this small press into the ground (m per step). */
+    /**
+     * Grounded moves follow the terrain's rise, minus this small press into
+     * the ground (m per step). Not on a structure (see structureClearance):
+     * pressing into a flat floor makes Rapier's controller catch now and then
+     * (a step all but stops, then speed ramps back); snap-to-ground keeps the
+     * player on it instead.
+     */
     groundStick: 0.002,
+    /**
+     * Feet more than this (m) above the terrain stand on a structure (a deck,
+     * the lookout's catwalk and cab, a floor): there the terrain under it
+     * neither slows nor lifts the player; the floor counts as level.
+     */
+    structureClearance: 0.3,
     /** Uphill, sprint ramp and acceleration times divide by (1 + grade x boost), grade capped. */
     uphillRampBoost: 1.5,
     uphillRampMaxGrade: 0.6,
@@ -512,6 +699,26 @@ export const config = {
     maxSlopeClimbDeg: 50,
     minSlopeSlideDeg: 55,
     snapToGround: 0.3,
+  },
+
+  /**
+   * Interactions (src/core/interactions.ts): level triggers tagged `interact`
+   * and `goto:<marker id>` (and `prompt:<text>`). In reach and looked at, the
+   * prompt shows; the interact key fades out, moves the player to the
+   * `arrival` marker and fades back in.
+   */
+  interact: {
+    /** Largest angle (degrees) between the view and the direction to the trigger's centre. */
+    maxAngleDeg: 40,
+    /** Or the view ray passes this close (m) to the centre. */
+    focusRadius: 0.8,
+    /** Fade to `fadeColor` (s), hold while the player is moved, fade back in. */
+    fadeOut: 0.55,
+    hold: 0.3,
+    fadeIn: 0.7,
+    fadeColor: '#0E0C12',
+    /** The small text prompt at the bottom of the screen ("E  Climb up"); off for a bare screen. */
+    prompt: true,
   },
 
   look: {
@@ -675,6 +882,7 @@ export const config = {
       playerSpawn: '#7CE07C',
       actorSpawn: '#E07CC5',
       cameraPoint: '#7CC0E0',
+      arrival: '#E0C27C',
     } as Record<string, string>,
     propColor: '#E8D9C0',
     selectedColor: '#FF6B3D',

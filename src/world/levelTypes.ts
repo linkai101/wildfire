@@ -4,8 +4,12 @@ export type Vec2 = [number, number];
 export type Vec3 = [number, number, number];
 
 export type Patch =
-  /** Blend ground toward a fixed height (or the natural height at the centre). */
-  | { kind: 'flatten'; center: Vec2; radius: number; height?: number; falloff?: number }
+  /**
+   * Blend ground toward a fixed height (or the natural height at the centre).
+   * `overPaths`: a building pad, levelled after the paths, so a trail or road
+   * ending beside it cannot tilt it.
+   */
+  | { kind: 'flatten'; center: Vec2; radius: number; height?: number; falloff?: number; overPaths?: boolean }
   /** Add (or with a negative amount, remove) a smooth mound. */
   | { kind: 'raise'; center: Vec2; radius: number; amount: number };
 
@@ -66,7 +70,8 @@ export interface LevelProp {
   params?: Record<string, unknown>;
 }
 
-export type MarkerKind = 'playerSpawn' | 'actorSpawn' | 'cameraPoint';
+/** `arrival`: where an interaction puts the player (y is the feet's height above the ground). */
+export type MarkerKind = 'playerSpawn' | 'actorSpawn' | 'cameraPoint' | 'arrival';
 
 export interface LevelMarker {
   id: string;

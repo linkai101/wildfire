@@ -40,10 +40,12 @@ const MARKERS: { kind: MarkerKind; label: string }[] = [
   { kind: 'playerSpawn', label: 'Player spawn' },
   { kind: 'actorSpawn', label: 'Actor spawn' },
   { kind: 'cameraPoint', label: 'Camera point' },
+  { kind: 'arrival', label: 'Arrival (interaction target)' },
 ];
 
 const PROP_LABELS: Record<string, string> = {
   lookoutTower: 'Lookout tower',
+  lookoutInterior: 'Lookout cab interior',
   rock: 'Rock (procedural)',
   boulder: 'Boulder (procedural)',
 };
@@ -79,7 +81,7 @@ export function buildPalette(propTypeNames: string[]): PlaceTemplate[] {
   }
 
   // Imported town models, one entry each.
-  const TOWN_GROUPS: Record<TownModelKind, string> = { house: 'Houses', store: 'Stores', civic: 'Buildings', streetProp: 'Street furniture', car: 'Cars' };
+  const TOWN_GROUPS: Record<TownModelKind, string> = { house: 'Houses', store: 'Stores', civic: 'Buildings', streetProp: 'Street furniture', car: 'Cars', furniture: 'Interior', tabletop: 'Interior' };
   for (const [model, def] of Object.entries(townModels)) {
     out.push({
       kind: 'prop',
@@ -113,7 +115,7 @@ export function buildPalette(propTypeNames: string[]): PlaceTemplate[] {
       idBase: m.kind,
       randomYaw: false,
       icon: config.minimap.markerColors[m.kind],
-      make: (x, z, yaw) => ({ id: '', kind: m.kind, position: [r(x), config.camera.eyeHeight, r(z)], rotationY: r(yaw) }),
+      make: (x, z, yaw) => ({ id: '', kind: m.kind, position: [r(x), m.kind === 'arrival' ? 0 : config.camera.eyeHeight, r(z)], rotationY: r(yaw) }),
     });
   }
 

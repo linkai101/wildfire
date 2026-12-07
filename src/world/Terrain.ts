@@ -14,6 +14,8 @@ import type { WorldFields } from './fields';
 import type { Rect } from './levelTypes';
 import { inRect, rectDistance } from './levelTypes';
 import { smoothstep } from './noise';
+import { gridSurfaceHeight } from './gridHeight';
+import type { HeightSampler } from './HeightSampler';
 
 interface GridSpec {
   x0: number;
@@ -211,6 +213,19 @@ export class Terrain {
     const w = config.world;
     const a = Math.ceil(w.apron / w.chunkSize) * w.chunkSize;
     return { minX: playable.minX - a, minZ: playable.minZ - a, maxX: playable.maxX + a, maxZ: playable.maxZ + a };
+  }
+
+  /**
+   * Ground height at (x, z) as the coarsest mesh drawn there shows it (the far
+   * chunk LOD inside the apron, the outer landscape beyond), for placing
+   * distant props so they do not float over a sagging coarse hilltop.
+   */
+  static coarseHeight(sampler: Pick<HeightSampler, 'height'>, playable: Rect, x: number, z: number): number {
+    const w = config.world;
+    const e = Terrain.extentOf(playable);
+    // The outer grid starts a whole number of cells from the chunks' corner, so both line up with it.
+    const res = inRect(e, x, z) ? w.farRes : w.outerRes;
+    return gridSurfaceHeight((px, pz) => sampler.height(px, pz), e.minX, e.minZ, res, x, z);
   }
 
   /** `playable`: the map's square (a whole number of chunks). */

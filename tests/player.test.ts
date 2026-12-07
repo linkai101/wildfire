@@ -1,11 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { config } from '../src/config';
 import { ContextStack, actionsForCode, defaultBindings } from '../src/core/InputContexts';
-import { approach, directionFactor, landingDip, slopeFactor, smoothVelocity, targetVelocity, uphillRampScale } from '../src/player/movement';
+import { approach, directionFactor, landingDip, onTerrain, slopeFactor, smoothVelocity, targetVelocity, uphillRampScale } from '../src/player/movement';
 
 const cfg = config.player;
 
 describe('movement', () => {
+  it('lets the terrain slope count only on the terrain, not on a deck or the lookout above it', () => {
+    const p = config.player;
+    expect(onTerrain(10, 10, p)).toBe(true);
+    // Feet a little off a coarse heightfield (its triangles sag between samples) still count as on it.
+    expect(onTerrain(10.15, 10, p)).toBe(true);
+    expect(onTerrain(9.9, 10, p)).toBe(true);
+    // The catwalk, 14 m up: level, whatever the hill under it does.
+    expect(onTerrain(10 + config.buildings.lookout.deckHeight, 10, p)).toBe(false);
+    expect(onTerrain(10 + p.structureClearance + 0.01, 10, p)).toBe(false);
+  });
+
   it('ramps up quicker uphill, never slower, with the grade capped', () => {
     const p = config.player;
     expect(uphillRampScale(0, p)).toBe(1);

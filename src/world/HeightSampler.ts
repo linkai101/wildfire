@@ -94,6 +94,8 @@ export class HeightSampler {
   private patches: Patch[];
   private paths: PreparedPath[];
   private patchCentreHeights: number[];
+  /** Indices of the flatten patches applied after the paths. */
+  private pads: number[];
 
   /** The valley floor: the walls start past its edge. */
   private basin: Rect;
@@ -115,6 +117,7 @@ export class HeightSampler {
     // A flatten levels to the ground as shaped by the patches before it.
     this.patchCentreHeights = [];
     this.patches.forEach((p, i) => this.patchCentreHeights.push(this.patchedHeight(p.center[0], p.center[1], i)));
+    this.pads = this.patches.flatMap((p, i) => (p.kind === 'flatten' && p.overPaths ? [i] : []));
     this.paths = level.paths.map((p) => this.preparePath(p));
     this.waterLevel = this.lake ? this.computeWaterLevel() : null;
   }
@@ -221,15 +224,27 @@ export class HeightSampler {
       const p = this.patches[i];
       const d = Math.hypot(x - p.center[0], z - p.center[1]);
       if (d >= p.radius) continue;
-      const w = 1 - smoothstep(0, 1, d / p.radius);
       if (p.kind === 'raise') {
-        h += p.amount * w;
-      } else {
-        const target = p.height ?? this.patchCentreHeights[i];
-        const inner = clamp(p.falloff ?? 0.5, 0.01, 0.99);
-        const k = 1 - smoothstep(inner, 1, d / p.radius);
-        h = lerp(h, target, k);
+        h += p.amount * (1 - smoothstep(0, 1, d / p.radius));
+      } else if (!p.overPaths) {
+        h = this.flattenTo(h, d, p, i);
       }
+    }
+    return h;
+  }
+
+  private flattenTo(h: number, d: number, p: Extract<Patch, { kind: 'flatten' }>, i: number): number {
+    const target = p.height ?? this.patchCentreHeights[i];
+    const inner = clamp(p.falloff ?? 0.5, 0.01, 0.99);
+    return lerp(h, target, 1 - smoothstep(inner, 1, d / p.radius));
+  }
+
+  /** Building pads (flatten with overPaths), over the ground with its paths in. */
+  private padded(x: number, z: number, h: number): number {
+    for (const i of this.pads) {
+      const p = this.patches[i] as Extract<Patch, { kind: 'flatten' }>;
+      const d = Math.hypot(x - p.center[0], z - p.center[1]);
+      if (d < p.radius) h = this.flattenTo(h, d, p, i);
     }
     return h;
   }
@@ -353,7 +368,7 @@ export class HeightSampler {
     let h = acc.wSum > 0 ? lerp(base, acc.ySum / acc.wSum, acc.wMax) : base;
     // A worn trail sits a little below its banks; roads are level.
     if (nearest.d < Infinity) h -= this.cfg.pathDip[nearest.surface] * (1 - smoothstep(0, nearest.halfWidth, nearest.d));
-    return h;
+    return this.pads.length ? this.padded(x, z, h) : h;
   }
 
   private computeWaterLevel(): number {

@@ -25,6 +25,8 @@ import { Overlay } from '../debug/Overlay';
 import { PhysicsWorld } from '../physics/PhysicsWorld';
 import { CameraRig } from '../player/CameraRig';
 import { PlayerController } from '../player/PlayerController';
+import { Fader } from '../ui/Fader';
+import { InteractPrompt } from '../ui/InteractPrompt';
 import { PauseMenu } from '../ui/PauseMenu';
 import type { World } from '../world/World';
 import { KitLibrary } from '../world/kit/KitLibrary';
@@ -34,6 +36,8 @@ import type { Level, LevelMarker } from '../world/levelTypes';
 import { contextFor, loadWorld, resolveMapId } from '../world/maps';
 import { mapUrl, type WorldContext, type WorldMapEntry } from '../world/worldDef';
 import { EventBus, type GameEvents } from './EventBus';
+import type { ContextToken } from './InputContexts';
+import { FadeTransition, interactablesFrom, pickInteractable, type Interactable } from './interactions';
 import { Input } from './Input';
 import { Stage } from './Stage';
 
@@ -83,6 +87,13 @@ export class Game {
   private acc = 0;
   private last = performance.now();
   private frame = 0;
+  /** Interactable triggers (src/core/interactions.ts) and the fade that carries the player to an arrival marker. */
+  private interactables: Interactable[];
+  private markers: Map<string, LevelMarker>;
+  private fade = new FadeTransition(config.interact);
+  private fader = new Fader(config.interact.fadeColor);
+  private prompt = new InteractPrompt();
+  private using: { it: Interactable; token: ContextToken } | null = null;
 
   private constructor(
     container: HTMLElement,
@@ -140,6 +151,8 @@ export class Game {
       if (!this.input.pointerLocked && !this.menu.isOpen && !this.shotMode && !forPanel) this.menu.open('pause');
     });
 
+    this.interactables = interactablesFrom(level.triggers, (x, z) => this.world.sampler.height(x, z));
+    this.markers = new Map(level.markers.map((m) => [m.id, m]));
     this.placeStart(level);
     if (!this.shotMode) this.menu.open('title');
 
@@ -163,6 +176,54 @@ export class Game {
     this.player.teleport(x, this.world.sampler.height(x, z), z, m.rotationY ?? 0);
     this.player.pitch = 0;
     this.physics.updateStreaming(x, z, true);
+  }
+
+  /** Put the player at an arrival marker: feet at the ground plus the marker's y, facing its rotation. */
+  arriveAt(m: LevelMarker): void {
+    const [x, y, z] = m.position;
+    this.player.teleport(x, this.world.sampler.height(x, z) + y, z, m.rotationY ?? 0);
+    this.player.pitch = 0;
+    this.physics.updateStreaming(x, z, true);
+  }
+
+  /**
+   * The interact key: show the prompt for what is in reach; on a press, hand
+   * input to the cinematic context, fade out, move the player, fade back in.
+   */
+  private updateInteraction(dt: number): void {
+    const pressed = this.input.pressed('interact');
+    if (this.fade.busy) {
+      const r = this.fade.update(dt);
+      this.fader.set(r.alpha, config.interact.fadeColor);
+      const u = this.using;
+      if (r.swap && u?.it.goto) {
+        const m = this.markers.get(u.it.goto);
+        if (m) this.arriveAt(m);
+        else console.warn(`interaction ${u.it.id}: no marker ${u.it.goto}`);
+      }
+      if (r.done && u) {
+        this.input.contexts.pop(u.token);
+        this.using = null;
+        this.events.emit('interact', { trigger: u.it.id, to: u.it.goto });
+      }
+      return;
+    }
+    const live = !this.shotMode && this.input.contexts.top === 'gameplay' && this.rig.mode === 'player';
+    let target: Interactable | null = null;
+    if (live && this.interactables.length) {
+      const e = this.camera.position;
+      this.camera.getWorldDirection(_fwd);
+      target = pickInteractable(this.interactables, [e.x, e.y, e.z], [_fwd.x, _fwd.y, _fwd.z], config.interact);
+    }
+    this.prompt.show(config.interact.prompt && target ? (target.prompt ?? 'Use') : null);
+    if (!pressed || !target) return;
+    if (!target.goto) {
+      this.events.emit('interact', { trigger: target.id, to: null });
+      return;
+    }
+    this.prompt.show(null);
+    this.using = { it: target, token: this.input.contexts.push('cinematic') };
+    this.fade.start(config.interact);
   }
 
   private loadPhysics(): void {
@@ -261,6 +322,7 @@ export class Game {
       alpha = this.acc / STEP;
     }
 
+    if (!this.menu.isOpen) this.updateInteraction(dt);
     this.rig.update(dt, alpha);
     const cam = this.camera.position;
     this.physics.updateDebug();

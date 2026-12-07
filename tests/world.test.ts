@@ -200,3 +200,19 @@ describe('composing the world', () => {
     }
   });
 });
+
+describe('the lookout tower', () => {
+  it('stands on level ground in its own map, and in every map that sees it', async () => {
+    const { propTypes, footingsOf } = await import('../src/world/PropRegistry');
+    const def = propTypes.lookoutTower;
+    for (const id of Object.keys(maps)) {
+      const ctx = composeWorld(world, maps, id, { basinMargin: config.height.basinMargin });
+      const s = new HeightSampler(mergeGround(maps[id], ctx), config.height, ctx.basin);
+      const towers = [...maps[id].props, ...ctx.props].filter((p) => p.type === 'lookoutTower');
+      for (const t of towers) {
+        const hs = footingsOf(def, t.params ?? {}, [t.position[0], t.position[2]], t.rotationY, t.scale).map(([x, z]) => s.height(x, z));
+        expect(Math.max(...hs) - Math.min(...hs), `${t.id} in ${id}`).toBeLessThan(0.05);
+      }
+    }
+  });
+});

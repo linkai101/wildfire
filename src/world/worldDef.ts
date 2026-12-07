@@ -47,7 +47,7 @@ export interface WorldContext {
   zones: LevelZone[];
   /** The world's lake, when another map holds it. */
   lake?: LakeDef;
-  /** The other maps' props outside the active map, drawn as distant scenery (kit models left out). */
+  /** The other maps' props outside the active map, drawn as distant scenery (kit models and interiors, `params.interior`, left out). */
   props: LevelProp[];
   /** Circles the other maps keep clear of trees (dressing areas with clearVegetation). */
   clearings: { x: number; z: number; r: number }[];
@@ -89,7 +89,7 @@ export function composeWorld(world: WorldDef, maps: Record<string, Level>, activ
     zones: [...world.zones, ...others.flatMap((e) => e.level.zones)],
     lake: others.find((e) => e.level.terrain.lake)?.level.terrain.lake,
     // Not inside the active map's play area, where they would stand without colliders.
-    props: others.flatMap((e) => e.level.props.filter((p) => p.type !== 'kit' && !pointInPolygon(p.position[0], p.position[2], activeArea))),
+    props: others.flatMap((e) => e.level.props.filter((p) => p.type !== 'kit' && !p.params?.interior && !pointInPolygon(p.position[0], p.position[2], activeArea))),
     clearings,
   };
 }
