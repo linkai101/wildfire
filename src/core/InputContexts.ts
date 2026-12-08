@@ -3,7 +3,7 @@
  *
  * Actions are named intents (moveForward, sprint, pause...). Bindings map
  * actions to key codes (data only, so rebinding is a data change). A stack of
- * contexts (gameplay, menu, cinematic, editor) decides which actions are live:
+ * contexts (gameplay, driving, menu, cinematic, editor) decides which actions are live:
  * only the top context's actions fire. Pushes return a token; pops must hand
  * the token back, so unbalanced pops are caught immediately.
  */
@@ -25,9 +25,12 @@ export type Action =
   | 'toggleMinimap'
   | 'debugSpotFire'
   | 'debugSuppress'
-  | 'interact';
+  | 'debugPlaceEngine'
+  | 'interact'
+  | 'spray'
+  | 'nozzlePattern';
 
-export type InputContext = 'gameplay' | 'menu' | 'cinematic' | 'editor';
+export type InputContext = 'gameplay' | 'driving' | 'menu' | 'cinematic' | 'editor';
 
 export type Bindings = Record<Action, string[]>;
 
@@ -50,12 +53,18 @@ export const defaultBindings: Bindings = {
   /** Wildfire testing: light a spot fire ahead (I), hold to put fire out ahead (F). */
   debugSpotFire: ['KeyI'],
   debugSuppress: ['KeyF'],
+  /** Vehicles testing: put the fire engine where you look (G). */
+  debugPlaceEngine: ['KeyG'],
   interact: ['KeyE'],
+  /** The hose: hold to open the nozzle; switch straight stream and fog. Mouse buttons are Mouse0 (left), Mouse2 (right). */
+  spray: ['Mouse0'],
+  nozzlePattern: ['Mouse2', 'KeyR'],
 };
 
 /** Which actions each context lets through. Debug toggles stay live everywhere. */
 export const contextActions: Record<InputContext, Action[]> = {
-  gameplay: ['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'sprint', 'jump', 'ascend', 'descend', 'look', 'pause', 'toggleDebugPanel', 'toggleStats', 'toggleFreeFly', 'toggleMinimap', 'debugSpotFire', 'debugSuppress', 'interact'],
+  gameplay: ['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'sprint', 'jump', 'ascend', 'descend', 'look', 'pause', 'toggleDebugPanel', 'toggleStats', 'toggleFreeFly', 'toggleMinimap', 'debugSpotFire', 'debugSuppress', 'debugPlaceEngine', 'interact', 'spray', 'nozzlePattern'],
+  driving: ['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'look', 'pause', 'interact', 'toggleDebugPanel', 'toggleStats', 'toggleMinimap'],
   menu: ['pause', 'toggleDebugPanel', 'toggleStats', 'toggleMinimap'],
   cinematic: ['pause', 'toggleStats', 'toggleMinimap'],
   editor: ['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'sprint', 'ascend', 'descend', 'look', 'toggleDebugPanel', 'toggleStats', 'toggleMinimap'],

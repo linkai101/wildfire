@@ -12,12 +12,14 @@
  * writes entity -> root, `readTransform` root -> entity, and y is always an
  * offset above the ground, as in level.json.
  */
-import { BoxGeometry, ConeGeometry, CylinderGeometry, FrontSide, Group, Mesh, MeshBasicMaterial, type Object3D, type Raycaster, SphereGeometry } from 'three';
+import { type BufferGeometry, BoxGeometry, ConeGeometry, CylinderGeometry, FrontSide, Group, Mesh, MeshBasicMaterial, type Object3D, type Raycaster, SphereGeometry } from 'three';
 import { config } from '../config';
 import { createStylisedMaterial, type StylisedMaterialHandle } from '../art/StylisedMaterial';
 import { townAtlas } from '../world/town/TownModels';
 import type { World } from '../world/World';
 import { propTypes } from '../world/PropRegistry';
+import { buildFireEngine, buildFireEngineWheel } from '../world/props/fireEngine';
+import { fireEngineLayout } from '../vehicles/fireEngineLayout';
 import type { KitLibrary } from '../world/kit/KitLibrary';
 import { KitStyles, prepareKitModel } from '../world/kit/KitStyles';
 import { kitModels, kitPropModel, styleKey } from '../world/kit/manifest';
@@ -37,6 +39,8 @@ const UNIT_SPHERE = new SphereGeometry(1, 24, 16);
 const UNIT_COLUMN = new CylinderGeometry(1, 1, 1, 48, 1, true);
 const POST = new CylinderGeometry(0.04, 0.04, 1, 6);
 const ARROW = new ConeGeometry(0.18, 0.5, 10).rotateX(-Math.PI / 2).translate(0, 0, -0.55);
+
+let vehicleGeo: { body: BufferGeometry; wheel: BufferGeometry } | null = null;
 
 export class EntityViews {
   readonly group = new Group();
@@ -235,6 +239,22 @@ export class EntityViews {
     const post = new Mesh(POST, mat);
     post.name = 'post';
     root.add(head, arrow, post);
+    if (m.kind === 'vehicleSpot') root.add(this.vehicleGhost());
+  }
+
+  /** A vehicle spot shows the fire engine parked on it (markers face -Z, the model +Z). Geometry shared, not owned. */
+  private vehicleGhost(): Group {
+    vehicleGeo ??= { body: buildFireEngine(), wheel: buildFireEngineWheel() };
+    const g = new Group();
+    g.rotation.y = Math.PI;
+    g.add(new Mesh(vehicleGeo.body, this.propMat.material));
+    for (const w of fireEngineLayout(config.vehicles.fireEngine).wheels) {
+      const mesh = new Mesh(vehicleGeo.wheel, this.propMat.material);
+      mesh.position.set(...w.pos);
+      mesh.scale.x = w.widthScale;
+      g.add(mesh);
+    }
+    return g;
   }
 
   /** Unknown prop type or missing model: a small box so it can still be selected. */

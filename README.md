@@ -20,6 +20,8 @@ The plan is in [`PLAN.md`](PLAN.md).
   - The town's houses, church and barn come from the "Low-poly Buildings & Village" pack. Its stores, street furniture and cars come from KayKit City Builder Bits (CC0). See [Town models](#town-models). Other buildings (the fire station, the cabin) are still placeholder blocks. All trees and the dressing come from the Stylized Nature MegaKit (CC0).
 - **Still open in M1:** an integrated-GPU performance pass.
 - **Wildfire** (see [Wildfire](#wildfire)): authored fires per stage (burning, smouldering, burned, scorched areas), flames, smoke columns, embers, burn scars on ground and trees, fire light and smoke haze, and the base for putting fires out. Presets in the debug panel.
+- **Vehicles** (see [Vehicles](#vehicles)): a procedural fire engine, put on the map from the debug panel, that you can drive in third person (see [Driving](#driving)).
+- **Hoses** (see [Hoses and drafting](#hoses-and-drafting)): take the hose out at the back of the engine (the water comes on with it), put out spot fires with a straight stream or fog, and fill the tank from the lake in one step.
 - **The world editor** is at `/editor` (see [World editor](#world-editor)): place, move, rotate, scale and delete kit models, props, markers, triggers and dressing areas, with undo and save to the open map's file.
 - The narrative scaffolding comes in M3.
 
@@ -44,6 +46,7 @@ npm run shots -- --biome californiaFoothills
 npm run shots -- --cam "x,heightAboveGround,z,yawRad,pitchDeg;..."   # scouting shots
 npm run shots -- --editor --map town                 # the world editor -> screenshots/town__editor.png
 npm run shots -- --map fire-camp --fire ridge-run    # with a wildfire scene loaded (-> ...__fire-ridge-run.png)
+npm run shots -- --map fire-camp --engine engine_lake   # with the fire engine at a spot (-> ...__engine-engine_lake.png)
 ```
 
 The harness starts Vite, opens headless Chromium (ANGLE/Metal on macOS), waits for `window.__gameReady`, and saves a PNG for every view of every map (`<map>__<view>__<preset>.png`). The views are camera positions in `scripts/shot-views.json`, written by `scripts/build-world.ts` (`view(...)` in each map's section) and opened with `?cam=`. It also writes a labelled `screenshots/contact.png`. Compare the shots with `reference/` after every visual change.
@@ -55,10 +58,14 @@ The harness starts Vite, opens headless Chromium (ANGLE/Metal on macOS), waits f
 | Capture mouse / look | click **Begin**, then mouse |
 | Walk / hurry | WASD or arrows / hold Shift |
 | Jump | Space |
-| Use (climb the lookout tower, climb down) | E, when its prompt shows |
+| Use (climb the lookout tower, climb down, the fire engine's hose, suction intake and driver's door) | E, when its prompt shows |
+| Spray (while holding the hose nozzle) | hold left mouse |
+| Nozzle: straight stream / fog | R or right mouse |
+| Driving: drive / reverse (S brakes first), steer, look round | W / S, A / D, mouse |
+| Exit the engine (when nearly stopped) | E |
 | Pause (volume, sensitivity, invert Y, head-bob) | Esc |
 
-The interact prompt is the only on-screen text in play; `interact.prompt: false` hides it. Menu settings persist in `localStorage`. Jumping is `player.allowJump` (with coyote time and a jump buffer).
+The interact prompt is the only on-screen text in play, apart from the controls hint while you hold the hose or drive; `interact.prompt: false` hides it. Menu settings persist in `localStorage`. Jumping is `player.allowJump` (with coyote time and a jump buffer).
 
 ### Debug keys (only with `?debug=1`)
 
@@ -69,6 +76,7 @@ The interact prompt is the only on-screen text in play; `interact.prompt: false`
 | Minimap of the playable area (north up; player arrow and view wedge) | M |
 | Free fly: toggle / up / down / fast | ` (backquote) / Space or E / Q or C / Shift |
 | Wildfire: light a spot fire / put fire out (hold), both where you look | I / F |
+| Put the fire engine where you look (moves it if it is out) | G |
 
 Without the flag none of these exist, and the keys do nothing. While the debug panel is open, Esc frees the mouse for the panel instead of pausing; click the game to look around again. Free fly goes anywhere. Turning it off drops the player on the ground under the camera, unless that is deep water or outside the play area (then the player stays where they were). The level editor is a separate route (`/editor`), not a key.
 
@@ -87,6 +95,7 @@ The minimap (`src/debug/Minimap.ts`) covers only the playable square. Its ground
 - `?cam=x,h,z,yaw,pitch` is a deterministic capture from any position. `h` is the height above the ground and pitch is in degrees.
 - `?debug=1` turns on the debug tools: the debug panel, the stats overlay, the minimap and free fly.
 - `?fire=ridge-run` loads a wildfire scene from `src/data/fire-scenes.json` at start.
+- `?engine=engine_station` parks the fire engine at that vehicle spot at start (see [Vehicles](#vehicles)).
 
 ## Debug panel
 
@@ -95,6 +104,7 @@ Open the game with `?debug=1` and press **H** (`src/debug/DebugPanel.ts`). It is
 - **Tools**: free fly, stats overlay, minimap and collider lines, each with an ON/OFF tag.
 - **Time of day**: a dropdown of art presets (it blends live) and the blend time.
 - **Settings**: render scale and field of view. To add more, add entries to the `SETTINGS` list at the top of the file.
+- **Engine**: a dropdown of this map's vehicle spots ("No engine" takes it away) and **Place here** (same as G). There is one engine: placing it again moves it.
 - **Fire**: a dropdown of fire scenes (`src/data/fire-scenes.json`; "No fire" clears), **Spot fire** (same as I) and **Put out** (puts out the spot fire nearest where you look, at once; hold F to put fire out gradually). Both aim where the view meets the ground (`config.fire.debug`). Fire look values are in `config.fire`.
 
 All UI text (debug panel, pause menu, stats overlay) uses the **Kulim Park** Google Font (SIL Open Font License), loaded in `index.html` and exposed as the CSS variable `--font`.
@@ -312,6 +322,49 @@ The rest of the world is still there in the distance, so the lookout sees the to
   - **Embers** (`Embers.ts`): sparks from flames within `embers.range`.
   - **Haze:** the scene's haze, plus more near big fires (`haze.*`), tints the sky toward the smoke colour, thickens the fog and dims the sun's glow.
 - **Cost:** with no fire, the shaders skip all fire work (`uFireOn`) and nothing is picked or uploaded. With fire, there are three extra draws. Sites are re-picked twice a second or after moving `refreshDistance`.
+
+## Vehicles
+
+The fire engine (`src/vehicles/`, model in `src/world/props/fireEngine.ts`) is a wildland engine in the world's low-poly, flat-coloured style: a crew cab behind a long hood with a brush guard and a light bar, a compartment body with roll-up doors, the pump panel at the back, a booster hose reel, a ladder and two hard suction hoses on top. It is an original design with no markings. Every size and colour is in `config.vehicles.fireEngine`.
+
+- **Placing it.** There is one engine, and it is not on the map until you put it there. In the debug panel's **Engine** section (`?debug=1`, then H), pick a spot from the dropdown or press **Place here** (or G) to drop it where you look, facing away from you. Placing it again moves it, and "No engine" takes it away. `?engine=<spot>` parks it at start (screenshot views use this). In code: `game.vehicles.placeAtSpot(id)`, `placeAt(x, z, yaw)`, `remove()`.
+- **Spots** are markers of kind `vehicleSpot`, made in `scripts/build-world.ts`: `engine_station` (town, on a pad beside the fire station), `engine_landing` (fire camp turnaround) and `engine_lake` (the lake's west shore, its back to the water for drafting). Like other markers, they can be moved and turned in the editor. A spot faces the way its arrow points, the editor draws the engine on it, and trees and dressing keep `vehicles.spotClearance` away from it.
+- **In the world** (`Vehicles.ts`): each vehicle is its own mesh (body plus four wheels) and a kinematic Rapier body (three boxes), not part of the merged static props, so it can move at any time. `setPose(x, z, yaw)` sets it on the ground and roads under its wheels (pitch and roll from `groundPose.ts`) and turns the wheels by the distance moved. `setSteer(angle)` turns the front wheels.
+- **State** (pure and tested):
+  - `VehicleState.ts`: the driver (`enter`/`exit`, used by driving); hose lines on the discharges and the reel (`connectLine`); the water supply (`connectHydrant` on any intake, `startDraft` on the suction intake); the tank (`pump`, refilled by a hydrant or a draft); `canMove` (false while anything is coupled); and `snapshot`/`restore` for saves. Each action returns `{ ok }` or a reason (`not-allowed`, `port-busy`, `wrong-port`...). The engine allows everything while it is on the map (`setCapabilities` is there for later play to limit it). Each change emits a `vehicle:*` event.
+  - Ports and named points (`fireEngineLayout.ts`): `discharge-left`/`-right` and `intake-rear` (suction) on the pump panel, `intake-side` (hydrant), `reel`, `driverDoor`, `driverEye`. Use `vehicle.anchor(name)` for world positions and `anchorDirection` for which way a coupling faces.
+  - Water (`waterSources.ts`, `Vehicles.waterSource`): the nearest town hydrant within `vehicles.water.hydrantReach`. For a suction intake it also finds the nearest water deep enough to draft from within the suction hose's length and lift.
+- The debug overlay (F3) shows where the engine is, its tank, its water supply, the pump, priming and charged lines, and the hose (pattern, pressure, where the water lands).
+
+## Driving
+
+E at the driver's door (it glows; the prompt reads **Drive**, or **Stow everything and drive** when the hose is out, the water is on or the suction is in the lake) gets in. Anything coupled is stowed first: a real engine does not drive off with lines out. The camera goes to third person behind the truck.
+
+- **Controls.** W drives, S brakes and then backs up, A / D steer. The mouse moves the camera round the truck; after `camera.recenterDelay` s without the mouse while moving it swings back behind. E (**Exit**) gets out once it is below `exitSpeed`, beside the driver's door, facing the way the truck points; the parking brake goes on, so a parked truck does not move. The controls show at the bottom centre while driving, each key in its own square.
+- **Handling** (`src/vehicles/driving.ts`, pure, tests in `tests/driving.test.ts`): a bicycle model. Throttle eases off toward `maxSpeed` (16 m/s, about 58 km/h); pressing against the way it rolls brakes first, then reverses up to `maxReverse`; with no pedal it coasts down. The front wheels turn at `steerRate`, less at speed (`steerAtSpeed`), and it turns about the rear axle on its real wheelbase. The body sits on the ground and roads under its wheels each step (`groundPose.ts`), drawn between steps (`Vehicle.interpolate`), with the wheels turning and steering.
+- **Hills.** It drives onto ground up to `maxSlope` (about 36°; most of the maps' hills are under that). Climbing, its top speed falls toward `hillSpeed` of top speed at the steepest grade, so it crawls up in low gear; off the pedals it feels `roll` of gravity along the slope, so it runs on downhill and rolls back on a steep climb, but stays put on gentle ground.
+- **What stops it** (`DriveSystem.ts`): before each move the truck's box (lifted `clearance` m, so kerbs do not count) is tested against what the player bumps into: trees, rocks, buildings, props and the lake's deep water (`PhysicsWorld.overlapsBox`). It also stops at the play area's edge and on ground steeper than `maxSlope`. The debug overlay (F3) shows the speed and what stopped it. Blocked, it stops, or bounces back a little at speed (`bounce`). Parked against something, it can still drive out.
+- While you drive, the player's capsule rides along without colliding, so collider streaming, the fire and the minimap follow the truck. Taking the engine away or moving it from the debug panel puts you back on foot.
+- Every number is in `config.vehicles.driving` (with `camera` for the third-person view).
+
+## Hoses and drafting
+
+The hose (`src/hose/`) follows how a wildland engine crew works a booster line, simplified so each step is one press of E at a part of the truck. The part you are aimed at glows faintly the moment you aim at it, breathing slowly (`hose.highlight`; `fade` > 0 fades it in and out) and the prompt says in plain words what E will do. Every number is in `config.hose` and `config.vehicles.fireEngine` (`tankCapacity`, `refillRate`, `primeTime`).
+
+Both are at the back of the truck:
+
+| Part | E does |
+| --- | --- |
+| **The hose** (hangs down the back on the right, its nozzle on the tailboard) | **Deploy hose** (the water to it comes on) / **Stow hose** (and it is shut off) |
+| **Suction intake** (low middle; only shows near water deep enough to draft from) | **Fill tank from lake** / **Stop filling from lake** |
+
+- **Deploying the hose.** You get the nozzle; the 1" booster line (`hose.length`, 61 m) comes off the reel on the roof, over the back and tailboard, and lies where you walk, following the drawn ground and roads (`hose.lay`). Walk back over it and the slack is taken up; at full length it pulls taut, then stops you.
+- **Spraying.** At the bottom centre, under the interact prompt: while you hold the hose, its controls (Spray on the left mouse button, R to switch the pattern). The hose runs back from the nozzle under your arm (`hose.hand.carry`, `carryBack`), out of sight ahead. Above them, the water tank (a drop, then litres) while the hose is out, or while filling from the lake; or, when you try to spray with no water coming, why, in yellow ("The water tank is empty"), for `hose.hintLinger` seconds. `hose.hint: false` hides it all. Hold left mouse to spray; R or right mouse switches a **straight stream** (narrow; about 21 m at its best angle) and **wide fog** (about 7 m). These match a real 1" booster line with a combination nozzle. Pressure builds over `hose.chargeTime` after the hose is taken out. The stream is a ballistic arc with drag (`stream.ts`). The nozzle points where you look, lifted `hose.aim.lift` (about 7°, as a nozzle is held a little high to carry the water), one-to-one with the view so the aim is easy to fine-tune (`nozzleElevation`): looking level it lands about 13 m out, 11° down about 7 m, 11° up about 17 m. It stays between `aim.minElevation` and `aim.maxElevation` (about 34°, so looking at the sky does not send the water straight up). The nozzle in hand turns to where the water will go, all the time you hold it, and follows the view over `aim.smooth` s. Each step's water is a parcel that flies its own path, so sweeping the nozzle bends the stream after it; its droplets leave with it and show where the core breaks up. Trees, rocks, buildings and the truck stop it (`PhysicsWorld.castSolid`), and it lands on the lake's surface; where it lands, `fire.extinguish` knocks the fire down over `nozzle.*.radius` at `rate`. Flow comes out of the 1900 L tank.
+- **Filling from the lake (drafting).** Park with the back of the truck to deep water (the `engine_lake` spot). One press at the suction intake lays the 6 m hard suction to a strainer in the water and primes the pump; after `primeTime` the pump draws from the lake and refills the tank at `refillRate`, also while you spray. It works only where the water is within `vehicles.water.suctionLength`, no more than `maxLift` (3 m) below the pump and at least `minDepth` deep. A hydrant in town (within `hydrantReach`) feeds the tank without priming.
+
+- **The water** (`hose.water`), drawn after the smoke and fogged like it, so it reads through a smoke column. A faceted, low-poly **core** (`StreamCore.ts`), drawn through the parcels in flight, holds together as a rope of water, thickening, then breaks up (`core.breakup` of the flight) into **droplets** (`WaterSpray.ts`, small lit spheres) and soft **mist** that drifts, rises a little and lies on the ground. Fog is a short, wide, faint cone of mist and droplets. Where the water lands, a splash of mist goes up. All of it is lit like the smoke: lit and shade colours, a sun glint, and a warm scatter when you look toward the sun. Droplets and mist near the camera fade out (`nearFade`, `mistNearFade`), so the spray never fills the screen.
+
+Moving or removing the engine uncouples everything and the hose goes back on the reel. Pieces: `hoseLay.ts` (the laid path, slack, leash; pure), `smoothPath.ts` (smoothing the laid path; pure), `stream.ts` (trajectory and pressure ramp; pure), `HoseSystem.ts` (interactions, flow, drawing), `src/vehicles/PartHighlight.ts` (the glow on the part aimed at, also the driver's door), `src/ui/HoseHint.ts` (the on-screen controls hint, also for driving), `TubeMesh.ts`, `StreamCore.ts` (the faceted core), `WaterSpray.ts` (droplets and mist as points, and the shared water shading), `nozzleModel.ts`. Tests in `tests/hose.test.ts`.
 
 ## World editor
 

@@ -5,6 +5,7 @@
  *  - Time of day: art preset dropdown (blends live) and the blend time
  *  - Settings: render scale and field of view
  *  - Wildfire: fire scene presets, spot fire / put out where you look
+ *  - Engine: park the fire engine at a spot, put it where you look, or take it away (one at a time)
  */
 import { config } from '../config';
 import type { ArtDirector } from '../art/ArtDirector';
@@ -23,6 +24,7 @@ export interface DebugHooks {
   minimap: Toggle;
   colliders: Toggle;
   fire?: FireHooks;
+  engine?: EngineHooks;
 }
 
 /** The game's wildfire, as the panel drives it. */
@@ -35,6 +37,18 @@ export interface FireHooks {
   spotAhead(): void;
   /** Put out the spot fire nearest where the view meets the ground. */
   putOutAhead(): void;
+}
+
+/** The fire engine, as the panel drives it. There is one: placing it again moves it. */
+export interface EngineHooks {
+  /** The map's vehicle spots. */
+  spots: { id: string; name: string }[];
+  /** A spot id, '@hand' when placed where you looked, or null when it is not on the map. */
+  current(): string | null;
+  /** Park it at a spot, or take it off the map (null). */
+  place(id: string | null): void;
+  /** Put it where the view meets the ground, facing away from you. */
+  placeAhead(): void;
 }
 
 /** A slider in the Settings section: label, config object, key, min, max, step, display. */
@@ -149,6 +163,7 @@ export class DebugPanel {
     for (const s of SETTINGS) root.append(slider(s.name, s, () => hooks.syncConfig()));
 
     if (hooks.fire) this.buildFire(root, hooks.fire);
+    if (hooks.engine) this.buildEngine(root, hooks.engine);
 
     document.body.appendChild(root);
   }
@@ -202,6 +217,43 @@ export class DebugPanel {
     this.valueRefresh.push(() => {
       if (document.activeElement !== select) select.value = fire.current() ?? '';
     });
+  }
+
+  private buildEngine(root: HTMLElement, engine: EngineHooks): void {
+    root.append(el('h2', '', 'Engine'));
+    const select = el('select', '');
+    const option = (value: string, label: string) => {
+      const o = el('option', '', label);
+      o.value = value;
+      select.append(o);
+      return o;
+    };
+    option('', 'No engine');
+    for (const s of engine.spots) option(s.id, s.name);
+    // Shown (not pickable) while the engine stands where it was put by hand.
+    const hand = option('@hand', 'Where you put it');
+    hand.disabled = true;
+    const sync = () => {
+      if (document.activeElement !== select) select.value = engine.current() ?? '';
+    };
+    sync();
+    select.addEventListener('change', () => {
+      engine.place(select.value || null);
+      select.blur();
+    });
+    root.append(select);
+    const btns = el('div', 'btns');
+    const b = el('button', 'btn', 'Place here');
+    b.append(el('kbd', '', 'G'));
+    b.addEventListener('click', () => {
+      engine.placeAhead();
+      sync();
+      b.blur();
+    });
+    btns.append(b);
+    root.append(btns);
+    // G moves it too.
+    this.valueRefresh.push(sync);
   }
 
   /** Re-read the tool toggles (changed by keyboard shortcuts). */

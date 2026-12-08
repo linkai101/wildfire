@@ -32,6 +32,16 @@
       "markings": false
     },
     {
+      "id": "fire_station_pad",
+      "points": [
+        [-1021, 66],
+        [-1021, 86]
+      ],
+      "width": 5,
+      "surface": "paved",
+      "markings": false
+    },
+    {
       "id": "cedar_ct",
       "points": [
         [-1078, 94.9],
@@ -4567,6 +4577,12 @@
       "kind": "playerSpawn",
       "position": [-880, 0, 90.9],
       "rotationY": 1.577
+    },
+    {
+      "id": "engine_station",
+      "kind": "vehicleSpot",
+      "position": [-1021, 0, 73],
+      "rotationY": -3.142
     }
   ],
   "triggers": [],

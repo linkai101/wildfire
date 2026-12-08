@@ -136,6 +136,12 @@
  },
  {
   "map": "town",
+  "id": "fire_engine",
+  "cam": [ -1010, 1.65, 86.2, 0.695 ],
+  "engine": "engine_station"
+ },
+ {
+  "map": "town",
   "id": "farm_road",
   "cam": [ -677, 1.65, 92, 0.062 ]
  },
@@ -188,6 +194,18 @@
   "map": "fire-camp",
   "id": "fire_site",
   "cam": [ -385, 1.65, -275, -1.805 ]
+ },
+ {
+  "map": "fire-camp",
+  "id": "engine_landing",
+  "cam": [ -377, 1.65, -239, 0.942 ],
+  "engine": "engine_landing"
+ },
+ {
+  "map": "fire-camp",
+  "id": "engine_lake",
+  "cam": [ -296, 1.65, -27, -2.356 ],
+  "engine": "engine_lake"
  },
  {
   "map": "lake-lookout",

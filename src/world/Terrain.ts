@@ -228,6 +228,16 @@ export class Terrain {
     return gridSurfaceHeight((px, pz) => sampler.height(px, pz), e.minX, e.minZ, res, x, z);
   }
 
+  /**
+   * Ground height at (x, z) as the near (detailed) mesh draws it: the grid's
+   * flat triangles, which sit below the smooth sampler on hilltops and above it
+   * in hollows. For things laid on the ground (a hose) that must not sink into it.
+   */
+  static nearHeight(sampler: Pick<HeightSampler, 'height'>, playable: Rect, x: number, z: number): number {
+    const e = Terrain.extentOf(playable);
+    return gridSurfaceHeight((px, pz) => sampler.height(px, pz), e.minX, e.minZ, config.world.nearRes, x, z);
+  }
+
   /** `playable`: the map's square (a whole number of chunks). */
   constructor(fields: WorldFields, playable: Rect, material: Material, depth: Material) {
     this.group.name = 'terrain';

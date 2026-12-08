@@ -90,8 +90,11 @@ export interface LevelProp {
   params?: Record<string, unknown>;
 }
 
-/** `arrival`: where an interaction puts the player (y is the feet's height above the ground). */
-export type MarkerKind = 'playerSpawn' | 'actorSpawn' | 'cameraPoint' | 'arrival';
+/**
+ * `arrival`: where an interaction puts the player (y is the feet's height above the ground).
+ * `vehicleSpot`: a place to park the fire engine (the debug panel lists them); y is ignored, and its front faces the way the marker does.
+ */
+export type MarkerKind = 'playerSpawn' | 'actorSpawn' | 'cameraPoint' | 'arrival' | 'vehicleSpot';
 
 export interface LevelMarker {
   id: string;

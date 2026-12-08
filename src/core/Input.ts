@@ -48,6 +48,16 @@ export class Input {
       this.held.add(e.code);
     });
     on('keyup', (e) => this.held.delete(e.code));
+    // Mouse buttons count as keys "Mouse0" (left), "Mouse2" (right), only while the pointer is captured
+    // (the click that captures it does nothing else).
+    on('mousedown', (e) => {
+      if (!this.pointerLocked) return;
+      const code = `Mouse${e.button}`;
+      for (const a of actionsForCode(this.bindings, code)) if (this.contexts.allows(a)) this.pressedQueue.add(a);
+      this.held.add(code);
+    });
+    on('mouseup', (e) => this.held.delete(`Mouse${e.button}`));
+    dom.addEventListener('contextmenu', (e) => e.preventDefault());
     on('blur', () => this.held.clear());
     on('mousemove', (e) => {
       if ((!this.pointerLocked && !this.dragLook) || !this.contexts.allows('look')) return;

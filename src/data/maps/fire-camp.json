@@ -417,6 +417,18 @@
       "kind": "playerSpawn",
       "position": [-392, 0, 100],
       "rotationY": 0.291
+    },
+    {
+      "id": "engine_landing",
+      "kind": "vehicleSpot",
+      "position": [-388, 0, -247],
+      "rotationY": 0
+    },
+    {
+      "id": "engine_lake",
+      "kind": "vehicleSpot",
+      "position": [-287, 0, -18],
+      "rotationY": 1.571
     }
   ],
   "triggers": [

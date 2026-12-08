@@ -41,6 +41,7 @@ const MARKERS: { kind: MarkerKind; label: string }[] = [
   { kind: 'actorSpawn', label: 'Actor spawn' },
   { kind: 'cameraPoint', label: 'Camera point' },
   { kind: 'arrival', label: 'Arrival (interaction target)' },
+  { kind: 'vehicleSpot', label: 'Vehicle spot (where a vehicle parks)' },
 ];
 
 const PROP_LABELS: Record<string, string> = {
@@ -115,7 +116,7 @@ export function buildPalette(propTypeNames: string[]): PlaceTemplate[] {
       idBase: m.kind,
       randomYaw: false,
       icon: config.minimap.markerColors[m.kind],
-      make: (x, z, yaw) => ({ id: '', kind: m.kind, position: [r(x), m.kind === 'arrival' ? 0 : config.camera.eyeHeight, r(z)], rotationY: r(yaw) }),
+      make: (x, z, yaw) => ({ id: '', kind: m.kind, position: [r(x), m.kind === 'arrival' || m.kind === 'vehicleSpot' ? 0 : config.camera.eyeHeight, r(z)], rotationY: r(yaw) }),
     });
   }
 

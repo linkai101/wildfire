@@ -3,16 +3,29 @@
  *  - player: eyes on the interpolated capsule, with head-bob, step roll,
  *    strafe roll, breathing sway, landing dip and a sprint FOV kick
  *  - free: debug free-fly camera (also used for screenshots)
+ *  - vehicle: third person behind a vehicle being driven; the mouse moves
+ *    the camera round it, and it swings back behind after a while
  *  - cinematic: pose driven by the director (M3)
  * Switching modes always blends; it never snaps.
  */
-import { Euler, PerspectiveCamera, Quaternion, Vector3 } from 'three';
+import { Euler, Matrix4, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { config } from '../config';
 import type { Input } from '../core/Input';
 import type { PlayerController } from './PlayerController';
 import { approach, landingDip } from './movement';
 
-export type CameraMode = 'player' | 'free' | 'cinematic';
+export type CameraMode = 'player' | 'free' | 'vehicle' | 'cinematic';
+
+/** What the vehicle camera follows, as drawn this frame. */
+export interface FollowTarget {
+  x: number;
+  y: number;
+  z: number;
+  /** Heading (radians, 0 = +Z). */
+  yaw: number;
+  /** Signed speed (m/s): it swings back behind only while moving. */
+  speed: number;
+}
 
 interface Pose {
   pos: Vector3;
@@ -25,6 +38,9 @@ const _e = new Euler(0, 0, 0, 'YXZ');
 const _v = new Vector3();
 const _fwd = new Vector3();
 const _right = new Vector3();
+const _pivot = new Vector3();
+const _up = new Vector3(0, 1, 0);
+const _look = new Matrix4();
 
 export class CameraRig {
   mode: CameraMode = 'player';
@@ -41,6 +57,10 @@ export class CameraRig {
   private roll = 0;
   private fov: number;
   private target: Pose = { pos: new Vector3(), quat: new Quaternion(), fov: 70 };
+  /** Vehicle camera: what it follows, the ground under it, and its orbit. */
+  private follow: (() => FollowTarget | null) | null = null;
+  private groundAt: ((x: number, z: number) => number) | null = null;
+  private orbit = { yaw: 0, pitch: 0, heading: 0, idle: 0 };
 
   constructor(
     readonly camera: PerspectiveCamera,
@@ -67,6 +87,21 @@ export class CameraRig {
     this.mode = mode;
   }
 
+  /** Follow a vehicle from behind (third person), blending in from the current pose. */
+  followVehicle(target: () => FollowTarget | null, groundAt: (x: number, z: number) => number): void {
+    this.follow = target;
+    this.groundAt = groundAt;
+    const t = target();
+    this.orbit = { yaw: 0, pitch: config.vehicles.driving.camera.pitch, heading: t?.yaw ?? 0, idle: 0 };
+    this.setMode('vehicle');
+  }
+
+  /** The way the camera faces now (radians, 0 = -Z, as the player's yaw). */
+  get viewYaw(): number {
+    _e.setFromQuaternion(this.camera.quaternion, 'YXZ');
+    return _e.y;
+  }
+
   /** Called when the player lands hard enough to feel it. */
   onLanded(speed: number): void {
     // A critically damped spring kicked with v0 peaks at v0 / (k e): solve for the wanted depth.
@@ -86,6 +121,8 @@ export class CameraRig {
       this.free.yaw += look.yaw;
       this.free.pitch = Math.max(-limit, Math.min(limit, this.free.pitch + look.pitch));
       this.freePose(dt, this.target);
+    } else if (this.mode === 'vehicle') {
+      this.vehiclePose(dt, look, this.target);
     } else {
       this.target.pos.copy(this.cinematic.pos);
       this.target.quat.copy(this.cinematic.quat);
@@ -143,6 +180,36 @@ export class CameraRig {
     const fovTarget = config.render.fov + f.sprintFovKick * p.sprintT * Math.min(1, p.speed / config.player.sprintSpeed);
     this.fov += (fovTarget - this.fov) * approach(dt, f.fovSmoothing);
     out.fov = this.fov;
+  }
+
+  private vehiclePose(dt: number, look: { yaw: number; pitch: number }, out: Pose): void {
+    const t = this.follow?.();
+    if (!t) return;
+    const c = config.vehicles.driving.camera;
+    const o = this.orbit;
+    // The mouse moves the camera round; looking up brings it lower.
+    o.yaw += look.yaw;
+    o.pitch = Math.max(c.minPitch, Math.min(c.maxPitch, o.pitch - look.pitch));
+    const moved = Math.abs(look.yaw) + Math.abs(look.pitch) > 1e-5;
+    o.idle = moved ? 0 : o.idle + dt;
+    o.yaw = Math.atan2(Math.sin(o.yaw), Math.cos(o.yaw));
+    if (o.idle > c.recenterDelay && Math.abs(t.speed) > 1) {
+      const k = approach(dt, 1 / c.recenter);
+      o.yaw -= o.yaw * k;
+      o.pitch += (c.pitch - o.pitch) * k;
+    }
+    // Follow the heading with a little lag (along the shorter way round).
+    const d = Math.atan2(Math.sin(t.yaw - o.heading), Math.cos(t.yaw - o.heading));
+    o.heading += d * approach(dt, 1 / c.follow);
+
+    const yaw = o.heading + o.yaw;
+    _pivot.set(t.x, t.y + c.height, t.z);
+    const flat = c.distance * Math.cos(o.pitch);
+    out.pos.set(t.x - Math.sin(yaw) * flat, _pivot.y + c.distance * Math.sin(o.pitch), t.z - Math.cos(yaw) * flat);
+    if (this.groundAt) out.pos.y = Math.max(out.pos.y, this.groundAt(out.pos.x, out.pos.z) + c.groundClear);
+    _look.lookAt(out.pos, _pivot, _up);
+    out.quat.setFromRotationMatrix(_look);
+    out.fov = config.render.fov;
   }
 
   private freePose(dt: number, out: Pose): void {

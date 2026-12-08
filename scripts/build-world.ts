@@ -103,6 +103,8 @@ const path = (id: string, points: Vec2[], width: number, surface: string, extra:
 const zone = (id: string, polygon: Vec2[], species: Obj, density: number, zseed: number, clearings?: number) => ({ id, polygon, species, density, ...(clearings !== undefined ? { clearings } : {}), seed: zseed });
 const structure = (id: string, at: Vec2, rot: number, role: string, params: Obj = {}, y = 0) => ({ id, type: 'structure', position: [r1(at[0]), r3(y), r1(at[1])], rotationY: r3(rot), scale: 1, params: { role, ...params } });
 const spawn = (at: Vec2, to: Vec2) => ({ id: 'spawn', kind: 'playerSpawn', position: [r1(at[0]), 0, r1(at[1])], rotationY: yawTo(at, to) });
+/** A place to park the fire engine (listed in the game's debug panel), facing `to`. */
+const vehicleSpot = (id: string, at: Vec2, to: Vec2) => ({ id, kind: 'vehicleSpot', position: [r1(at[0]), 0, r1(at[1])], rotationY: yawTo(at, to) });
 /** A screenshot view (scripts/shot-views.json): camera at `at`, `h` m above the ground, looking toward `to`. */
 const view = (id: string, at: Vec2, to: Vec2, h = EYE) => ({ id, cam: [r1(at[0]), r3(h), r1(at[1]), yawTo(at, to)] });
 
@@ -423,6 +425,9 @@ const TURNAROUND: { center: Vec2; r: number } = { center: [-397.5, -247], r: 9.5
 const CABIN: Vec2 = [-452, -154];
 /** The cabin at the end of the fire road, beside the turnaround, its front (east) wall to the loop. */
 const LANDING_CABIN: Vec2 = [-417, -240];
+/** The fire engine's spots: on the turnaround, and at the lake's west shore (drafting). */
+const ENGINE_LANDING: Vec2 = [-388, -247];
+const ENGINE_LAKE: Vec2 = [-287, -18];
 /** The landing's level ground, under the turnaround and the landing cabin. */
 const LANDING_PAD = { center: [-404, -242] as Vec2, radius: 40, falloff: 0.35, height: 9 };
 /** The knoll the fire site stands on, just north of the landing. */
@@ -484,8 +489,14 @@ function fireCamp() {
     // The whole shoreline; only the stretch near the play area is dressed (config.world.detailMargin).
     paths: [pathTemplate('shore_reeds'), pathTemplate('shore_stones')],
   };
-  // The player starts on the highway at the fire road's mouth.
-  const markers = [spawn([-392, 100], [-404, 60])];
+  // The player starts on the highway at the fire road's mouth. Spots for the fire engine: on the
+  // turnaround's east side, nose to the fire site; on the lake's west shore, its back (the pump
+  // panel and the suction intake) to the water for drafting.
+  const markers = [
+    spawn([-392, 100], [-404, 60]),
+    vehicleSpot('engine_landing', ENGINE_LANDING, [ENGINE_LANDING[0], FIRE_SITE[1]]),
+    vehicleSpot('engine_lake', ENGINE_LAKE, [ENGINE_LAKE[0] - 10, ENGINE_LAKE[1]]),
+  ];
   const views = [
     view('junction', [-380, 112], [-405, 40]),
     view('lake_road', [-395, -5], [-300, -15]),
@@ -495,6 +506,9 @@ function fireCamp() {
     view('cabin', [-418, -152], CABIN),
     view('landing', [-388, -252], LANDING_CABIN),
     view('fire_site', [-385, -275], TOWER),
+    // The fire engine parked at each spot (the view opens with ?engine=).
+    { ...view('engine_landing', [-377, -239], ENGINE_LANDING), engine: 'engine_landing' },
+    { ...view('engine_lake', [-296, -27], ENGINE_LAKE), engine: 'engine_lake' },
   ];
   const triggers = [
     { id: 'fire_site', shape: 'sphere', position: [FIRE_SITE[0], 1, FIRE_SITE[1]], size: [14], tags: ['fireSite'] },
@@ -521,6 +535,8 @@ const CUL_R = 11;
 /** The store strip: Main Street between these x, on its north and south sides. */
 const STRIP = { north: [-918, -768] as Vec2, south: [-1030, -768] as Vec2 };
 const FIRE_STATION: Vec2 = [-1040, 71.7];
+/** The fire engine's home spot: on a pad in the yard beside the station, nose to Main Street. */
+const ENGINE_STATION: Vec2 = [-1021, 73];
 /** The open ground east of the fire station, kept clear for the game. */
 const FIRE_YARD: Vec2[] = [[-1026, 24], [-924, 24], [-924, 84], [-1026, 84]];
 /** The farm north-east of town: the barn at the end of the farm road, in its paddock. */
@@ -689,7 +705,10 @@ function town(sampler: { height(x: number, z: number): number }, kaykitScale: nu
   const culOuter = CUL_R + WIDTH_TOWN.sideWalk;
   // The fire station's apron: from the doors to the back of Main Street's sidewalk (not onto the street, so the two never overlap).
   const apronEnd = mainZ(FIRE_STATION[0]) - WIDTH_TOWN.main / 2 - WIDTH_TOWN.mainWalk + 0.05;
-  const paths: Obj[] = [path('fire_station_apron', [[FIRE_STATION[0], 82], [FIRE_STATION[0], apronEnd]], 16, 'paved', { markings: false })];
+  const paths: Obj[] = [
+    path('fire_station_apron', [[FIRE_STATION[0], 82], [FIRE_STATION[0], apronEnd]], 16, 'paved', { markings: false }),
+    path('fire_station_pad', [[ENGINE_STATION[0], ENGINE_STATION[1] - 7], [ENGINE_STATION[0], apronEnd]], 5, 'paved', { markings: false }),
+  ];
   for (const [id, st] of Object.entries(STREETS)) {
     paths.push(path(id, st.pts, WIDTH_TOWN.side, 'paved', { sidewalk: WIDTH_TOWN.sideWalk }));
     if (st.cul) {
@@ -988,7 +1007,7 @@ function town(sampler: { height(x: number, z: number): number }, kaykitScale: nu
     ],
   };
   const mz = (x: number) => mainZ(x);
-  const markers = [spawn([-880, mz(-880) + 3.6], [-1000, mz(-1000)])];
+  const markers = [spawn([-880, mz(-880) + 3.6], [-1000, mz(-1000)]), vehicleSpot('engine_station', ENGINE_STATION, [ENGINE_STATION[0], mz(ENGINE_STATION[0])])];
   const views = [
     view('main_street', [-775, mz(-775) + 2.5], [-1000, mz(-1000)]),
     view('main_street_west', [-1010, mz(-1010) - 2.5], [-800, mz(-800)]),
@@ -998,6 +1017,7 @@ function town(sampler: { height(x: number, z: number): number }, kaykitScale: nu
     view('pine_ct', [-862, 172], [-800, 169]),
     view('fire_station', [-1012, mz(-1012) + 2], FIRE_STATION),
     view('fire_yard', [-930, 80], [-1030, 50]),
+    { ...view('fire_engine', [-1010, mz(-1010) - 6], ENGINE_STATION), engine: 'engine_station' },
     view('farm_road', [-677, 92], BARN),
     view('barn', [-700, -40], BARN),
     view('to_lookout', [-700, 105.5], TOWER),

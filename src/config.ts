@@ -1115,6 +1115,209 @@ export const config = {
     debug: { spotRadius: 2.5, spotIntensity: 0.6, suppressRadius: 4, suppressRate: 1.5, putOutSearch: 10, aimRange: 80, aimStep: 0.5, aheadDistance: 12 },
   },
 
+  /**
+   * Vehicles (src/vehicles/, placed per stage by src/data/vehicles.json).
+   * The fire engine is a wildland engine: a crew cab, a compartment body with
+   * the pump panel at the back, a hose reel, hard suction hoses and a ladder
+   * on top. Model space: metres, origin on the ground under its middle, +Z
+   * forward, +X the driver's (left) side. Rebuild (reload) to see changes.
+   */
+  vehicles: {
+    /** Trees and dressing keep this far (m) from a `vehicleSpot` marker. */
+    spotClearance: 8,
+    fireEngine: {
+      length: 8.2,
+      /** Body (compartments) and cab widths (m). */
+      bodyWidth: 2.45,
+      cabWidth: 2.3,
+      /** Axle positions along Z (m), wheel radius, tyre width, and the distance between the left and right tyres' centres. */
+      frontAxle: 2.6,
+      rearAxle: -1.85,
+      wheelRadius: 0.55,
+      tyreWidth: 0.42,
+      track: 1.95,
+      /** The rear tyres are drawn this much wider (paired). */
+      rearTyreScale: 1.45,
+      /** Frame rails: top of the frame (m); body and cab floors sit on it. */
+      frameTop: 0.85,
+      /** Hood: front and back heights; cab roof height; where the cab ends (back wall z) and the windshield foot (z). */
+      hood: { front: 1.72, back: 1.92, nose: 3.92, width: 1.8 },
+      cab: { roof: 2.8, back: -0.75, windshieldFoot: 1.85, windshieldTop: 1.55 },
+      /** The compartment body: top height and the compartment door band (bottom, top). */
+      body: { top: 2.36, doorBottom: 1.46, doorTop: 2.24, compartments: 3 },
+      /** Water tank (litres, about 500 gal), and how fast a hydrant or a primed draft refills it (litres per second; about 240 gpm). */
+      tankCapacity: 1900,
+      refillRate: 15,
+      /** Seconds the primer takes to pull water up the hard suction before a draft runs (real pumps: a few seconds to half a minute). */
+      primeTime: 6,
+      colors: {
+        body: '#B8392F',
+        roof: '#ECE4D4',
+        stripe: '#F2E2B0',
+        trim: '#8F8D89',
+        chassis: '#302E31',
+        aluminium: '#BEBAB1',
+        aluminiumDark: '#8E8B85',
+        window: '#3A4452',
+        tyre: '#2C2A2E',
+        hub: '#BDB6A8',
+        headlight: '#F5E7B8',
+        taillight: '#F0603E',
+        lightbarRed: '#E0473A',
+        lightbarWhite: '#F4EEE0',
+        hose: '#D9C79A',
+        brass: '#C9A24A',
+        suctionHose: '#26252A',
+      },
+    },
+    /**
+     * Water sources (for later hose and pump play): a hydrant counts within
+     * `hydrantReach` m of an intake; drafting needs water at least `minDepth`
+     * deep within `suctionLength` m (level) of the intake, with the intake at
+     * most `maxLift` m above the water. `searchStep`: sampling step (m).
+     */
+    water: { hydrantReach: 12, suctionLength: 6, maxLift: 3, minDepth: 0.5, searchStep: 0.5 },
+    /**
+     * Driving the engine (src/vehicles/driving.ts): top speed forward and back (m/s; 16 is about
+     * 58 km/h), throttle, brake and coasting deceleration (m/s²), steering (most wheel
+     * angle in radians, the share left at top speed, turn rate in radians/s). You can get out below
+     * `exitSpeed` m/s; the door is in reach within `reach` m.
+     */
+    driving: {
+      maxSpeed: 16,
+      maxReverse: 4.5,
+      accel: 3.2,
+      brake: 9,
+      coast: 1.2,
+      maxSteer: 0.6,
+      steerAtSpeed: 0.4,
+      steerRate: 1.4,
+      exitSpeed: 1.5,
+      reach: 2.6,
+      /** Hitting something: the truck stops dead below this speed (m/s), else bounces back at this share of its speed. */
+      bounce: 0.15,
+      /** Obstacles are tested this high above the wheels (m), so kerbs and roots do not stop it. */
+      clearance: 0.45,
+      /**
+       * Hills: steepest ground it will drive onto (radians of tilt, about 36°, past which a loaded engine
+       * risks tipping); the share of top speed left climbing that (low gear); and the share of gravity it
+       * feels along the slope off the pedals (it runs on downhill, rolls back on a steep climb). Parked
+       * (you got out) it does not move: the parking brake goes on.
+       */
+      maxSlope: 0.63,
+      hillSpeed: 0.2,
+      roll: 0.4,
+      gravity: 9.81,
+      /** Getting out: the player stands this far (m) out from the door's anchor, and the door counts as aimed at within `focus` m. */
+      exitOut: 0.5,
+      focus: 0.6,
+      /**
+       * The third-person camera: it looks at a point `height` m over the truck's centre from `distance`
+       * m behind, `pitch` radians above (mouse moves it round, within `minPitch`..`maxPitch`), and follows
+       * the truck's heading at `follow` (per second). After `recenterDelay` s with no mouse while moving, it
+       * swings back behind at `recenter` (per second). It stays `groundClear` m over the ground.
+       */
+      camera: { distance: 12, height: 2.4, pitch: 0.24, minPitch: -0.05, maxPitch: 1.1, follow: 3, recenterDelay: 1.5, recenter: 1.2, groundClear: 0.8 },
+    },
+  },
+
+  /**
+   * The hose (src/hose/): the engine's booster line, pulled off the reel and
+   * walked out (the water comes on with it), sprayed through an adjustable
+   * combination nozzle. Values follow a wildland booster line: 1" hose,
+   * about 61 m (200 ft) on the reel, about 25 gpm at the nozzle.
+   */
+  hose: {
+    /** Hose on the reel (m); the laid line can be no longer. Hose radius (m) and colour. */
+    length: 61,
+    radius: 0.06,
+    color: '#D9C79A',
+    /** The laid hose keeps a point every `spacing` m of the walked path; walking back over it within `pickUp` m takes the slack back. */
+    spacing: 1,
+    pickUp: 1.2,
+    /** Seconds from charging the line until there is full pressure at the nozzle, and to lose it when shut. */
+    chargeTime: 2,
+    bleedTime: 0.6,
+    /** Hard suction hose: radius (m) and colour. */
+    suction: { radius: 0.065, color: '#26252A' },
+    /**
+     * Nozzle patterns: water speed leaving the tip (m/s), cone half-angle (degrees), flow (litres per
+     * second, taken from the tank), and what it does where it lands: wetting radius (m) and how fast it
+     * puts fire out there (field suppression per second). A 1" booster line's straight stream reaches about
+     * 20 m at its best angle (about 35°) and 9 m held level from the hip; fog about 7 m at best, but wide.
+     * Drag slows the water (per second).
+     */
+    nozzle: {
+      straight: { speed: 19, spread: 2, flow: 1.6, radius: 1.3, rate: 1.6 },
+      fog: { speed: 9.5, spread: 22, flow: 1.9, radius: 2.8, rate: 1.1 },
+      drag: 0.42,
+      gravity: 9.81,
+    },
+    /**
+     * The nozzle in hand: offset from the eye (m: right, down, forward), and its colours. The hose runs back
+     * from it under the arm, `carry` m below the eye and `carryBack` m behind it, then down to the ground
+     * behind the feet, so from the eye it is out of sight ahead.
+     */
+    hand: { offset: [0.22, -0.24, 0.5] as [number, number, number], carry: 0.75, carryBack: 0.25, body: '#2E2C30', tip: '#C9A24A', coupling: '#6E6A62', bail: '#B8392F' },
+    /**
+     * Aiming: the nozzle points where you look, lifted `lift` radians (held a little high to carry the water),
+     * kept between `minElevation` and `maxElevation`, one-to-one with the view so it is easy to fine-tune. It
+     * follows the view over `smooth` s. Each step's water flies its own path (`flightStep` s steps, at most
+     * `maxFlight` s) and is stopped by trees, rocks, buildings and the truck.
+     */
+    aim: { lift: 0.12, minElevation: -1.0, maxElevation: 0.6, smooth: 0.05, flightStep: 0.02, maxFlight: 4 },
+    /**
+     * Water drawn, in the world's flat-shaded style, lit like the smoke (sun side `lit`, away `shade`, with a
+     * glint of sun) and fogged like everything else, after the smoke so it shows through it:
+     *  - `core`: the straight stream's rope of water, a faceted tube along its path that thickens from `r0` to
+     *    `r1` m and breaks up `breakup` of the way to where it lands (at most `maxTime` s out); fog's cone,
+     *    out `fogTime` s, widening with its spread from `fogR0` m; `wobble` m of shimmer. It runs through the water in flight, so it bends as the nozzle sweeps.
+     *  - `spray`: droplets. Most at once, emitted per second at full flow, size (m) and growth as the stream
+     *    breaks up, opacity, life (s), and the share that splash on landing. Droplets show from where the core
+     *    breaks up.
+     *  - `mist`: soft puffs where the stream breaks up (or the fog opens) and lands (per second at full flow, each), size and
+     *    growth, opacity, life (s), and its own drag and (light) gravity, so it hangs and drifts.
+     */
+    water: {
+      lit: '#F3FAFC',
+      shade: '#A2BDCC',
+      glint: 0.6,
+      /** Sun shining through the water when you look toward it (backlit spray glows). */
+      scatter: 0.9,
+      /** Particles fade out this close to the camera (m): droplets, mist. */
+      nearFade: [0.5, 1.6] as [number, number],
+      mistNearFade: [1.2, 4] as [number, number],
+      core: { r0: 0.018, r1: 0.055, breakup: 0.45, maxTime: 0.7, alpha: 0.5, fogTime: 0.14, fogR0: 0.03, fogAlpha: 0.16, wobble: 0.008 },
+      spray: { max: 1800, rate: 900, size: 0.022, grow: 2, opacity: 0.6, life: 2.2, splash: 0.3 },
+      /** `fogOut`: with fog, mist starts this far out from the tip (m). */
+      mist: { max: 320, rate: 45, impactRate: 35, size: 0.3, grow: 4, opacity: 0.1, life: 1.6, drag: 2.4, gravity: -0.25, fogOut: 1.4 },
+    },
+    /** Engine interactions: reach (m) around the stowed nozzle (take out / put away the hose) and the intake. */
+    reach: { reel: 2.8, intake: 2.6 },
+    /** The engine's reel, panel and intake sit close together: the view ray must pass this close (m) to count as aimed at one. */
+    focusRadius: 0.25,
+    /**
+     * Laying on the ground: the tube is resampled every `sample` m along a smoothed path and kept `lift` m
+     * clear of the drawn ground and roads. Off the reel it runs over the top at `dropX` (m, model x, clear of
+     * the discharges), down the back, where the nozzle hangs on the tailboard when stowed; pulled out, it
+     * goes over the tailboard and touches the ground `dropOut` m behind it.
+     */
+    lay: { sample: 0.3, lift: 0.012, dropX: 0.9, dropOut: 0.7 },
+    /**
+     * The part of the truck you are aimed at glows: colour, fill and edge opacity, a slow breathing pulse
+     * (cycles per second, and how much it dims at its lowest, 0..1), padding (m), and how long it takes to
+     * fade in or out (s; 0: instant).
+     */
+    highlight: { color: '#FFD98A', fill: 0.09, edge: 0.45, pulse: 0.6, pulseDepth: 0.15, pad: 0.05, fade: 0 },
+    /**
+     * On-screen hints at the bottom centre: the controls while holding the hose, the water tank while the
+     * hose is out with the water on or while filling from the lake, and a warning when you try to spray with
+     * no water coming, which stays up `hintLinger` seconds after you let go.
+     */
+    hint: true,
+    hintLinger: 2.5,
+  },
+
   audio: {
     /** Sound is off for now; flip to true to bring back the bus and footsteps. */
     enabled: false,
@@ -1165,6 +1368,7 @@ export const config = {
       actorSpawn: '#E07CC5',
       cameraPoint: '#7CC0E0',
       arrival: '#E0C27C',
+      vehicleSpot: '#E0574A',
     } as Record<string, string>,
     propColor: '#E8D9C0',
     selectedColor: '#FF6B3D',

@@ -56,7 +56,7 @@ export interface EditorHooks {
 
 const KIND_LABEL: Record<EntityKind, string> = { prop: 'Props', marker: 'Markers', trigger: 'Triggers', area: 'Dressing areas' };
 const KIND_ONE: Record<EntityKind, string> = { prop: 'Prop', marker: 'Marker', trigger: 'Trigger', area: 'Dressing area' };
-const MARKER_KINDS: MarkerKind[] = ['playerSpawn', 'actorSpawn', 'cameraPoint', 'arrival'];
+const MARKER_KINDS: MarkerKind[] = ['playerSpawn', 'actorSpawn', 'cameraPoint', 'arrival', 'vehicleSpot'];
 const DEG = 180 / Math.PI;
 
 const STYLE = `

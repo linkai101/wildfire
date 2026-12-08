@@ -61,6 +61,8 @@ export class World {
   groundCover!: GroundCover;
   dressing!: KitDressing;
   roads!: Roads;
+  /** The map's square (set on build). */
+  playable!: Rect;
   private kitStyles!: KitStyles;
   readonly root = new Group();
   private props = new Group();
@@ -100,6 +102,7 @@ export class World {
     const biome = biomes[this.biomeName];
     const ctx = this.opts.context ?? null;
     const playable = playableRect(level);
+    this.playable = playable;
     this.sampler = new HeightSampler(mergeGround(level, ctx), config.height, ctx?.basin);
     this.fields = new WorldFields(this.sampler, mergeZones(level, ctx), biome, config.vegetation, playable, level.terrain.seed, playAreaOf(level));
 
@@ -198,6 +201,8 @@ export class World {
     }
     this.placeLights(lights);
     this.root.add(this.props);
+    // Vehicle spots stay clear of trees and dressing, whichever stage parks a vehicle there.
+    for (const m of level.markers) if (m.kind === 'vehicleSpot') clearances.push({ x: m.position[0], z: m.position[2], r: config.vehicles.spotClearance });
     if (ctx) {
       this.scenery = this.buildScenery(ctx.props, clearances, extraTrees, playable);
       if (this.scenery) this.root.add(this.scenery);
@@ -364,6 +369,15 @@ export class World {
       if (model) out.push({ x: p.position[0], z: p.position[2], r: kitFootprint(model) * p.scale * KIT_CLEARANCE_FRACTION });
     }
     return out;
+  }
+
+  /**
+   * The top of what is drawn at (x, z): the near terrain mesh (or the smooth
+   * ground, whichever is higher) and any road, path or sidewalk over it.
+   */
+  surfaceHeight(x: number, z: number): number {
+    const g = Math.max(this.sampler.height(x, z), Terrain.nearHeight(this.sampler, this.playable, x, z));
+    return Math.max(g, this.roads.heightAt(x, z) ?? -Infinity);
   }
 
   rebuild(): void {

@@ -126,7 +126,7 @@ export class PhysicsWorld {
     }
   }
 
-  addShape(s: ColliderShape, surface: Surface, collisionGroups = WORLD_GROUPS): RAPIER.Collider | null {
+  addShape(s: ColliderShape, surface: Surface, collisionGroups = WORLD_GROUPS, parent?: RAPIER.RigidBody): RAPIER.Collider | null {
     let desc: RAPIER.ColliderDesc | null = null;
     switch (s.kind) {
       case 'box':
@@ -144,9 +144,67 @@ export class PhysicsWorld {
         break;
     }
     if (!desc) return null;
-    const c = this.world.createCollider(desc.setCollisionGroups(collisionGroups));
+    const c = this.world.createCollider(desc.setCollisionGroups(collisionGroups), parent);
     this.surfaces.set(c.handle, surface);
     return c;
+  }
+
+  /**
+   * A kinematic body (a vehicle): shapes in body-local space. Teleport it
+   * with setTranslation/setRotation, or move it smoothly (pushing the player
+   * aside) with setNextKinematicTranslation/Rotation before a step.
+   */
+  addKinematicBody(shapes: ColliderShape[], surface: Surface): RAPIER.RigidBody {
+    const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
+    for (const s of shapes) this.addShape(s, surface, WORLD_GROUPS, body);
+    return body;
+  }
+
+  removeBody(body: RAPIER.RigidBody): void {
+    for (let i = 0; i < body.numColliders(); i++) this.surfaces.delete(body.collider(i).handle);
+    this.world.removeRigidBody(body);
+  }
+
+  /**
+   * Does a box (centre, half extents, rotation) overlap anything solid the
+   * player would bump into: trees, rocks, buildings, the lake's deep-water
+   * blocker? The ground itself (heightfields) does not count, nor `exclude`
+   * (a vehicle's own body). Returns the surface hit, or null.
+   */
+  overlapsBox(center: { x: number; y: number; z: number }, half: { x: number; y: number; z: number }, rot: { x: number; y: number; z: number; w: number }, exclude?: RAPIER.RigidBody): Surface | null {
+    const hit = this.world.intersectionWithShape(
+      center,
+      rot,
+      new RAPIER.Cuboid(half.x, half.y, half.z),
+      RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+      groups(Group.PLAYER, Group.WORLD),
+      undefined,
+      exclude,
+      (c) => c.shape.type !== RAPIER.ShapeType.HeightField,
+    );
+    return hit ? (this.surfaces.get(hit.handle) ?? 'rock') : null;
+  }
+
+  /**
+   * How far along the segment from (x, y, z) by (dx, dy, dz), 0..1, the first
+   * solid thing the eye can see is (a tree, rock, building, the truck), or
+   * null. The ground (heightfields), the lake's blocker and the invisible
+   * boundary walls do not count.
+   */
+  castSolid(x: number, y: number, z: number, dx: number, dy: number, dz: number): number | null {
+    _ray.origin = { x, y, z };
+    _ray.dir = { x: dx, y: dy, z: dz };
+    const hit = this.world.castRay(
+      _ray,
+      1,
+      true,
+      RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+      groups(Group.PLAYER, Group.WORLD),
+      undefined,
+      undefined,
+      (c) => c.shape.type !== RAPIER.ShapeType.HeightField && this.surfaces.has(c.handle) && this.surfaces.get(c.handle) !== 'water',
+    );
+    return hit ? hit.timeOfImpact : null;
   }
 
   /** Add colliders for trees/rocks near (x, z), drop the far ones. */
@@ -217,3 +275,5 @@ export class PhysicsWorld {
     g.setAttribute('color', new BufferAttribute(colors, 4));
   }
 }
+
+const _ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });

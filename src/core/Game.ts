@@ -9,8 +9,9 @@
  *   ?preset=<name>        start on an art preset
  *   ?biome=<name>         override the level biome
  *   ?fire=<scene>         load a wildfire scene (src/data/fire-scenes.json) at start
+ *   ?engine=<spot>        park the fire engine at a vehicleSpot marker at start
  *   ?debug=1              enable debug tools: the debug panel (H), stats (F3),
- *                         minimap (M) and free fly (`)
+ *                         minimap (M) and free fly (`); fire (I, F) and engine (G) testing
  */
 import { Vector3 } from 'three';
 import type { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
@@ -45,6 +46,12 @@ import type { ContextToken } from './InputContexts';
 import { FadeTransition, interactablesFrom, pickInteractable, type Interactable } from './interactions';
 import { Input } from './Input';
 import { Stage } from './Stage';
+import { Vehicles } from '../vehicles/Vehicles';
+import { HoseSystem } from '../hose/HoseSystem';
+import { HoseHint } from '../ui/HoseHint';
+import { DRIVE_TARGET, DriveSystem } from '../vehicles/DriveSystem';
+import { PartHighlight } from '../vehicles/PartHighlight';
+import type { VehicleEvents } from '../vehicles/VehicleState';
 
 declare global {
   interface Window {
@@ -91,6 +98,14 @@ export class Game {
   /** Wildfire: the API stages and tools use (src/fire/FireDirector.ts). */
   readonly fire: FireDirector;
   private fireView: FireRenderer;
+  /** The fire engine (src/vehicles/Vehicles.ts): off the map until placed (debug panel, G, or ?engine=). */
+  readonly vehicles: Vehicles;
+  /** The engine's hose and drafting (src/hose/HoseSystem.ts). */
+  readonly hose: HoseSystem;
+  /** Driving the fire engine (src/vehicles/DriveSystem.ts). */
+  readonly drive: DriveSystem;
+  /** The glow on the part of the engine aimed at. */
+  private highlight: PartHighlight;
   readonly overlay = new Overlay();
   private params = new URLSearchParams(location.search);
   private shotMode: boolean;
@@ -107,6 +122,7 @@ export class Game {
   private fade = new FadeTransition(config.interact);
   private fader = new Fader(config.interact.fadeColor);
   private prompt = new InteractPrompt();
+  private hoseHint = new HoseHint();
   private using: { it: Interactable; token: ContextToken } | null = null;
 
   private constructor(
@@ -159,6 +175,18 @@ export class Game {
       else console.warn(`No fire scene "${fireParam}" (scenes: ${fireScenes.map((s) => s.id).join(', ')})`);
     }
 
+    this.vehicles = new Vehicles(this.scene, this.world, physics, level, (type, payload) => (this.events as unknown as EventBus<VehicleEvents>).emit(type, payload));
+    this.hose = new HoseSystem(this.scene, this.world, this.vehicles, this.fire, this.camera, physics);
+    this.player.leash = this.hose.leash;
+    this.highlight = new PartHighlight(this.scene);
+    const hose = this.hose;
+    this.drive = new DriveSystem(this.vehicles, physics, this.world, this.player, this.input, this.rig, () => hose.reset(), () => {
+      const st = this.vehicles.engine.state;
+      return hose.holding || st.charged.size > 0 || st.supply.kind !== 'tank';
+    });
+    const engineParam = this.params.get('engine');
+    if (engineParam && !this.vehicles.placeAtSpot(engineParam)) console.warn(`No vehicle spot "${engineParam}" on ${mapId} (spots: ${this.vehicles.spots.map((s) => s.id).join(', ') || 'none'})`);
+
     if (this.debug) {
       const map = (this.minimap = new Minimap(this.world));
       this.panel = new DebugPanel(this.art, {
@@ -177,6 +205,18 @@ export class Game {
           },
           spotAhead: () => this.debugSpotFire(),
           putOutAhead: () => this.debugPutOut(),
+        },
+        engine: {
+          spots: this.vehicles.spots.map((s) => ({ id: s.id, name: s.id })),
+          current: () => {
+            const p = this.vehicles.place;
+            return p.kind === 'spot' ? p.spot : p.kind === 'hand' ? HAND : null;
+          },
+          place: (id) => {
+            if (id) this.vehicles.placeAtSpot(id);
+            else this.vehicles.remove();
+          },
+          placeAhead: () => this.debugPlaceEngine(),
         },
       });
     }
@@ -256,15 +296,41 @@ export class Game {
       }
       return;
     }
+    // At the wheel: E gets out (once nearly stopped); the hint shows the driving controls.
+    if (this.drive.driving) {
+      this.prompt.show(null);
+      this.highlight.update(dt, null, null);
+      this.hoseHint.show(this.shotMode ? null : this.drive.hint());
+      if (pressed && this.input.contexts.top === 'driving') this.drive.exit();
+      return;
+    }
     const live = !this.shotMode && this.input.contexts.top === 'gameplay' && this.rig.mode === 'player';
     let target: Interactable | null = null;
-    if (live && this.interactables.length) {
+    if (live) {
       const e = this.camera.position;
       this.camera.getWorldDirection(_fwd);
-      target = pickInteractable(this.interactables, [e.x, e.y, e.z], [_fwd.x, _fwd.y, _fwd.z], config.interact);
+      const eye: [number, number, number] = [e.x, e.y, e.z], fwd: [number, number, number] = [_fwd.x, _fwd.y, _fwd.z];
+      if (this.interactables.length) target = pickInteractable(this.interactables, eye, fwd, config.interact);
+      // The fire engine's hose and intake (close together: a tighter focus).
+      target ??= pickInteractable(this.hose.interactables(), eye, fwd, { maxAngleDeg: config.interact.maxAngleDeg, focusRadius: config.hose.focusRadius });
+      // The driver's door is big and away from the rest: a looser focus.
+      target ??= pickInteractable(this.drive.interactables(), eye, fwd, { maxAngleDeg: config.interact.maxAngleDeg, focusRadius: config.vehicles.driving.focus });
     }
     this.prompt.show(config.interact.prompt && target ? (target.prompt ?? 'Use') : null);
+    const focus = target?.id ?? null;
+    this.highlight.update(dt, this.vehicles.engine, this.hose.areaOf(focus) ?? this.drive.areaOf(focus));
+    this.hoseHint.show(live ? this.hose.hint() : null);
     if (!pressed || !target) return;
+    if (target.id === DRIVE_TARGET) {
+      this.drive.enter();
+      this.events.emit('interact', { trigger: target.id, to: null });
+      return;
+    }
+    if (target.id.startsWith('engine:')) {
+      this.hose.use(target.id);
+      this.events.emit('interact', { trigger: target.id, to: null });
+      return;
+    }
     if (!target.goto) {
       this.events.emit('interact', { trigger: target.id, to: null });
       return;
@@ -311,8 +377,10 @@ export class Game {
     const flyKey = i.pressed('toggleFreeFly');
     const mapKey = i.pressed('toggleMinimap');
     const spotKey = i.pressed('debugSpotFire');
+    const engineKey = i.pressed('debugPlaceEngine');
     if (!panel) return;
     if (spotKey) this.debugSpotFire();
+    if (engineKey) this.debugPlaceEngine();
     if (panelKey) {
       panel.toggle();
       // Free the mouse so the panel can be used; click the game to look around again.
@@ -356,6 +424,13 @@ export class Game {
     this.fire.addSpotFire(x, z, { radius: d.spotRadius, intensity: d.spotIntensity });
   }
 
+  /** Debug (G, or the panel): put the fire engine where you look, facing away from you. Moves it if it is out already. */
+  private debugPlaceEngine(): void {
+    const [x, z] = this.aimPoint();
+    this.camera.getWorldDirection(_fwd);
+    this.vehicles.placeAt(x, z, Math.atan2(_fwd.x, _fwd.z));
+  }
+
   /** Debug (panel): put out the spot fire nearest where you look, at once. */
   private debugPutOut(): void {
     const [x, z] = this.aimPoint();
@@ -384,11 +459,15 @@ export class Game {
     this.time += dt;
     this.art.update(dt);
     const active = this.input.contexts.top === 'gameplay' && this.rig.mode === 'player';
-    this.player.fixedUpdate(dt, active);
+    if (this.drive.driving) this.drive.fixedUpdate(dt);
+    else this.player.fixedUpdate(dt, active);
     this.physics.step();
     this.physics.updateStreaming(this.player.curr.x, this.player.curr.z);
     if (this.debug && this.input.down('debugSuppress')) this.debugSuppress(dt);
+    const pattern = this.input.pressed('nozzlePattern');
+    this.hose.fixedUpdate(dt, active && this.input.down('spray'), active && pattern);
     this.fire.update(dt);
+    this.vehicles.update(dt);
   }
 
   private tick(): void {
@@ -412,8 +491,11 @@ export class Game {
       alpha = this.acc / STEP;
     }
 
+    if (this.drive.driving) this.vehicles.engine.interpolate(alpha);
     if (!this.menu.isOpen) this.updateInteraction(dt);
     this.rig.update(dt, alpha);
+    this.camera.updateMatrixWorld();
+    this.hose.render(dt, this.player.curr, this.rig.mode === 'player', this.renderer.domElement.height);
     const cam = this.camera.position;
     this.physics.updateDebug();
     this.fireView.update(dt, cam);
@@ -431,6 +513,7 @@ export class Game {
       `trees ${this.world.vegetation.instanceCount}/${this.world.vegetation.totalInstances}  preset ${this.art.currentName}\n` +
         `speed ${p.speed.toFixed(2)} m/s  ${p.grounded ? 'grounded' : 'airborne'}  sprint ${p.sprintT.toFixed(2)}  ${p.surface}\n` +
         `bodies ${this.physics.bodyCount}  streamed colliders ${this.physics.streamedCount}  cam ${this.rig.mode}  ctx ${this.input.contexts.top}\n` +
+        `${this.vehicles.describe()}  hose ${this.hose.holding ? `${this.hose.lay!.usedTo([p.curr.x, p.curr.z]).toFixed(0)}/${config.hose.length} m ${this.hose.pattern} p ${this.hose.pressure.toFixed(2)}${this.hose.strength > 0 ? ` flow ${this.hose.strength.toFixed(2)}` : ''}` : 'on reel'}${this.drive.drive ? `  driving ${this.drive.drive.speed.toFixed(1)} m/s${this.drive.lastBlock ? ` blocked by ${this.drive.lastBlock}` : ''}` : ''}\n` +
         `fire ${this.fire.sceneId ?? '-'}  areas ${this.fire.areaList.length}  flames ${this.fireView.flames.count}  smoke ${this.fireView.smoke.count}  embers ${this.fireView.embers.count}  haze ${this.fireView.haze.toFixed(2)}`,
     );
 
@@ -440,3 +523,5 @@ export class Game {
 }
 
 const _fwd = new Vector3();
+/** The debug panel's engine dropdown value for an engine placed by hand. */
+const HAND = '@hand';

@@ -23,6 +23,8 @@ export class PlayerController {
   readonly curr = new Vector3();
   yaw = 0;
   pitch = 0;
+  /** Limits where a step may take the player (feet x, z in, allowed x, z out), e.g. a hose's length. Null: free. */
+  leash: ((x: number, z: number) => [number, number]) | null = null;
   grounded = false;
   /** 0 walk .. 1 sprint (ramps). */
   sprintT = 0;
@@ -93,6 +95,14 @@ export class PlayerController {
     c.setSlideEnabled(true);
   }
 
+  /**
+   * Riding in a vehicle: the capsule stops colliding (it travels inside the
+   * vehicle, moved by teleport) until the player gets out.
+   */
+  setRiding(on: boolean): void {
+    this.collider.setEnabled(!on);
+  }
+
   /** Teleport feet to a point (spawn, debug jumps). */
   teleport(x: number, footY: number, z: number, yaw?: number): void {
     const y = footY + config.player.height / 2 + 0.05;
@@ -123,6 +133,8 @@ export class PlayerController {
     const next = { x: t.x + m.x, y: t.y + m.y, z: t.z + m.z };
     // Never past the play area's edge, whatever the colliders let through.
     [next.x, next.z] = clampToPolygon(this.fields.playArea, next.x, next.z, config.physics.boundsInset);
+    // Held back by whatever the player is tied to (the hose line's length).
+    if (this.leash) [next.x, next.z] = this.leash(next.x, next.z);
     this.body.setNextKinematicTranslation(next);
     this.curr.set(next.x, next.y, next.z);
 

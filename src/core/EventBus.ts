@@ -3,6 +3,7 @@
  * Pure: no Three.js.
  */
 import type { FireEvents } from '../fire/FireDirector';
+import type { VehicleEvents } from '../vehicles/VehicleState';
 
 export type EventMap = Record<string, unknown>;
 export type Handler<T> = (payload: T) => void;
@@ -42,7 +43,7 @@ export class EventBus<E extends EventMap> {
 }
 
 /** Game events. Extended per milestone. */
-export interface GameEvents extends EventMap, FireEvents {
+export interface GameEvents extends EventMap, FireEvents, VehicleEvents {
   'art:presetChanged': { name: string };
   'world:rebuilt': Record<string, never>;
   footstep: { surface: import('../physics/shapes').Surface; speed: number; sprint: boolean };
