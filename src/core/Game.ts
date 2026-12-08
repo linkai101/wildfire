@@ -4,7 +4,9 @@
  * Pause stops the simulation, not the render.
  *
  * Query strings:
- *   ?map=<id>             open a map of the world (src/data/maps/<id>.json; default world.json "start")
+ *   ?map=<id>             open a map of the world (src/data/maps/<id>.json; default world.json "start").
+ *                         A map picked in the pause menu replaces it for the tab (sessionStorage), the URL
+ *                         unchanged, until ?map= itself changes
  *   ?cam=x,h,z,yaw,pitch  deterministic capture (freezes time, no input): h above ground, yaw in radians, pitch in degrees
  *   ?preset=<name>        start on an art preset
  *   ?biome=<name>         override the level biome
@@ -40,7 +42,7 @@ import { FireDirector, type FireEvents } from '../fire/FireDirector';
 import { FireRenderer } from '../fire/FireRenderer';
 import { fireScenes } from '../fire/fireScenes';
 import { contextFor, loadWorld, resolveMapId } from '../world/maps';
-import { mapUrl, type WorldContext, type WorldMapEntry } from '../world/worldDef';
+import { requestedMap, type MapPick, type WorldContext, type WorldMapEntry } from '../world/worldDef';
 import { EventBus, type GameEvents } from './EventBus';
 import type { ContextToken } from './InputContexts';
 import { FadeTransition, interactablesFrom, pickInteractable, type Interactable } from './interactions';
@@ -62,11 +64,23 @@ declare global {
 
 const STEP = 1 / 60;
 const MAX_STEPS = 5;
+/** sessionStorage key of the map picked in the pause menu (a MapPick). */
+const MAP_PICK_KEY = 'wildfire.mapPick';
+
+function readMapPick(): MapPick | null {
+  try {
+    const p = JSON.parse(sessionStorage.getItem(MAP_PICK_KEY) ?? 'null') as MapPick | null;
+    return p && typeof p.map === 'string' ? p : null;
+  } catch {
+    return null;
+  }
+}
 
 export class Game {
   static async create(container: HTMLElement): Promise<Game> {
     const loaded = loadWorld();
-    const mapId = resolveMapId(loaded, new URLSearchParams(location.search).get('map'));
+    const params = new URLSearchParams(location.search);
+    const mapId = resolveMapId(loaded, params.has('cam') ? params.get('map') : requestedMap(params.get('map'), readMapPick()));
     const level = loaded.maps[mapId];
     const [physics, kit] = await Promise.all([PhysicsWorld.create(), KitLibrary.load(), loadTownModels(), loadRoadKit()]);
     // Every map's square, grown: the coarse fire grid (fires seen from other maps).
@@ -196,7 +210,7 @@ export class Game {
         minimap: { get: () => map.visible, set: (on) => map.setVisible(on) },
         colliders: { get: () => this.physics.debugLines.visible, set: (on) => (this.physics.debugLines.visible = on) },
         fire: {
-          scenes: fireScenes.map((s) => ({ id: s.id, name: s.name ?? s.id })),
+          scenes: fireScenes.map((s) => ({ id: s.id, name: s.id })),
           current: () => this.fire.sceneId,
           load: (id) => {
             const scene = fireScenes.find((s) => s.id === id);
@@ -222,8 +236,19 @@ export class Game {
     }
 
     this.menu = new PauseMenu(this.input, maps, mapId);
-    this.menu.onMap = (id) => location.assign(mapUrl(location.href, id));
+    this.menu.onMap = (id) => {
+      // The URL keeps its ?map=: the pick is remembered for the tab, and the page reloads on it.
+      const pick: MapPick = { map: id, from: this.params.get('map') };
+      sessionStorage.setItem(MAP_PICK_KEY, JSON.stringify(pick));
+      location.reload();
+    };
     this.menu.onVolume = (v) => this.audio.setMaster(v);
+    this.menu.onRenderScale = () => {
+      this.applyRenderScale();
+      this.panel?.refresh();
+    };
+    // The menu has loaded the saved settings (the stage was sized before).
+    this.applyRenderScale();
     this.menu.onResume = () => {
       if (config.audio.enabled) this.audio.ensure();
     };
@@ -448,6 +473,14 @@ export class Game {
   private syncConfig(): void {
     this.stage.syncConfig();
     this.player.applyControllerConfig();
+    this.fireView.pixelRatio = this.renderer.getPixelRatio();
+    this.menu.refresh();
+  }
+
+  /** Resize the render targets for config.render.renderScale (the pause menu's Graphics). */
+  private applyRenderScale(): void {
+    this.stage.resize();
+    this.fireView.pixelRatio = this.renderer.getPixelRatio();
   }
 
   start(): void {

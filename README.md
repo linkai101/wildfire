@@ -8,7 +8,7 @@ The look is painterly and nearly textureless: golden-hour light, coloured fog, l
 
 ## What's in it
 
-- **Three maps**, picked from the title or pause menu. Each is played on its own, and the others show in the distance, so the landmarks see each other.
+- **Three maps**, picked from the pause menu. Each is played on its own, and the others show in the distance, so the landmarks see each other.
   - **Trail**: a trailhead lot, a trail winding up a forested hill to the lookout tower, and the lake.
   - **Town**: Main Street with its stores and fire station, residential streets and cul-de-sacs, and a farm road out to the barn.
   - **Fire Camp**: a fire road off the highway, past log cabins, to a landing below the fire.
@@ -40,13 +40,13 @@ npm run shots        # screenshots of every map into screenshots/ (Playwright)
 
 | Action | Key |
 | --- | --- |
-| Start / look | click **Begin**, then the mouse |
+| Start / look | click ("Click to begin"), then the mouse |
 | Walk / hurry / jump | WASD or arrows / hold Shift / Space |
 | Use (climb the tower, the engine's hose, suction intake and door) | E when its prompt shows |
 | Spray the hose / switch stream and fog | hold left mouse / R or right mouse |
 | Drive / reverse, steer | W / S, A / D (mouse looks round) |
 | Get out of the engine | E, when nearly stopped |
-| Pause (map choice, volume, sensitivity, invert Y, head-bob) | Esc |
+| Pause (controls, map choice, graphics quality, volume, sensitivity) | Esc |
 
 Add `?debug=1` to the URL for developer tools: H opens the debug panel (time of day, fire scenes, placing the fire engine), F3 shows stats, M a minimap, and backquote toggles free flight. Other options, such as `?map=town` or `?preset=dusk`, are listed in [docs/dev-tools.md](docs/dev-tools.md).
 

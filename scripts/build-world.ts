@@ -1,6 +1,6 @@
 /**
  * Builds the world: src/data/world.json and the
- * three maps in src/data/maps/ (lake-lookout, town, fire-camp).
+ * three maps in src/data/maps/ (trail, town, fire-camp).
  *
  * Each map is its own level, played and drawn on its own. They are laid out
  * here in one frame (metres, x east, z south; north is -z), after the
@@ -130,8 +130,8 @@ const PINE_SPECIES = { pine: 0.85, oak: 0.1, rock: 0.05 };
  *    the cabin, and the lake road to the lake's west shore.
  * The town has none: its whole square is played.
  */
-const PLAY_AREAS: Partial<Record<'lake-lookout' | 'town' | 'fire-camp', Vec2[]>> = {
-  'lake-lookout': [
+const PLAY_AREAS: Partial<Record<'trail' | 'town' | 'fire-camp', Vec2[]>> = {
+  trail: [
     [-125, -150], [-60, -255], [15, -318], [102, -345], [195, -322], [262, -262], [288, -165], [268, -75],
     [222, -30], [200, 12], [150, 40], [100, 42], [30, 48], [-35, 62], [-80, 90], [-125, 96],
   ],
@@ -155,7 +155,7 @@ function squareAround(poly: Vec2[]): { center: Vec2; size: number } {
  * (the lake lies in two), each map being played on its own.
  */
 const MAPS = {
-  'lake-lookout': { name: 'Trail', ...squareAround(PLAY_AREAS['lake-lookout']!) },
+  trail: { name: 'Trail', ...squareAround(PLAY_AREAS.trail!) },
   town: { name: 'Town', center: [-890, 80] as Vec2, size: 500 },
   'fire-camp': { name: 'Fire Camp', ...squareAround(PLAY_AREAS['fire-camp']!) },
 };
@@ -268,7 +268,7 @@ const BIG_MEADOW: { center: Vec2; radii: Vec2 } = { center: [-225, 155], radii: 
 /** Toward the town and the fire site from the lookout, for the sparse view corridor down the hill. */
 const VIEW = { from: 140, to: 200, near: 22, far: 175, density: 0.12 };
 
-function lakeLookout() {
+function trailMap() {
   const patches = [
     { kind: 'raise', center: TOWER, radius: TOWER_HILL.base.radius, amount: TOWER_HILL.base.amount },
     { kind: 'raise', center: TOWER, radius: TOWER_HILL.cone.radius, amount: TOWER_HILL.cone.amount },
@@ -1064,7 +1064,7 @@ const VALLEY_REACH = 350;
 const world = {
   version: 1,
   maps: Object.entries(MAPS).map(([id, mm]) => ({ id, name: mm.name })),
-  start: 'lake-lookout',
+  start: 'trail',
   patches: worldPatches,
   paths: [
     // The highway, Main Street through the town, and the highway again.
@@ -1102,28 +1102,28 @@ const groundOf = (maps: Record<string, Obj>, id: MapId, keepPath?: (p: { id: str
   return new HeightSampler(keepPath ? { ...g, paths: g.paths.filter(keepPath) } : g, config.height, ctx.basin);
 };
 
-const llBody = lakeLookout();
-const fsBody = fireCamp();
-const ll = level('lake-lookout', llBody);
-const fsm = level('fire-camp', fsBody);
-const draft: Record<string, Obj> = { 'lake-lookout': ll, 'fire-camp': fsm, town: level('town', { ...town({ height: () => 0 }, config.town.kaykitScale, resampleSpline), props: [] }) };
+const trailBody = trailMap();
+const campBody = fireCamp();
+const trailLevel = level('trail', trailBody);
+const campLevel = level('fire-camp', campBody);
+const draft: Record<string, Obj> = { trail: trailLevel, 'fire-camp': campLevel, town: level('town', { ...town({ height: () => 0 }, config.town.kaykitScale, resampleSpline), props: [] }) };
 // The trailhead lot sits at the level of the smoothed highway where its drive joins, so the drive is flat.
 {
-  const pads = (ll.terrain.patches as { kind: string; center: Vec2; height?: number }[]).filter((p) => p.kind === 'flatten' && (p.center === LOT_PAD.center || p.center === LOT_CUT.center));
+  const pads = (trailLevel.terrain.patches as { kind: string; center: Vec2; height?: number }[]).filter((p) => p.kind === 'flatten' && (p.center === LOT_PAD.center || p.center === LOT_CUT.center));
   const join = nearest(LOT_DRIVE[0][0], LOT_DRIVE[0][1], HIGHWAY);
   for (let i = 0; i < 3; i++) {
-    const h = r3(groundOf(draft, 'lake-lookout', (p) => p.id === 'highway').nearestPath(join.px, join.pz).y);
+    const h = r3(groundOf(draft, 'trail', (p) => p.id === 'highway').nearestPath(join.px, join.pz).y);
     for (const p of pads) p.height = h;
   }
 }
 // The town's houses need the town's ground (the whole world's): build it once without them.
 seed = 7;
 const twBody = town(groundOf(draft, 'town'), config.town.kaykitScale, resampleSpline);
-const maps: Record<string, Obj> = { 'lake-lookout': ll, town: level('town', twBody), 'fire-camp': fsm };
+const maps: Record<string, Obj> = { trail: trailLevel, town: level('town', twBody), 'fire-camp': campLevel };
 const views = [
-  ...llBody.views.map((v) => ({ map: 'lake-lookout', ...v })),
+  ...trailBody.views.map((v) => ({ map: 'trail', ...v })),
   ...twBody.views.map((v) => ({ map: 'town', ...v })),
-  ...fsBody.views.map((v) => ({ map: 'fire-camp', ...v })),
+  ...campBody.views.map((v) => ({ map: 'fire-camp', ...v })),
 ];
 
 // ================================================================ checks
@@ -1143,7 +1143,7 @@ if (errors.length) {
   };
   for (const v of views) within(v.map, `view ${v.id}`, [v.cam[0], v.cam[2]] as Vec2);
   for (const [id, l] of Object.entries(maps)) for (const m of (l.markers as { kind: string; position: number[] }[]).filter((k) => k.kind === 'playerSpawn')) within(id, 'spawn', [m.position[0], m.position[2]]);
-  for (const p of resampleSpline(TRAIL, 5) as Vec2[]) within('lake-lookout', 'the trail', p, 15);
+  for (const p of resampleSpline(TRAIL, 5) as Vec2[]) within('trail', 'the trail', p, 15);
   for (const p of resampleSpline([...FIRE_ROAD, FIRE_SITE], 5) as Vec2[]) within('fire-camp', 'the fire road', p, 10);
   for (const p of resampleSpline(LAKE_ROAD, 5) as Vec2[]) within('fire-camp', 'the lake road', p, 10);
   if (out.length) {
@@ -1152,8 +1152,8 @@ if (errors.length) {
   }
 }
 
-const llSampler = groundOf(maps, 'lake-lookout');
-const H = (p: Vec2) => llSampler.height(p[0], p[1]);
+const trailSampler = groundOf(maps, 'trail');
+const H = (p: Vec2) => trailSampler.height(p[0], p[1]);
 /** Grade along a line over `step` m: length, rise, median, p95 and max grade (%). */
 function grade(line: Vec2[], h: (p: Vec2) => number, step: number) {
   const pts = resampleSpline(line, step) as Vec2[];
@@ -1195,7 +1195,7 @@ function grade(line: Vec2[], h: (p: Vec2) => number, step: number) {
   };
   const gentle = (s: number) => Math.abs(H(at(s + 1).p) - H(at(s - 1).p)) / 2 <= F.maxGrade;
   const off = WIDTH.trail / 2 + F.gap;
-  const props = maps['lake-lookout'].props as Obj[];
+  const props = maps.trail.props as Obj[];
   let run: { a: Vec2; b: Vec2 }[] = [];
   let runs = 0;
   const flush = () => {
@@ -1205,7 +1205,7 @@ function grade(line: Vec2[], h: (p: Vec2) => number, step: number) {
         const c: Vec2 = [(r.a[0] + r.b[0]) / 2, (r.a[1] + r.b[1]) / 2];
         props.push(model(`trail_fence_${runs}_${k + 1}`, 'log_barrier', c, facing(r.b[0] - r.a[0], r.b[1] - r.a[1])));
       });
-      if (runs === 1) views.push({ map: 'lake-lookout', ...view('trail_fence', at(Math.max(0, cumOf(run[0].a) - 6)).p, run[Math.min(run.length - 1, 2)].b) });
+      if (runs === 1) views.push({ map: 'trail', ...view('trail_fence', at(Math.max(0, cumOf(run[0].a) - 6)).p, run[Math.min(run.length - 1, 2)].b) });
     }
     run = [];
   };
@@ -1246,19 +1246,19 @@ function padSpread(s: { height(x: number, z: number): number }, c: Vec2, r: numb
   return hi - lo;
 }
 {
-  const fsSampler = groundOf(maps, 'fire-camp');
+  const campSampler = groundOf(maps, 'fire-camp');
   const end: Vec2 = [LAKE_PULLOUT[0][0] + 5.5, (LAKE_PULLOUT[0][1] + LAKE_PULLOUT[1][1]) / 2];
-  const lr = grade(LAKE_ROAD, (p) => fsSampler.height(p[0], p[1]), 6);
+  const lr = grade(LAKE_ROAD, (p) => campSampler.height(p[0], p[1]), 6);
   if (process.argv.includes('--steep')) for (const x of lr.steep) console.info(`  lake road steep ${(x.g * 100).toFixed(0)}% at ${x.at.map((v) => v.toFixed(0)).join(', ')}`);
   // The fire road's last stretch, up onto the landing (it should run on at the grade below it, not ramp up).
-  const fr = grade([...FIRE_ROAD.slice(-3), [-397.5, TURNAROUND.center[1]]], (p) => fsSampler.height(p[0], p[1]), 4);
+  const fr = grade([...FIRE_ROAD.slice(-3), [-397.5, TURNAROUND.center[1]]], (p) => campSampler.height(p[0], p[1]), 4);
   if (process.argv.includes('--steep')) for (const x of fr.steep) console.info(`  fire road steep ${(x.g * 100).toFixed(0)}% at ${x.at.map((v) => v.toFixed(0)).join(', ')}`);
-  console.info(`Fire road (last stretch to the landing): ${fr.text}; cabin pad varies ${padSpread(fsSampler, LANDING_CABIN, 6).toFixed(2)} m`);
-  console.info(`Lake road: ${lr.text}; pull-out ${(-fsSampler.waterDepth(end[0], end[1])).toFixed(1)} m above the water, ${fsSampler.lake.distance(end[0], end[1]).toFixed(1)} m from the shore`);
+  console.info(`Fire road (last stretch to the landing): ${fr.text}; cabin pad varies ${padSpread(campSampler, LANDING_CABIN, 6).toFixed(2)} m`);
+  console.info(`Lake road: ${lr.text}; pull-out ${(-campSampler.waterDepth(end[0], end[1])).toFixed(1)} m above the water, ${campSampler.lake.distance(end[0], end[1]).toFixed(1)} m from the shore`);
 }
 if (process.argv.includes('--steep')) for (const x of trail.steep) console.info(`  steep ${(x.g * 100).toFixed(0)}% at ${x.at.map((v) => v.toFixed(0)).join(', ')}`);
 console.info(`Trail: ${trail.text}`);
-console.info(`Lake shore view: ${(-llSampler.waterDepth(...LAKE_SHORE_VIEW)).toFixed(2)} m above the water`);
+console.info(`Lake shore view: ${(-trailSampler.waterDepth(...LAKE_SHORE_VIEW)).toFixed(2)} m above the water`);
 for (const id of Object.keys(MAPS) as MapId[]) {
   const sm = groundOf(maps, id);
   const { center: [cx, cz], size } = MAPS[id];
@@ -1267,8 +1267,8 @@ for (const id of Object.keys(MAPS) as MapId[]) {
 }
 /** How deep a smoothed path cuts into (or stands above) the land it crosses; `--cuts` lists every 10 m. */
 function cuts(id: string, line: Vec2[]) {
-  const bare = groundOf(maps, 'lake-lookout', (p) => p.id !== id);
-  const cut = (resampleSpline(line, 10) as Vec2[]).map(([x, z]) => ({ at: [x, z], d: bare.height(x, z) - llSampler.height(x, z) }));
+  const bare = groundOf(maps, 'trail', (p) => p.id !== id);
+  const cut = (resampleSpline(line, 10) as Vec2[]).map(([x, z]) => ({ at: [x, z], d: bare.height(x, z) - trailSampler.height(x, z) }));
   if (process.argv.includes('--cuts')) for (const c of cut) console.info(`  ${id} ${c.at.map((v) => v.toFixed(0)).join(', ')}  ${c.d.toFixed(1)}`);
   const worst = cut.reduce((a, b) => (Math.abs(b.d) > Math.abs(a.d) ? b : a));
   console.info(`${id} cut/fill: deepest ${worst.d.toFixed(1)} m at ${worst.at.map((v) => v.toFixed(0)).join(', ')}`);
@@ -1290,7 +1290,7 @@ function sight(a: Vec2, ea: number, b: Vec2, eb: number) {
 }
 {
   const lk = config.buildings.lookout;
-  const rot = (maps['lake-lookout'].props as { id: string; rotationY: number }[]).find((p) => p.id === 'tower_1')!.rotationY;
+  const rot = (maps.trail.props as { id: string; rotationY: number }[]).find((p) => p.id === 'tower_1')!.rotationY;
   const feet = (lookoutLayout(lk).piers as { min: number[]; max: number[] }[]).flatMap((p) => [[p.min[0], p.min[2]], [p.max[0], p.max[2]], [p.min[0], p.max[2]], [p.max[0], p.min[2]]]);
   const hs = feet.map(([x, z]) => H([TOWER[0] + x * Math.cos(rot) + z * Math.sin(rot), TOWER[1] - x * Math.sin(rot) + z * Math.cos(rot)]));
   const spread = Math.max(...hs) - Math.min(...hs);
@@ -1300,7 +1300,7 @@ function sight(a: Vec2, ea: number, b: Vec2, eb: number) {
     process.exit(1);
   }
 }
-console.info(`Lookout ${H(TOWER).toFixed(1)} m; lot ${H(LOT).toFixed(1)} m; water ${llSampler.waterLevel.toFixed(1)} m; town ${H(MAPS.town.center).toFixed(1)} m`);
+console.info(`Lookout ${H(TOWER).toFixed(1)} m; lot ${H(LOT).toFixed(1)} m; water ${trailSampler.waterLevel.toFixed(1)} m; town ${H(MAPS.town.center).toFixed(1)} m`);
 console.info(`Sight lookout -> town centre (roofs, 5 m): ${sight(TOWER, config.buildings.lookout.deckHeight + EYE, TOWN_CENTRE, 5)}`);
 console.info(`Sight town -> lookout tower top: ${sight([-760, 98], EYE, TOWER, 20)}`);
 console.info(`Sight fire site -> lookout tower top: ${sight([-385, -275], EYE, TOWER, 20)}`);

@@ -19,7 +19,7 @@ Read the doc for the area you are touching before changing it, and update it in 
 
 ## Current state
 
-Built: art pipeline and six time-of-day presets; three maps (`lake-lookout` "Trail", `town`, `fire-camp` "Fire Camp") that each load on their own and show the others as distant scenery; walking, sprint and jump with Rapier; the lookout tower with E interactions; authored wildfire; a drivable fire engine with hose, nozzle and lake drafting; the world editor. Sound is off (`config.audio.enabled`).
+Built: art pipeline and six time-of-day presets; three maps (`trail` "Trail", `town`, `fire-camp` "Fire Camp") that each load on their own and show the others as distant scenery; walking, sprint and jump with Rapier; the lookout tower with E interactions; authored wildfire; a drivable fire engine with hose, nozzle and lake drafting; the world editor. Sound is off (`config.audio.enabled`).
 
 Not built: narrative scaffolding (state/save, trigger enter/exit, sequencer, cinematic camera, actors, dialogue, subtitles, world clock, dev fixtures), the editor's sequences mode, ambience audio. See `docs/roadmap.md`.
 

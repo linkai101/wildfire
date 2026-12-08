@@ -1,96 +1,96 @@
 [
  {
-  "map": "lake-lookout",
+  "map": "trail",
   "id": "lookout",
   "cam": [ 98.9, 15.65, -160.5, 1.817 ]
  },
  {
-  "map": "lake-lookout",
+  "map": "trail",
   "id": "lookout_fire",
   "cam": [ 98.9, 15.65, -160.5, 1.367 ]
  },
  {
-  "map": "lake-lookout",
+  "map": "trail",
   "id": "lookout_lake",
   "cam": [ 100.5, 15.65, -155.9, 2.044 ]
  },
  {
-  "map": "lake-lookout",
+  "map": "trail",
   "id": "lookout_cab",
   "cam": [ 102.4, 15.65, -157.3, 0.139 ]
  },
  {
-  "map": "lake-lookout",
+  "map": "trail",
   "id": "lookout_cab_desk",
   "cam": [ 102.8, 15.65, -160.1, 2.435 ]
  },
  {
-  "map": "lake-lookout",
+  "map": "trail",
   "id": "lookout_cab_kitchen",
   "cam": [ 100.7, 15.65, -160.2, -2.233 ]
  },
  {
-  "map": "lake-lookout",
+  "map": "trail",
   "id": "lookout_cab_table",
   "cam": [ 100.8, 15.65, -158.5, -0.727 ]
  },
  {
-  "map": "lake-lookout",
+  "map": "trail",
   "id": "lookout_firefinder",
   "cam": [ 101.5, 15.65, -160, -2.715, -38 ]
  },
  {
-  "map": "lake-lookout",
+  "map": "trail",
   "id": "lookout_stair",
   "cam": [ 100.3, 15.65, -163.8, -2.07 ]
  },
  {
-  "map": "lake-lookout",
+  "map": "trail",
   "id": "lookout_door",
   "cam": [ 100.5, 15.65, -163.7, -2.844 ]
  },
  {
-  "map": "lake-lookout",
+  "map": "trail",
   "id": "lookout_tower",
   "cam": [ 96.5, 9, -179.5, -2.878 ]
  },
  {
-  "map": "lake-lookout",
+  "map": "trail",
   "id": "lookout_gate",
   "cam": [ 101.2, 1.65, -165.2, 2.686 ]
  },
  {
-  "map": "lake-lookout",
+  "map": "trail",
   "id": "summit",
   "cam": [ 92, 1.65, -153, 2.048 ]
  },
  {
-  "map": "lake-lookout",
+  "map": "trail",
   "id": "trail",
   "cam": [ 25.9, 1.65, -61.6, 1.785 ]
  },
  {
-  "map": "lake-lookout",
+  "map": "trail",
   "id": "trailhead",
   "cam": [ 162.9, 1.65, -1.4, 0.369 ]
  },
  {
-  "map": "lake-lookout",
+  "map": "trail",
   "id": "trailhead_drive",
   "cam": [ 187.4, 1.65, 1.2, 1.07 ]
  },
  {
-  "map": "lake-lookout",
+  "map": "trail",
   "id": "lake_shore",
   "cam": [ -28, 1.65, -60, 1.766 ]
  },
  {
-  "map": "lake-lookout",
+  "map": "trail",
   "id": "beetle_kill",
   "cam": [ -71, 1.65, -152, 0.927 ]
  },
  {
-  "map": "lake-lookout",
+  "map": "trail",
   "id": "lake_east",
   "cam": [ -110, 1.65, 80, 0.709 ]
  },
@@ -208,7 +208,7 @@
   "engine": "engine_lake"
  },
  {
-  "map": "lake-lookout",
+  "map": "trail",
   "id": "trail_fence",
   "cam": [ 63.3, 1.65, -239.6, -1.423 ]
  }

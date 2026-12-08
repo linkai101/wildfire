@@ -6,7 +6,7 @@ _For agents. Movement, wildfire, the fire engine, driving and hoses._
 
 | Action | Key |
 | --- | --- |
-| Capture mouse / look | click **Begin**, then mouse |
+| Capture mouse / look | click ("Click to begin"), then mouse |
 | Walk / hurry | WASD or arrows / hold Shift |
 | Jump | Space |
 | Use (climb the lookout tower, climb down, the fire engine's hose, suction intake and driver's door) | E, when its prompt shows |
@@ -14,9 +14,9 @@ _For agents. Movement, wildfire, the fire engine, driving and hoses._
 | Nozzle: straight stream / fog | R or right mouse |
 | Driving: drive / reverse (S brakes first), steer, look round | W / S, A / D, mouse |
 | Exit the engine (when nearly stopped) | E |
-| Pause (volume, sensitivity, invert Y, head-bob) | Esc |
+| Pause (controls, map, graphics, volume, sensitivity) | Esc |
 
-The interact prompt is the only on-screen text in play, apart from the controls hint while you hold the hose or drive; `interact.prompt: false` hides it. Menu settings persist in `localStorage`. Jumping is `player.allowJump` (with coyote time and a jump buffer).
+The interact prompt is the only on-screen text in play, apart from the controls hint while you hold the hose or drive; `interact.prompt: false` hides it. **Title and pause menu** (`src/ui/PauseMenu.ts`). At start the game's name shows in the middle of the view with "Click to begin"; a click captures the mouse and plays. Esc (or losing the pointer) opens the pause card: the basic controls (`CONTROLS`, in the in-game hints' key caps), the map picker, Graphics (Low / Medium / High: the render scale, from `config.graphicsQuality`; it applies at once and moves the debug panel's Render scale slider; a scale set there between the levels shows as "Custom (n%)"), volume (with audio on), mouse sensitivity and Resume. Resume (a click) closes it. Settings persist in `localStorage`; invert Y and head-bob are not in the menu (`config.look.invertY`, `config.feel.headBob`). Jumping is `player.allowJump` (with coyote time and a jump buffer).
 
 ## Movement and physics
 
@@ -52,8 +52,8 @@ The interact prompt is the only on-screen text in play, apart from the controls 
   - `burned`: a cold black scar;
   - `scorched`: singed only (browned leaves, dark ground).
 
-  Options: `intensity` (flame height and density, glow, smoke), `coverage` (patchy fire below 1), `edge` (ragged outline width), `fringe` (scorch ring outside), `smoke` (column scale, 0 = none), `extinguishable` and `resistance` (see below), and `spreadFrom` (the next state change sweeps out from this point instead of fading in everywhere). A **smoke column** on its own (`columns`) stands anywhere, for fires beyond the maps.
-- **Scenes:** `src/data/fire-scenes.json` holds the debug presets: smoke report, spot fires, fire site ablaze, ridge run, aftermath. They are validated on load and by the tests.
+  Options: `intensity` (flame height and density, glow, smoke), `coverage` (patchy fire below 1), `edge` (ragged outline width), `fringe` (scorch ring outside), `flameScale` (flame height multiplier, so a burning building's flames climb over its roof), `smoke` (column scale, 0 = none), `extinguishable` and `resistance` (see below), and `spreadFrom` (the next state change sweeps out from this point instead of fading in everywhere). A **smoke column** on its own (`columns`) stands anywhere, for fires beyond the maps.
+- **Scenes:** `src/data/fire-scenes.json` holds the presets, in story order around the fire camp: `smoke-report` (a column rising behind the north mountain), `cabin-fire` (the landing cabin alight; the player can put it out), `hill-fire` (the knoll by the landing ablaze and extinguishable, a big wildfire on the hill behind it, smouldering and burned ground further back) and `aftermath` (all of it burned, a few hot spots). Load one with `?fire=<id>`, `npm run shots -- --fire <id>` or the debug panel. They are validated on load and by the tests.
 - **API** (`FireDirector.ts`, pure, tested; `game.fire`), for stages, sequences and tools:
 
   ```ts

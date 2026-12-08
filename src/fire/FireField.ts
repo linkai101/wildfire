@@ -427,6 +427,12 @@ export class FireField {
     return k < 0 || this.owner[k] === NONE ? null : this.areas[this.owner[k]].id;
   }
 
+  /** Flame height multiplier of the area owning cell `k` (FireArea.flameScale; 1 where none is set). */
+  flameScaleOf(k: number): number {
+    const ai = this.owner[k];
+    return ai === NONE ? 1 : (this.areas[ai].flameScale ?? 1);
+  }
+
   /** There is fire at (x, z) and the player could put it out. */
   canSuppress(x: number, z: number): boolean {
     const k = this.index(x, z);

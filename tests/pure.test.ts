@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '../src/core/EventBus';
 import { HeightSampler, resampleSpline } from '../src/world/HeightSampler';
 import { config } from '../src/config';
-import level from '../src/data/maps/lake-lookout.json';
+import level from '../src/data/maps/trail.json';
 import presets from '../src/data/art-presets.json';
 import type { Level } from '../src/world/levelTypes';
 import { hexToLinear, lerpHex, linearToHex } from '../src/art/color';

@@ -201,9 +201,10 @@ export class FireRenderer {
       if (s > 1 && ((k % nx) % s !== 0 || Math.floor(k / nx) % s !== 0)) continue;
       const chance = Math.max(c.density * heat * s, d < c.near && heat > 0.15 ? c.minNear : 0);
       if (hash2(k, 1, 9) / 4294967296 > chance) continue;
-      site(x, z, heat, k, s === 1 ? 1 : 1 + (s - 1) * 0.45, false, d);
+      const fs = near.flameScaleOf(k);
+      site(x, z, heat, k, (s === 1 ? 1 : 1 + (s - 1) * 0.45) * fs, false, d);
       // Close up, hot cells carry a second, smaller tongue.
-      if (d < c.near * 0.5 && heat > 0.3 && hash2(k, 4, 9) / 4294967296 < heat) site(x, z, heat * 0.7, k + 5e6, 0.75, false, d);
+      if (d < c.near * 0.5 && heat > 0.3 && hash2(k, 4, 9) / 4294967296 < heat) site(x, z, heat * 0.7, k + 5e6, 0.75 * fs, false, d);
     }
     // Coarse grid, outside the fine one: big flames far away.
     const far = this.fire.far;
@@ -215,7 +216,7 @@ export class FireRenderer {
       const d = Math.hypot(x - cam.x, z - cam.z);
       if (d > c.far) continue;
       if (hash2(k, 2, 9) / 4294967296 > Math.min(1, c.density * heat * 3)) continue;
-      site(x, z, heat, k + 1e7, c.farScale, true, d);
+      site(x, z, heat, k + 1e7, c.farScale * far.flameScaleOf(k), true, d);
     }
     if (out.length > c.max) {
       out.sort((a, b) => a.d - b.d);
@@ -286,19 +287,24 @@ export class FireRenderer {
       const [x, z] = col.position;
       const i = col.intensity ?? 0.8;
       const height = col.height ?? s.columnHeight;
+      const radius = col.radius ?? s.columnRadius;
+      // Puffs grow with a wider column (so it stays solid) and with a taller one.
+      const wide = Math.sqrt(radius / s.columnRadius);
+      const sizeBase = s.sizeBase * wide;
+      const sizeTop = s.sizeTop * wide * Math.sqrt(height / s.columnHeight);
       columns.push({
         x,
         y: ground(x, z),
         z,
         height,
-        radius: col.radius ?? s.columnRadius,
+        radius,
         life: s.life * Math.max(0.25, Math.sqrt(height / s.columnHeight)),
-        sizeBase: s.sizeBase,
-        sizeTop: s.sizeTop * Math.sqrt(height / s.columnHeight),
+        sizeBase,
+        sizeTop,
         density: i,
         glow: col.glow ?? 0.5,
         steam: 0,
-        count: puffCount(s.puffs * i, height, s.sizeBase, s.sizeTop * Math.sqrt(height / s.columnHeight)),
+        count: puffCount(s.puffs * i, height, sizeBase, sizeTop),
         seed: (strHash(col.id) % 1000) + 0.5,
       });
     }

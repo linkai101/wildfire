@@ -129,6 +129,20 @@ export function mapUrl(href: string, id: string): string {
   return u.toString();
 }
 
+/** A map picked in game (remembered for the tab): the map, and the page's ?map= when it was picked. */
+export interface MapPick {
+  map: string;
+  from: string | null;
+}
+
+/**
+ * The map to open: the in-game pick while the page's ?map= is still the one
+ * it was picked over (so a reload stays on it), else ?map= (null: the start map).
+ */
+export function requestedMap(urlMap: string | null, pick: MapPick | null): string | null {
+  return pick && pick.from === urlMap ? pick.map : urlMap;
+}
+
 /** Problems with the world as a whole (each map is also checked by validateLevel). Never throws. */
 export function validateWorld(world: unknown, maps: Record<string, Level>): string[] {
   const errors: string[] = [];

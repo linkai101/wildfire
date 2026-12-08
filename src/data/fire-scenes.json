@@ -3,62 +3,47 @@
   "scenes": [
     {
       "id": "smoke-report",
-      "name": "Smoke report (fire site smouldering)",
+      "name": "Smoke report (behind the north mountain)",
+      "wind": { "direction": 100, "speed": 4 },
+      "haze": 0.06,
+      "areas": [],
+      "columns": [
+        { "id": "report", "position": [-360, -820], "height": 950, "radius": 55, "intensity": 1, "glow": 0.3 },
+        { "id": "report-flank", "position": [-300, -800], "height": 650, "radius": 32, "intensity": 0.75, "glow": 0.2 }
+      ]
+    },
+    {
+      "id": "cabin-fire",
+      "name": "Cabin fire (the landing cabin, put it out)",
       "wind": { "direction": 60, "speed": 3 },
       "areas": [
-        { "id": "fire-site", "shape": { "kind": "circle", "center": [-398, -263], "radius": 9 }, "state": "smouldering", "intensity": 0.8, "smoke": 0.5, "fringe": 6 }
+        { "id": "landing-cabin", "shape": { "kind": "circle", "center": [-417, -240], "radius": 6 }, "state": "burning", "intensity": 0.95, "coverage": 0.9, "flameScale": 2.6, "extinguishable": true, "resistance": 2.5, "edge": 1.5, "fringe": 5, "smoke": 0.9 }
       ]
     },
     {
-      "id": "spot-fires",
-      "name": "Spot fires (put them out)",
-      "wind": { "direction": 60, "speed": 4 },
+      "id": "hill-fire",
+      "name": "Hill fire (the knoll ablaze, wildfire behind)",
+      "wind": { "direction": 170, "speed": 6 },
+      "haze": 0.3,
       "areas": [
-        { "id": "fire-site", "shape": { "kind": "circle", "center": [-398, -263], "radius": 12 }, "state": "burning", "intensity": 0.55, "coverage": 0.7, "smoke": 0.6 },
-        { "id": "spot-1", "shape": { "kind": "circle", "center": [-372, -250], "radius": 2 }, "state": "burning", "intensity": 0.6, "extinguishable": true, "edge": 1.2, "fringe": 3, "smoke": 0.2 },
-        { "id": "spot-2", "shape": { "kind": "circle", "center": [-418, -238], "radius": 2.5 }, "state": "burning", "intensity": 0.6, "extinguishable": true, "edge": 1.5, "fringe": 3.5, "smoke": 0.2 },
-        { "id": "spot-3", "shape": { "kind": "circle", "center": [-388, -232], "radius": 1.8 }, "state": "burning", "intensity": 0.5, "extinguishable": true, "edge": 1, "fringe": 3, "smoke": 0.2 },
-        { "id": "spot-4", "shape": { "kind": "circle", "center": [-411, -290], "radius": 2.2 }, "state": "burning", "intensity": 0.6, "extinguishable": true, "edge": 1.3, "fringe": 3, "smoke": 0.2 },
-        { "id": "spot-5", "shape": { "kind": "circle", "center": [-361, -276], "radius": 3 }, "state": "burning", "intensity": 0.7, "extinguishable": true, "resistance": 2, "edge": 1.8, "fringe": 4, "smoke": 0.25 }
-      ]
-    },
-    {
-      "id": "fire-site-blaze",
-      "name": "Fire site ablaze (crown fire)",
-      "wind": { "direction": 60, "speed": 6 },
-      "haze": 0.15,
-      "areas": [
-        { "id": "blaze", "shape": { "kind": "polygon", "points": [[-440, -300], [-400, -318], [-352, -300], [-340, -262], [-360, -228], [-405, -214], [-438, -235]] }, "state": "burning", "intensity": 0.9, "coverage": 0.8, "smoke": 1 },
-        { "id": "blaze-scorch", "shape": { "kind": "circle", "center": [-395, -265], "radius": 68 }, "state": "scorched" },
-        { "id": "spot-ahead-1", "shape": { "kind": "circle", "center": [-330, -238], "radius": 2.5 }, "state": "burning", "intensity": 0.6, "extinguishable": true, "edge": 1.5, "fringe": 3, "smoke": 0.2 },
-        { "id": "spot-ahead-2", "shape": { "kind": "circle", "center": [-318, -268], "radius": 2 }, "state": "burning", "intensity": 0.55, "extinguishable": true, "edge": 1.2, "fringe": 3, "smoke": 0.2 }
-      ]
-    },
-    {
-      "id": "ridge-run",
-      "name": "Ridge run (large fire on the north hill)",
-      "wind": { "direction": 170, "speed": 7 },
-      "haze": 0.4,
-      "areas": [
-        { "id": "front", "shape": { "kind": "polygon", "points": [[-500, -395], [-420, -372], [-330, -362], [-240, -372], [-160, -392], [-150, -430], [-240, -412], [-330, -402], [-420, -410], [-505, -432]] }, "state": "burning", "intensity": 1, "coverage": 0.75, "smoke": 1.4, "edge": 8 },
-        { "id": "behind-front", "shape": { "kind": "polygon", "points": [[-505, -432], [-420, -410], [-330, -402], [-240, -412], [-150, -430], [-140, -520], [-300, -560], [-480, -530]] }, "state": "smouldering", "intensity": 0.7, "smoke": 0.5, "edge": 8 },
-        { "id": "burned-north", "shape": { "kind": "polygon", "points": [[-480, -530], [-300, -560], [-140, -520], [-120, -640], [-320, -680], [-500, -640]] }, "state": "burned", "edge": 10 },
-        { "id": "spot-camp-1", "shape": { "kind": "circle", "center": [-362, -318], "radius": 2.5 }, "state": "burning", "intensity": 0.65, "extinguishable": true, "edge": 1.5, "fringe": 4, "smoke": 0.25 },
-        { "id": "spot-camp-2", "shape": { "kind": "circle", "center": [-421, -302], "radius": 2 }, "state": "burning", "intensity": 0.6, "extinguishable": true, "edge": 1.2, "fringe": 3, "smoke": 0.2 },
-        { "id": "spot-camp-3", "shape": { "kind": "circle", "center": [-386, -296], "radius": 3.5 }, "state": "burning", "intensity": 0.75, "extinguishable": true, "resistance": 2, "edge": 2, "fringe": 5, "smoke": 0.3 }
+        { "id": "knoll", "shape": { "kind": "polygon", "points": [[-414, -270], [-408, -290], [-392, -302], [-374, -296], [-368, -280], [-374, -264], [-392, -258], [-408, -260]] }, "state": "burning", "intensity": 0.7, "coverage": 0.8, "extinguishable": true, "resistance": 1.5, "edge": 3, "fringe": 6, "smoke": 0.5 },
+        { "id": "wildfire", "shape": { "kind": "polygon", "points": [[-490, -330], [-440, -318], [-395, -324], [-345, -318], [-290, -334], [-260, -380], [-300, -410], [-380, -418], [-460, -410], [-505, -380]] }, "state": "burning", "intensity": 1, "coverage": 0.8, "edge": 8, "smoke": 1.4 },
+        { "id": "smouldering", "shape": { "kind": "polygon", "points": [[-505, -380], [-460, -410], [-380, -418], [-300, -410], [-260, -380], [-230, -440], [-300, -480], [-460, -480], [-520, -440]] }, "state": "smouldering", "intensity": 0.7, "smoke": 0.5, "edge": 8 },
+        { "id": "burned-back", "shape": { "kind": "polygon", "points": [[-520, -440], [-460, -480], [-300, -480], [-230, -440], [-200, -560], [-320, -640], [-500, -620]] }, "state": "burned", "edge": 12 }
       ]
     },
     {
       "id": "aftermath",
-      "name": "Aftermath (burned hill and fire site)",
+      "name": "Aftermath (the burned knoll and hill)",
       "wind": { "direction": 60, "speed": 2 },
       "haze": 0.08,
       "areas": [
-        { "id": "burned-hill", "shape": { "kind": "polygon", "points": [[-505, -380], [-420, -362], [-330, -352], [-240, -362], [-150, -385], [-120, -640], [-320, -680], [-500, -640]] }, "state": "burned", "edge": 10 },
-        { "id": "burned-site", "shape": { "kind": "polygon", "points": [[-440, -300], [-400, -318], [-352, -300], [-340, -262], [-360, -228], [-405, -214], [-438, -235]] }, "state": "burned" },
-        { "id": "site-scorch", "shape": { "kind": "circle", "center": [-395, -265], "radius": 68 }, "state": "scorched" },
-        { "id": "hot-spot-1", "shape": { "kind": "circle", "center": [-300, -430], "radius": 14 }, "state": "smouldering", "intensity": 0.6, "smoke": 0.35 },
-        { "id": "hot-spot-2", "shape": { "kind": "circle", "center": [-395, -270], "radius": 6 }, "state": "smouldering", "intensity": 0.5, "extinguishable": true, "smoke": 0.2 }
+        { "id": "knoll", "shape": { "kind": "polygon", "points": [[-414, -270], [-408, -290], [-392, -302], [-374, -296], [-368, -280], [-374, -264], [-392, -258], [-408, -260]] }, "state": "burned", "edge": 3, "fringe": 6 },
+        { "id": "landing-cabin", "shape": { "kind": "circle", "center": [-417, -240], "radius": 6 }, "state": "burned", "edge": 1.5, "fringe": 5 },
+        { "id": "burned-hill", "shape": { "kind": "polygon", "points": [[-490, -330], [-440, -318], [-395, -324], [-345, -318], [-290, -334], [-230, -440], [-200, -560], [-320, -640], [-500, -620], [-520, -440], [-505, -380]] }, "state": "burned", "edge": 10 },
+        { "id": "hot-spot-1", "shape": { "kind": "circle", "center": [-330, -400], "radius": 14 }, "state": "smouldering", "intensity": 0.6, "smoke": 0.35 },
+        { "id": "hot-spot-2", "shape": { "kind": "circle", "center": [-450, -440], "radius": 10 }, "state": "smouldering", "intensity": 0.5, "smoke": 0.25 },
+        { "id": "hot-spot-3", "shape": { "kind": "circle", "center": [-388, -288], "radius": 3 }, "state": "smouldering", "intensity": 0.45, "extinguishable": true, "smoke": 0.15 }
       ]
     }
   ]

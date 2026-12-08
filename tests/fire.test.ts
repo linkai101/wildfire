@@ -53,10 +53,19 @@ describe('fire scene validation', () => {
     expect(bad.some((p) => p.includes('intensity'))).toBe(true);
     expect(bad.some((p) => p.includes('duplicate'))).toBe(true);
     expect(bad.some((p) => p.includes('haze'))).toBe(true);
+    expect(validateFireScene({ id: 'y', areas: [circle('a', 0, 0, 1, { flameScale: 0 })] }).some((p) => p.includes('flameScale'))).toBe(true);
   });
 });
 
 describe('FireField', () => {
+  it("gives each cell its area's flame scale (1 where none is set)", () => {
+    const f = new FireField(rect, opts);
+    f.setAreas([circle('a', -50, 0, 10, { flameScale: 2.5 }), circle('b', 50, 0, 10)]);
+    expect(f.flameScaleOf(f.index(-50, 0))).toBe(2.5);
+    expect(f.flameScaleOf(f.index(50, 0))).toBe(1);
+    expect(f.flameScaleOf(f.index(0, 80))).toBe(1);
+  });
+
   it('rasterises states: burning is hot and charred, burned is cold and black, scorched is singed', () => {
     const f = new FireField(rect, opts);
     f.setAreas([circle('a', -50, 0, 10), circle('b', 0, 0, 10, { state: 'burned' }), circle('c', 50, 0, 10, { state: 'scorched' }), circle('d', 0, 50, 10, { state: 'smouldering' })]);

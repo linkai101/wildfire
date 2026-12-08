@@ -5,7 +5,7 @@ import { HeightSampler } from '../src/world/HeightSampler';
 import { inRect, playableRect, rectDistance, type Level } from '../src/world/levelTypes';
 import { validateLevel } from '../src/world/levelValidate';
 import { Terrain } from '../src/world/Terrain';
-import { composeWorld, mapUrl, mergeGround, validateWorld, type WorldDef } from '../src/world/worldDef';
+import { composeWorld, mapUrl, mergeGround, requestedMap, validateWorld, type WorldDef } from '../src/world/worldDef';
 import { playAreaOf, pointInPolygon } from '../src/world/playArea';
 import { LakeShape } from '../src/world/lakeShape';
 import { townModels } from '../src/world/town/townManifest';
@@ -53,6 +53,14 @@ describe('validateWorld', () => {
     expect(errs).toMatch(/needs a name/);
     expect(errs).toMatch(/world.start/);
   });
+  it('an in-game map pick holds until ?map= changes', () => {
+    expect(requestedMap(null, null)).toBe(null);
+    expect(requestedMap('town', null)).toBe('town');
+    expect(requestedMap(null, { map: 'fire-camp', from: null })).toBe('fire-camp');
+    expect(requestedMap('town', { map: 'fire-camp', from: 'town' })).toBe('fire-camp');
+    expect(requestedMap('trail', { map: 'fire-camp', from: 'town' })).toBe('trail');
+  });
+
   it('mapUrl sets ?map= and keeps the other parameters', () => {
     expect(mapUrl('http://x/editor?debug=1&map=a', 'b')).toBe('http://x/editor?debug=1&map=b');
     expect(mapUrl('http://x/', 'town')).toBe('http://x/?map=town');
@@ -123,26 +131,26 @@ describe('the maps', () => {
     }
   });
 
-  it('the lake is split: its east shore in the lookout map, its west shore in the fire site, the middle in neither', () => {
-    const outline = maps['lake-lookout'].terrain.lake!.outline;
+  it('the lake is split: its east shore in the trail map, its west shore in the fire camp, the middle in neither', () => {
+    const outline = maps.trail.terrain.lake!.outline;
     const xs = outline.map((p) => p[0]);
     const [west, east] = [Math.min(...xs), Math.max(...xs)];
     const mid = (west + east) / 2;
     const zMid = outline.reduce((a, p) => a + p[1], 0) / outline.length;
-    const ll = playAreaOf(maps['lake-lookout']), fs = playAreaOf(maps['fire-camp']);
-    expect(pointInPolygon(east, zMid, ll)).toBe(true);
-    expect(pointInPolygon(west, zMid, ll)).toBe(false);
-    expect(pointInPolygon(west, zMid, fs)).toBe(true);
-    expect(pointInPolygon(east, zMid, fs)).toBe(false);
-    expect(pointInPolygon(mid, zMid, ll) || pointInPolygon(mid, zMid, fs)).toBe(false);
+    const trail = playAreaOf(maps.trail), camp = playAreaOf(maps['fire-camp']);
+    expect(pointInPolygon(east, zMid, trail)).toBe(true);
+    expect(pointInPolygon(west, zMid, trail)).toBe(false);
+    expect(pointInPolygon(west, zMid, camp)).toBe(true);
+    expect(pointInPolygon(east, zMid, camp)).toBe(false);
+    expect(pointInPolygon(mid, zMid, trail) || pointInPolygon(mid, zMid, camp)).toBe(false);
   });
 
-  it("no road runs south from the highway to the lake; the fire site's lake road ends on dry ground by the west shore", () => {
+  it("no road runs south from the highway to the lake; the fire camp's lake road ends on dry ground by the west shore", () => {
     const ids = [...world.paths, ...world.maps.flatMap((m) => maps[m.id].paths)].map((p) => p.id);
     expect(ids).not.toContain('lane_draft_point');
     const road = maps['fire-camp'].paths.find((p) => p.id === 'lake_road')!;
     expect(road).toBeDefined();
-    const lake = new LakeShape(maps['lake-lookout'].terrain.lake!.outline, config.height.lakeOutlineStep, config.height.lakeShoreReach, config.height.lakeGridCell);
+    const lake = new LakeShape(maps.trail.terrain.lake!.outline, config.height.lakeOutlineStep, config.height.lakeShoreReach, config.height.lakeGridCell);
     const end = road.points[road.points.length - 1];
     expect(lake.distance(end[0], end[1])).toBeGreaterThan(0);
     expect(lake.distance(end[0], end[1])).toBeLessThan(60);
@@ -150,7 +158,7 @@ describe('the maps', () => {
   });
 
   it('the lookout map has no pier, trailhead hut or signs', () => {
-    const roles = maps['lake-lookout'].props.map((p) => String(p.params?.role ?? p.type));
+    const roles = maps.trail.props.map((p) => String(p.params?.role ?? p.type));
     for (const gone of ['dock', 'hut', 'sign']) expect(roles).not.toContain(gone);
   });
 });
@@ -195,7 +203,7 @@ describe('composing the world', () => {
   });
 
   it("the town seen from the other maps is its buildings: no cars or street furniture", () => {
-    for (const id of ['lake-lookout', 'fire-camp']) {
+    for (const id of ['trail', 'fire-camp']) {
       const ctx = composeWorld(world, maps, id, { basinMargin: config.height.basinMargin });
       const models = ctx.props.filter((p) => p.type === 'model').map((p) => String(p.params?.model));
       expect(models.length, id).toBeGreaterThan(50);

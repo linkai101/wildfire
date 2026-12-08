@@ -160,7 +160,17 @@ export class DebugPanel {
 
     // Settings.
     root.append(el('h2', '', 'Settings'));
-    for (const s of SETTINGS) root.append(slider(s.name, s, () => hooks.syncConfig()));
+    for (const s of SETTINGS) {
+      const row = slider(s.name, s, () => hooks.syncConfig());
+      // Other UI changes these too (the pause menu's Graphics sets the render scale).
+      this.valueRefresh.push(() => {
+        const input = row.querySelector('input')!;
+        if (document.activeElement === input) return;
+        input.value = String(s.obj[s.key]);
+        row.querySelector('.val')!.textContent = s.show(s.obj[s.key]);
+      });
+      root.append(row);
+    }
 
     if (hooks.fire) this.buildFire(root, hooks.fire);
     if (hooks.engine) this.buildEngine(root, hooks.engine);
@@ -174,7 +184,7 @@ export class DebugPanel {
 
   toggle(): void {
     this.root.hidden = !this.root.hidden;
-    if (!this.root.hidden) this.refreshTools();
+    if (!this.root.hidden) this.refresh();
   }
 
   /** Refresh displayed values. */
@@ -231,7 +241,7 @@ export class DebugPanel {
     option('', 'No engine');
     for (const s of engine.spots) option(s.id, s.name);
     // Shown (not pickable) while the engine stands where it was put by hand.
-    const hand = option('@hand', 'Where you put it');
+    const hand = option('@hand', 'Placed location');
     hand.disabled = true;
     const sync = () => {
       if (document.activeElement !== select) select.value = engine.current() ?? '';

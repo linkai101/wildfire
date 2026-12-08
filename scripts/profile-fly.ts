@@ -4,7 +4,7 @@
  * spent in each world system's per-frame update (worst frame and total).
  *
  *   node scripts/profile-fly.ts                       town, 108 m/s, 30 m up
- *   node scripts/profile-fly.ts --map lake-lookout --speed 18 --height 4 --seconds 8
+ *   node scripts/profile-fly.ts --map trail --speed 18 --height 4 --seconds 8
  */
 import { readFileSync } from 'node:fs';
 import { createServer } from 'vite';

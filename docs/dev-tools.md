@@ -22,7 +22,7 @@ npm run shots -- --only lake_shore                   # one view
 npm run shots -- --biome californiaFoothills
 npm run shots -- --cam "x,heightAboveGround,z,yawRad,pitchDeg;..."   # scouting shots
 npm run shots -- --editor --map town                 # the world editor -> screenshots/town__editor.png
-npm run shots -- --map fire-camp --fire ridge-run    # with a wildfire scene loaded (-> ...__fire-ridge-run.png)
+npm run shots -- --map fire-camp --fire hill-fire    # with a wildfire scene loaded (-> ...__fire-hill-fire.png)
 npm run shots -- --map fire-camp --engine engine_lake   # with the fire engine at a spot (-> ...__engine-engine_lake.png)
 ```
 
@@ -51,11 +51,12 @@ The minimap (`src/debug/Minimap.ts`) covers only the playable square. Its ground
 
 ## Query strings
 
+- `?map=fire-camp` opens a map (`trail`, `town`, `fire-camp`; default `world.start`). A map picked in the pause menu takes over for the tab until `?map=` changes (see [Maps](maps.md)).
 - `?preset=dusk` starts on an art preset (`morning`, `midday`, `goldenHour`, `dusk`, `night`, `smokeOrange`).
 - `?biome=californiaFoothills` overrides the level biome.
 - `?cam=x,h,z,yaw,pitch` is a deterministic capture from any position. `h` is the height above the ground and pitch is in degrees.
 - `?debug=1` turns on the debug tools: the debug panel, the stats overlay, the minimap and free fly.
-- `?fire=ridge-run` loads a wildfire scene from `src/data/fire-scenes.json` at start.
+- `?fire=hill-fire` loads a wildfire scene from `src/data/fire-scenes.json` at start: `smoke-report`, `cabin-fire`, `hill-fire` or `aftermath` (all at the fire camp; see [Wildfire](gameplay.md#wildfire)).
 - `?engine=engine_station` parks the fire engine at that vehicle spot at start (see [Vehicles](gameplay.md#vehicles)).
 
 ## Debug panel
@@ -66,7 +67,7 @@ Open the game with `?debug=1` and press **H** (`src/debug/DebugPanel.ts`). It is
 - **Time of day**: a dropdown of art presets (it blends live) and the blend time.
 - **Settings**: render scale and field of view. To add more, add entries to the `SETTINGS` list at the top of the file.
 - **Engine**: a dropdown of this map's vehicle spots ("No engine" takes it away) and **Place here** (same as G). There is one engine: placing it again moves it.
-- **Fire**: a dropdown of fire scenes (`src/data/fire-scenes.json`; "No fire" clears), **Spot fire** (same as I) and **Put out** (puts out the spot fire nearest where you look, at once; hold F to put fire out gradually). Both aim where the view meets the ground (`config.fire.debug`). Fire look values are in `config.fire`.
+- **Fire**: a dropdown of fire scenes by id, like the engine spots (`src/data/fire-scenes.json`; "No fire" clears; `?fire=<id>` picks one at start), **Spot fire** (same as I) and **Put out** (puts out the spot fire nearest where you look, at once; hold F to put fire out gradually). Both aim where the view meets the ground (`config.fire.debug`). Fire look values are in `config.fire`.
 
 All UI text (debug panel, pause menu, stats overlay) uses the **Kulim Park** Google Font (SIL Open Font License), loaded in `index.html` and exposed as the CSS variable `--font`.
 

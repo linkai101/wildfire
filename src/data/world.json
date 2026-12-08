@@ -2,7 +2,7 @@
   "version": 1,
   "maps": [
     {
-      "id": "lake-lookout",
+      "id": "trail",
       "name": "Trail"
     },
     {
@@ -14,7 +14,7 @@
       "name": "Fire Camp"
     }
   ],
-  "start": "lake-lookout",
+  "start": "trail",
   "patches": [
     {
       "kind": "raise",

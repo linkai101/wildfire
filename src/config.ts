@@ -4,6 +4,13 @@
  * Art presets (sky, light, fog, grade) live in src/data/art-presets.json.
  */
 export const config = {
+  /** The pause menu's Graphics choices: render scales (render.renderScale's default should be one of them). */
+  graphicsQuality: [
+    { name: 'Low', renderScale: 0.5 },
+    { name: 'Medium', renderScale: 0.75 },
+    { name: 'High', renderScale: 1 },
+  ],
+
   render: {
     /** Fraction of device pixels rendered. Lower for weak GPUs. */
     renderScale: 1,

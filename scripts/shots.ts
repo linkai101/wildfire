@@ -13,7 +13,7 @@
  *   npm run shots -- --only lookout     one view (with --map, or searched in every map)
  *   npm run shots -- --cam "x,h,z,yaw,pitch"     from anywhere (with --map; ';' separates several)
  *   npm run shots -- --editor           the world editor (/editor) from its default view (with --map)
- *   npm run shots -- --fire ridge-run   with a wildfire scene (src/data/fire-scenes.json) loaded
+ *   npm run shots -- --fire hill-fire   with a wildfire scene (src/data/fire-scenes.json) loaded
  *   npm run shots -- --engine engine_lake  with the fire engine parked at a vehicle spot;
  *                                       a view with its own `engine` (shot-views.json) always has it
  */

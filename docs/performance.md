@@ -4,7 +4,7 @@ _For agents. Budget, measurements and levers._
 
 ## Budget
 
-60 fps on a recent laptop with integrated graphics at 1080p (render scale adjustable). Targets: under 300 draw calls, under 400k visible triangles, one shadow map, instanced vegetation, texture-free materials (the road and sign packs keep their textures, packed into one atlas), chunk culling, no per-frame allocations in hot paths (reuse vectors). If a feature threatens the budget, cut quality in config first, then ask.
+60 fps on a recent laptop with integrated graphics at 1080p (render scale adjustable: the pause menu's Graphics sets it to `config.graphicsQuality` steps). Targets: under 300 draw calls, under 400k visible triangles, one shadow map, instanced vegetation, texture-free materials (the road and sign packs keep their textures, packed into one atlas), chunk culling, no per-frame allocations in hot paths (reuse vectors). If a feature threatens the budget, cut quality in config first, then ask.
 
 ## Measured
 

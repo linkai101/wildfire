@@ -41,6 +41,8 @@ export interface FireArea {
   fringe?: number;
   /** Smoke column scale (0 = none). Default by state and intensity. */
   smoke?: number;
+  /** Flame height multiplier (a burning building's flames climb over its roof). Default 1. */
+  flameScale?: number;
   /** The player can put it out (spot fires, small fires). Default false. */
   extinguishable?: boolean;
   /** Multiplies how much suppression it takes (bigger = harder). Default 1. */
@@ -76,7 +78,7 @@ export interface FireWind {
 
 export interface FireScene {
   id: string;
-  /** Shown in the debug menu. */
+  /** What the scene shows, for readers of the data (the debug panel lists ids, as with engine spots). */
   name?: string;
   wind?: FireWind;
   /** 0..1 smoke haze over the whole sky (on top of the automatic haze near fire). */
@@ -121,6 +123,7 @@ export function validateFireScene(s: FireScene): string[] {
     } else out.push(`${where}: ${a.id} has unknown shape kind`);
     unit(a.intensity, 'intensity', a.id);
     unit(a.coverage, 'coverage', a.id);
+    if (a.flameScale !== undefined && (!num(a.flameScale) || a.flameScale <= 0)) out.push(`${where}: ${a.id}.flameScale must be > 0`);
     if (a.resistance !== undefined && (!num(a.resistance) || a.resistance <= 0)) out.push(`${where}: ${a.id}.resistance must be > 0`);
     if (a.spreadFrom !== undefined && !vec(a.spreadFrom)) out.push(`${where}: ${a.id}.spreadFrom must be [x, z]`);
   }

@@ -6,7 +6,7 @@
  *  - `far`: coarse, over the whole world; fires on other maps show from afar
  *
  * Nothing spreads on its own. A stage sets what burns:
- *   fire.loadScene('ridge-run', { transition: 8 })
+ *   fire.loadScene('hill-fire', { transition: 8 })
  *   fire.setArea({ id: 'east-flank', shape, state: 'burning', intensity: 0.9 }, { transition: 20 })
  *   fire.setState('east-flank', 'smouldering', { transition: 60 })
  *   fire.addSpotFire(x, z, { radius: 2 })
