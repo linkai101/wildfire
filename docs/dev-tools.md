@@ -1,0 +1,75 @@
+# Dev tools: scripts, debug, routes
+
+_For agents. How to run, capture, debug and inspect the game._
+
+## Scripts
+
+```sh
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # typecheck + production build into dist/
+npm run typecheck
+npm run test       # Vitest (pure logic only)
+npm run shots      # Playwright screenshots into screenshots/ (+ contact.png)
+```
+
+`npm run shots` options:
+
+```sh
+npm run shots -- --map town                          # one map's views only
+npm run shots -- --preset dusk                       # one preset from every view
+npm run shots -- --only lake_shore                   # one view
+npm run shots -- --biome californiaFoothills
+npm run shots -- --cam "x,heightAboveGround,z,yawRad,pitchDeg;..."   # scouting shots
+npm run shots -- --editor --map town                 # the world editor -> screenshots/town__editor.png
+npm run shots -- --map fire-camp --fire ridge-run    # with a wildfire scene loaded (-> ...__fire-ridge-run.png)
+npm run shots -- --map fire-camp --engine engine_lake   # with the fire engine at a spot (-> ...__engine-engine_lake.png)
+```
+
+The harness starts Vite, opens headless Chromium (ANGLE/Metal on macOS), waits for `window.__gameReady`, and saves a PNG for every view of every map (`<map>__<view>__<preset>.png`). The views are camera positions in `scripts/shot-views.json`, written by `scripts/build-world.ts` (`view(...)` in each map's section) and opened with `?cam=`. It also writes a labelled `screenshots/contact.png`. Compare the shots with `reference/` after every visual change.
+
+## Debug keys (only with `?debug=1`)
+
+| Action | Key |
+| --- | --- |
+| Debug panel | H |
+| Stats overlay (fps, draw calls, triangles, position, player state) | F3 |
+| Minimap of the playable area (north up; player arrow and view wedge) | M |
+| Free fly: toggle / up / down / fast | ` (backquote) / Space or E / Q or C / Shift |
+| Wildfire: light a spot fire / put fire out (hold), both where you look | I / F |
+| Put the fire engine where you look (moves it if it is out) | G |
+
+Without the flag none of these exist, and the keys do nothing. While the debug panel is open, Esc frees the mouse for the panel instead of pausing; click the game to look around again. Free fly goes anywhere. Turning it off drops the player on the ground under the camera, unless that is deep water or outside the play area (then the player stays where they were). The level editor is a separate route (`/editor`), not a key.
+
+The minimap (`src/debug/Minimap.ts`) covers only the playable square. Its ground is baked from the same fields as the terrain (ground colour, hillshade, 10 m contours, the lake) a few milliseconds per frame, so the first open never hitches; it fills in over about 1.5 s. Every tree and rock is a dot. Settings are in `config.minimap`.
+
+## Routes
+
+- `/`: the game. `/editor`: the world editor (`/editor/` redirects to it).
+- Any other page redirects to `/`. Missing files (models, textures, audio) stay real 404s, so optional-asset checks keep working.
+- In dev and preview this is done in `vite.config.ts` (`appType: 'mpa'` plus a small routes plugin). Deployed, `vercel.json` (clean URLs, no trailing slash) and `public/404.html` do the same.
+
+## Query strings
+
+- `?preset=dusk` starts on an art preset (`morning`, `midday`, `goldenHour`, `dusk`, `night`, `smokeOrange`).
+- `?biome=californiaFoothills` overrides the level biome.
+- `?cam=x,h,z,yaw,pitch` is a deterministic capture from any position. `h` is the height above the ground and pitch is in degrees.
+- `?debug=1` turns on the debug tools: the debug panel, the stats overlay, the minimap and free fly.
+- `?fire=ridge-run` loads a wildfire scene from `src/data/fire-scenes.json` at start.
+- `?engine=engine_station` parks the fire engine at that vehicle spot at start (see [Vehicles](gameplay.md#vehicles)).
+
+## Debug panel
+
+Open the game with `?debug=1` and press **H** (`src/debug/DebugPanel.ts`). It is a small translucent box in the same style as the stats overlay, with three sections:
+
+- **Tools**: free fly, stats overlay, minimap and collider lines, each with an ON/OFF tag.
+- **Time of day**: a dropdown of art presets (it blends live) and the blend time.
+- **Settings**: render scale and field of view. To add more, add entries to the `SETTINGS` list at the top of the file.
+- **Engine**: a dropdown of this map's vehicle spots ("No engine" takes it away) and **Place here** (same as G). There is one engine: placing it again moves it.
+- **Fire**: a dropdown of fire scenes (`src/data/fire-scenes.json`; "No fire" clears), **Spot fire** (same as I) and **Put out** (puts out the spot fire nearest where you look, at once; hold F to put fire out gradually). Both aim where the view meets the ground (`config.fire.debug`). Fire look values are in `config.fire`.
+
+All UI text (debug panel, pause menu, stats overlay) uses the **Kulim Park** Google Font (SIL Open Font License), loaded in `index.html` and exposed as the CSS variable `--font`.
+
+Other tunables are no longer in the panel. Edit them in `src/config.ts`, `src/art/` or `src/data/art-presets.json`.
+
+`ArtDirector.apply(name, seconds)` blends presets in code (a future sequencer step will call it).

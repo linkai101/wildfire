@@ -1,10 +1,10 @@
 /**
- * Builds the world after reference/world-map/: src/data/world.json and the
+ * Builds the world: src/data/world.json and the
  * three maps in src/data/maps/ (lake-lookout, town, fire-camp).
  *
  * Each map is its own level, played and drawn on its own. They are laid out
- * here in one frame (metres, x east, z south; north is -z) where
- * world-map.png puts them (1 px there = 2/3 m), so the highway and the hills
+ * here in one frame (metres, x east, z south; north is -z), after the
+ * original layout sketch (1 px there = 2/3 m), so the highway and the hills
  * between them line up: the shared pieces (the highway, the fire road's link,
  * the hills and woods between maps) are copied into every map they reach.
  * world.json only lists the maps.
