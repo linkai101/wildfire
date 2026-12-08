@@ -193,6 +193,8 @@ export const config = {
     litterAmount: 0.7,
     /** How strongly trail edges look trampled, and the shore wet and green. */
     trampled: 0.55,
+    /** Slope (0 flat .. 1 vertical) where the rock colour starts to show on steep ground, and where it is full. */
+    rockSlope: [0.28, 0.5] as [number, number],
     /** How much of the steep-ground rock colour shows on a path's own banks (0 = grassed, 1 = full rock). */
     bankRock: 0.2,
     /** How much dirt shows through gravel. */
@@ -257,6 +259,9 @@ export const config = {
     fadeStart: 36,
     /** Tufts take the ground colour from a grid this coarse (m; the near terrain's vertex spacing). */
     colorStep: 2,
+    /** Slope (0 flat .. 1 vertical) where tufts start to thin out, and past which none grow: steep banks thin, not bare at a line. */
+    slopeThin: 0.2,
+    maxSlope: 0.34,
     /** Time spent building new tiles per frame (ms; at least one tile). Missing tiles fill in nearest first. */
     buildBudgetMs: 3,
   },
@@ -620,9 +625,10 @@ export const config = {
       /**
        * The curb round a lot (the base tile's curb and a band of its walk): the band's width (m), the
        * corners' radius (m), how far a path's opening reaches past its edges (m; a road's is its own
-       * width), and the rim's sample spacing (m).
+       * width), the rim's sample spacing (m), and how far (m) either side of a path's opening the curb
+       * drops to the lot's level (a dropped curb, so it ends without a step; 0 for a square end).
        */
-      curb: { walk: 0.45, corner: 2.5, gapPad: 0.6, step: 0.5 },
+      curb: { walk: 0.45, corner: 2.5, gapPad: 0.3, step: 0.5, ramp: 1.5 },
     },
   },
 
@@ -630,6 +636,25 @@ export const config = {
   town: {
     /** KayKit City Builder Bits: metres per model unit (a car is about 0.94 units long). */
     kaykitScale: 4.3,
+    /**
+     * The log cabin (asset-inbox/log_cabin, FBX in centimetres): metres per unit, how much bigger it is
+     * drawn (`grow`), and the turn (about +Y)
+     * that brings its front door to +Z. Its texture is not used: each triangle takes a flat colour by the
+     * part of the texture layout its UVs fall in (`regions`, u0 v0 u1 v1 with v up, first match wins;
+     * anything else is `logs`), and the door and window meshes take their own.
+     */
+    logCabin: {
+      scale: 0.01,
+      /** Grown beyond the model's own size: across (x, z) and in height (more across, so the door stays door-sized). */
+      grow: [1.4, 1.15] as [number, number],
+      turn: 0,
+      colors: { logs: '#A9794B', logEnds: '#C49866', planks: '#6E4A33', panels: '#5E5A57', door: '#5A3A28', window: '#3E4652' } as Record<string, string>,
+      regions: [
+        { part: 'panels', box: [0.375, 0, 1, 0.535] },
+        { part: 'logEnds', box: [0, 0.71, 0.435, 1] },
+        { part: 'planks', box: [0.375, 0.535, 1, 1] },
+      ] as { part: string; box: [number, number, number, number] }[],
+    },
     /** Trees and plants keep this far (m) past a building's footprint. */
     yardClearance: 2,
     /** Street furniture blocks the player with a post at most this thick (m). */

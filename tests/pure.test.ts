@@ -126,6 +126,21 @@ describe('HeightSampler', () => {
     expect(street.trailWeight(4.5, 0)).toBeGreaterThan(0.9);
   });
 
+  it('ends a parking lot square, not round like a road', () => {
+    const lot = (extra: object) =>
+      new HeightSampler({ ...lv, paths: [{ id: 'lot', points: [[0, 0], [0, 30]], width: 18, surface: 'paved', ...extra }] } as Level, config.height);
+    const road = lot({});
+    const park = lot({ parking: {} });
+    // Inside the lot both measure from the centreline.
+    expect(park.nearestPath(2, 15)!.distance).toBeCloseTo(2, 5);
+    // 4 m past the far end: a road's end reaches round over it; a lot's stops at its end line.
+    expect(road.nearestPath(0, 34)!.distance).toBeCloseTo(4, 5);
+    expect(park.nearestPath(0, 34)!.distance).toBeCloseTo(9 + 4, 5);
+    expect(park.pavedEdgeDistance(0, 34, 0)).toBeCloseTo(4, 5);
+    // Off a corner: distance from the corner.
+    expect(park.pavedEdgeDistance(12, 34, 0)).toBeCloseTo(5, 5);
+  });
+
   it('returns unit normals', () => {
     const s = new HeightSampler(lv, config.height);
     const n = s.normal(37, -91);

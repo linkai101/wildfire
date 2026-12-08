@@ -229,7 +229,7 @@ export class WorldFields {
     const hit = this.sampler.nearestPath(x, z);
     const bank = hit ? 1 - smoothstep(hit.halfWidth + hit.blend * 0.7, hit.halfWidth + hit.blend, hit.distance) : 0;
     const slope = 1 - ny;
-    const rockT = smoothstep(0.22, 0.42, slope + (mottle - 0.5) * 0.08) * lerp(1, c.bankRock, bank);
+    const rockT = smoothstep(c.rockSlope[0], c.rockSlope[1], slope + (mottle - 0.5) * 0.08) * lerp(1, c.bankRock, bank);
     if (rockT > 0) {
       const rock: RGB = [0, 0, 0];
       lerpInto(p.rockLit, p.rockShade, smoothstep(0.35, 0.7, slope), rock);

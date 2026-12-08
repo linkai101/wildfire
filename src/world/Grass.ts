@@ -108,7 +108,9 @@ export class Grass {
         const a = (iz * (gridN + 1) + ix) * 4;
         const b = a + 4, c = a + (gridN + 1) * 4, d = c + 4;
         const lerp4 = (k: number) => (grid[a + k] * (1 - fx) + grid[b + k] * fx) * (1 - fz) + (grid[c + k] * (1 - fx) + grid[d + k] * fx) * fz;
-        if (lerp4(3) < 0.8) continue;
+        // Steep ground: tufts thin out from g.slopeThin and stop at g.maxSlope (lerp4(3) is the normal's up component).
+        const slope = 1 - lerp4(3);
+        if (slope > g.maxSlope || (slope > g.slopeThin && r() < (slope - g.slopeThin) / (g.maxSlope - g.slopeThin))) continue;
         const scale = (0.7 + r() * 0.8) * g.height * (1 - trail);
         _q.setFromAxisAngle(_up, r() * Math.PI * 2);
         _m.compose(_p.set(x, h - 0.05, z), _q, _s.set(scale, scale * (0.8 + r() * 0.5), scale));

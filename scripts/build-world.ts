@@ -226,8 +226,14 @@ const thAt = (a: number, b: number): Vec2 => [r1(TH.o[0] + TH.d[0] * a + TH.d[1]
 const TH_IN: Vec2 = [TH.d[1], -TH.d[0]];
 const TH_OUT: Vec2 = [-TH.d[1], TH.d[0]];
 const LOT: Vec2 = thAt(TH.a, (TH.from + TH.to) / 2);
-/** The lot's level ground: centred on its far end, so the ground the trail leaves over rises gently. */
-const LOT_PAD = { center: thAt(TH.a, TH.to), radius: 80, falloff: 0.3 };
+/**
+ * The lot's level ground, in two parts. LOT_CUT eases the hill's foot down to the lot before the paths are
+ * laid, so the trail's smoothed profile starts at the lot's level and climbs away gently (a wider pad cut a
+ * steep scarp into the lookout hill). LOT_PAD then levels the lot itself after the paths, so the trail's
+ * profile cannot dip its far edge where it leaves. Both sit at the lot's height (set below).
+ */
+const LOT_CUT = { center: thAt(TH.a, 26), radius: 40, falloff: 0.5 };
+const LOT_PAD = { center: thAt(TH.a, 24), radius: 32, falloff: 0.5, overPaths: true };
 /** From the highway's centreline to the lot. */
 const LOT_DRIVE: Vec2[] = [thAt(TH.a, 0), thAt(TH.a, TH.from)];
 /**
@@ -252,8 +258,8 @@ const spiralAt = (deg: number): Vec2 => {
   const a = (deg * Math.PI) / 180;
   return [r1(TOWER[0] + Math.cos(a) * r), r1(TOWER[1] + Math.sin(a) * r)];
 };
-// It starts just inside the lot's far end, so it runs out through the curb's opening.
-const TRAIL: Vec2[] = [thAt(TH.a, TH.to - 1), [134, -28], [122, -31], [104, -37]];
+// It starts just inside the lot's far end and runs straight out through the curb's opening before it bends west.
+const TRAIL: Vec2[] = [thAt(TH.a, TH.to - 1), thAt(TH.a, TH.to + 5), [134, -28.5], [122, -31], [104, -37]];
 for (let d = SPIRAL.startDeg; d <= SPIRAL.startDeg + SPIRAL.turnDeg + 1e-6; d += SPIRAL.stepDeg) TRAIL.push(spiralAt(d));
 const BEETLE: { center: Vec2; radii: Vec2 } = { center: [-111, -182], radii: [72, 42] };
 const BIG_MEADOW: { center: Vec2; radii: Vec2 } = { center: [-225, 155], radii: [72, 28] };
@@ -270,6 +276,7 @@ function lakeLookout() {
     { kind: 'raise', center: [-200, -250], radius: 110, amount: 14 },
     { kind: 'raise', center: [250, 230], radius: 120, amount: 10 },
     { kind: 'flatten', center: TOWER, radius: TOWER_PAD.radius, falloff: TOWER_PAD.falloff, overPaths: true },
+    { kind: 'flatten', ...LOT_CUT },
     { kind: 'flatten', ...LOT_PAD },
   ];
   const paths = [
@@ -300,7 +307,7 @@ function lakeLookout() {
     { id: 'tower_1', type: 'lookoutTower', position: [TOWER[0], 0, TOWER[1]], rotationY: r3(facing(TRAIL[TRAIL.length - 2][0] - TOWER[0], TRAIL[TRAIL.length - 2][1] - TOWER[1])), scale: 1 },
   ];
   // The trailhead: a stop sign at the drive's mouth (on the right driving out), log barriers round the
-  // lot (open where the trail leaves), the pay station and a bin by the gap.
+  // lot (open where the trail leaves), and a bin by the gap.
   const half = TH.width / 2;
   props.push(model('trailhead_stop', 'sign_stop', thAt(TH.a - WIDTH.street / 2 - 1.3, WIDTH.highway / 2 + 3.5), facing(...TH_IN)));
   const LOG = 4.2;
@@ -308,7 +315,6 @@ function lakeLookout() {
   const log = (at: Vec2, along: Vec2) => props.push(model(`trailhead_log_${++logs}`, 'log_barrier', at, facing(...along)));
   for (const side of [-1, 1]) for (let b = TH.from + 1.2 + LOG / 2; b + LOG / 2 <= TH.to + 0.6; b += LOG + 0.2) log(thAt(TH.a + side * (half + TH_BARRIER), b), TH_IN);
   for (const off of [-8.2, -4, 4, 8.2]) log(thAt(TH.a + off, TH.to + TH_BARRIER), TH.d);
-  props.push(model('trailhead_pay_station', 'pay_station', thAt(TH.a - 2.4, TH.to - 0.8), facing(...TH_OUT)));
   props.push(model('trailhead_bin', 'trash_bin', thAt(TH.a + 3.6, TH.to + TH_BARRIER + 1.6), facing(...TH_OUT)));
   // The cab's furniture, placed with the tower (its own prop, so a scene can swap it).
   props.push({ ...props[0], id: 'tower_1_cab', type: 'lookoutInterior', params: { interior: true } });
@@ -413,7 +419,14 @@ function lakeLookout() {
 
 const FIRE_SITE: Vec2 = [-398, -263];
 const TURNAROUND: { center: Vec2; r: number } = { center: [-397.5, -247], r: 9.5 };
+/** The cabin by the fire road (the log cabin model, its front door east to its yard and drive). */
 const CABIN: Vec2 = [-452, -154];
+/** The cabin at the end of the fire road, beside the turnaround, its front (east) wall to the loop. */
+const LANDING_CABIN: Vec2 = [-417, -240];
+/** The landing's level ground, under the turnaround and the landing cabin. */
+const LANDING_PAD = { center: [-404, -242] as Vec2, radius: 40, falloff: 0.35, height: 9 };
+/** The knoll the fire site stands on, just north of the landing. */
+const FIRE_KNOLL = { center: [-392, -277] as Vec2, radius: 28, amount: 6 };
 /** The lake road: off the fire road, east through the woods to a pull-out on the bank above the lake's west shore. */
 const LAKE_ROAD: Vec2[] = [[-408.6, -2], [-386, -7], [-362, -3], [-342, -8], [-328, -10]];
 /** At the top of the bank, looking out over the west shore (open ground runs down to the water): a pad along the bank, the road coming into its side. */
@@ -434,12 +447,12 @@ function fireCamp() {
   }
   const patches = [
     { kind: 'raise', center: [-477, -124], radius: 55, amount: 4 },
-    // A low knoll under the fire site, so it shows against the hill from the lookout.
-    { kind: 'raise', center: [-394, -268], radius: 50, amount: 7 },
     { kind: 'flatten', center: [-455, -153], radius: 26, falloff: 0.5 },
-    { kind: 'flatten', center: [-400, -245], radius: 24, falloff: 0.5 },
-    // The engine shed's pad, cut into the knoll's flank.
-    { kind: 'flatten', center: [-414, -236.5], radius: 15, falloff: 0.45 },
+    // The landing at the road's end (the turnaround and the cabin beside it): levelled with a long, gentle
+    // falloff into the natural grade, so the road runs onto it rather than up a ramp to a plateau.
+    { kind: 'flatten', ...LANDING_PAD },
+    // A low knoll under the fire site, past the landing (after its pad, so it stays), so the site shows against the hill from the lookout.
+    { kind: 'raise', ...FIRE_KNOLL },
   ];
   const paths = [
     path('fire_road', road, WIDTH.fireRoad, 'gravel', { look: 'stony' }),
@@ -459,10 +472,9 @@ function fireCamp() {
     zone('west_shore', ellipse([-298, -15], [40, 48], 14), MEADOW_SPECIES, 0.06, 404),
   ];
   const props = [
-    structure('cabin', CABIN, Math.PI / 2, 'cabin', { footprint: [11.5, 8], label: 'Cabin' }),
-    structure('woodpile', [-466, -144], 0, 'woodpile', { label: 'Woodpile', detail: true }),
-    structure('propane_tank', [-439, -145], 0, 'tank', { shape: 'tank', label: 'Propane tank', detail: true }),
-    structure('landing_shed', [-414, -236.5], Math.PI / 2, 'shed', { footprint: [14, 8], label: 'Engine landing' }),
+    // The log cabins (models face +Z: a quarter turn brings their doors to the east).
+    model('cabin', 'log_cabin', CABIN, Math.PI / 2),
+    model('landing_cabin', 'log_cabin', LANDING_CABIN, Math.PI / 2),
     // At the fire road's mouth: a stop sign for the way out (south, on the west side) and a rough-road warning for the way in.
     model('fire_road_stop', 'sign_stop', [-404.6, 96], Math.PI),
     model('fire_road_rough', 'sign_rough_road', [-396.2, 86], 0),
@@ -481,7 +493,7 @@ function fireCamp() {
     view('west_shore', [-292, -24], [-120, 10]),
     view('road_in', [-408, -60], [-400, -200]),
     view('cabin', [-418, -152], CABIN),
-    view('landing', [-388, -252], [-414, -236.5]),
+    view('landing', [-388, -252], LANDING_CABIN),
     view('fire_site', [-385, -275], TOWER),
   ];
   const triggers = [
@@ -1077,9 +1089,12 @@ const fsm = level('fire-camp', fsBody);
 const draft: Record<string, Obj> = { 'lake-lookout': ll, 'fire-camp': fsm, town: level('town', { ...town({ height: () => 0 }, config.town.kaykitScale, resampleSpline), props: [] }) };
 // The trailhead lot sits at the level of the smoothed highway where its drive joins, so the drive is flat.
 {
-  const lot = (ll.terrain.patches as { kind: string; center: Vec2; height?: number }[]).find((p) => p.kind === 'flatten' && p.center === LOT_PAD.center)!;
+  const pads = (ll.terrain.patches as { kind: string; center: Vec2; height?: number }[]).filter((p) => p.kind === 'flatten' && (p.center === LOT_PAD.center || p.center === LOT_CUT.center));
   const join = nearest(LOT_DRIVE[0][0], LOT_DRIVE[0][1], HIGHWAY);
-  for (let i = 0; i < 3; i++) lot.height = r3(groundOf(draft, 'lake-lookout', (p) => p.id === 'highway').nearestPath(join.px, join.pz).y);
+  for (let i = 0; i < 3; i++) {
+    const h = r3(groundOf(draft, 'lake-lookout', (p) => p.id === 'highway').nearestPath(join.px, join.pz).y);
+    for (const p of pads) p.height = h;
+  }
 }
 // The town's houses need the town's ground (the whole world's): build it once without them.
 seed = 7;
@@ -1200,11 +1215,25 @@ function grade(line: Vec2[], h: (p: Vec2) => number, step: number) {
   console.info(`Trail fences: ${runs} runs, ${(props as { id: string }[]).filter((q) => q.id.startsWith('trail_fence_')).length} sections`);
 }
 const trail = grade(TRAIL, H, 4);
+/** How much the ground varies (m) over a disc of radius r. */
+function padSpread(s: { height(x: number, z: number): number }, c: Vec2, r: number) {
+  let lo = Infinity, hi = -Infinity;
+  for (let a = 0; a < 16; a++) for (const f of [0, 0.5, 1]) {
+    const h = s.height(c[0] + Math.cos((a / 16) * Math.PI * 2) * r * f, c[1] + Math.sin((a / 16) * Math.PI * 2) * r * f);
+    lo = Math.min(lo, h);
+    hi = Math.max(hi, h);
+  }
+  return hi - lo;
+}
 {
   const fsSampler = groundOf(maps, 'fire-camp');
   const end: Vec2 = [LAKE_PULLOUT[0][0] + 5.5, (LAKE_PULLOUT[0][1] + LAKE_PULLOUT[1][1]) / 2];
   const lr = grade(LAKE_ROAD, (p) => fsSampler.height(p[0], p[1]), 6);
   if (process.argv.includes('--steep')) for (const x of lr.steep) console.info(`  lake road steep ${(x.g * 100).toFixed(0)}% at ${x.at.map((v) => v.toFixed(0)).join(', ')}`);
+  // The fire road's last stretch, up onto the landing (it should run on at the grade below it, not ramp up).
+  const fr = grade([...FIRE_ROAD.slice(-3), [-397.5, TURNAROUND.center[1]]], (p) => fsSampler.height(p[0], p[1]), 4);
+  if (process.argv.includes('--steep')) for (const x of fr.steep) console.info(`  fire road steep ${(x.g * 100).toFixed(0)}% at ${x.at.map((v) => v.toFixed(0)).join(', ')}`);
+  console.info(`Fire road (last stretch to the landing): ${fr.text}; cabin pad varies ${padSpread(fsSampler, LANDING_CABIN, 6).toFixed(2)} m`);
   console.info(`Lake road: ${lr.text}; pull-out ${(-fsSampler.waterDepth(end[0], end[1])).toFixed(1)} m above the water, ${fsSampler.lake.distance(end[0], end[1]).toFixed(1)} m from the shore`);
 }
 if (process.argv.includes('--steep')) for (const x of trail.steep) console.info(`  steep ${(x.g * 100).toFixed(0)}% at ${x.at.map((v) => v.toFixed(0)).join(', ')}`);

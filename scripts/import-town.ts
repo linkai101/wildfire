@@ -9,7 +9,8 @@
  *    versions, not the _Outline ones), plus each pack's palette atlas;
  *  - signs/, parking/, dirt/<file>.glb from the "Modular Roads" add-on packs
  *    (Road Signs, Parking, Dirt roads), textures embedded, plus any `texture`
- *    variant PNG and the signs' post (Post1.glb).
+ *    variant PNG and the signs' post (Post1.glb);
+ *  - cabin/<name>.fbx from "log_cabin/" (the model only: its textures are not used).
  *
  *   node scripts/import-town.ts
  */
@@ -27,12 +28,13 @@ const SRC = {
   signs: join(inbox, '[PLUS] Modular Roads - Road Signs', 'PLUS'),
   parking: join(inbox, '[PLUS] Modular Roads - Parking', 'PLUS'),
   dirt: join(inbox, '[PLUS] Modular Roads - Dirt roads', 'PLUS'),
+  cabin: join(inbox, 'log_cabin'),
 };
 type Pack = keyof typeof SRC;
 
 // The manifest's names and packs, read from its source (it is plain data).
 const manifest = readFileSync(join(root, 'src/world/town/townManifest.ts'), 'utf8');
-const entries = [...manifest.matchAll(/^\s+(\w+): \{ pack: '(village|kaykit|office|food|signs|parking|dirt)'.*$/gm)].map((m) => ({
+const entries = [...manifest.matchAll(/^\s+(\w+): \{ pack: '(village|kaykit|office|food|signs|parking|dirt|cabin)'.*$/gm)].map((m) => ({
   name: m[1],
   pack: m[2] as Pack,
   file: /file: '(\w+)'/.exec(m[0])?.[1] ?? m[1],
@@ -52,6 +54,8 @@ for (const { name, pack, file, texture } of entries) {
     if (texture) copy(join(SRC[pack], `${texture}.png`), join(out, pack, `${texture}.png`));
   } else if (pack === 'office' || pack === 'food') {
     copy(join(SRC[pack], 'Individual', file, `${file}.fbx`), join(out, pack, `${file}.fbx`));
+  } else if (pack === 'cabin') {
+    copy(join(SRC.cabin, `${file}.fbx`), join(out, 'cabin', `${file}.fbx`));
   } else if (pack === 'village') {
     copy(join(SRC.village, `${name}.glb`), join(out, 'village', `${name}.glb`));
   } else {

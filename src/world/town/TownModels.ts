@@ -14,7 +14,7 @@
  * share one textured material and still merge into chunked meshes. A sign is
  * its plate set on the pack's post (config.town.signs).
  */
-import { BufferAttribute, BufferGeometry, CanvasTexture, Color, ImageLoader, Mesh, SRGBColorSpace, Vector3, type Material, type MeshStandardMaterial, type Texture } from 'three';
+import { BufferAttribute, BufferGeometry, CanvasTexture, Color, ImageLoader, LoadingManager, Mesh, SRGBColorSpace, Vector3, type Material, type MeshStandardMaterial, type Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { config } from '../../config';
@@ -70,6 +70,14 @@ export function loadTownModels(base = `${import.meta.env.BASE_URL}models/town/`)
               parts = onPost(parts, await post);
             }
             textured.set(name, parts);
+            return;
+          }
+          if (def.pack === 'cabin') {
+            const group = await cabinLoader().loadAsync(`${base}${townModelFile(name)}`);
+            const [across, up] = config.town.logCabin.grow;
+            group.scale.set(across, up, across);
+            group.rotation.y = config.town.logCabin.turn;
+            library.set(name, bake(name, group, config.town.logCabin.scale, pixels, null, cabinPaint));
             return;
           }
           if (isCartoonPack(def.pack)) {
@@ -209,8 +217,33 @@ function finishTextured(name: string, parts: TexturedPart[], place: (img: Canvas
   return { name, geometry, min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z], textured: true };
 }
 
-/** `atlas`: colour every vertex from this image (by UV) instead of its material's map, in plain white light. */
-function bake(name: string, scene: { updateMatrixWorld(force?: boolean): void; traverse(cb: (o: unknown) => void): void }, scale: number, pixels: Map<unknown, ImageData | null>, atlas: unknown = null): TownModel {
+/** The cabin's FBX names its texture: hand the loader a blank pixel instead (the texture is not used). */
+const BLANK_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=';
+function cabinLoader(): FBXLoader {
+  const manager = new LoadingManager();
+  manager.setURLModifier((url) => (/\.(png|jpe?g|tga|bmp)$/i.test(url) ? BLANK_PNG : url));
+  return new FBXLoader(manager);
+}
+
+/** The log cabin's flat colour for a triangle: by mesh (door, windows), else by where its UVs fall in the texture's layout. */
+function cabinPaint(mesh: string, u: number, v: number, out: Color): Color {
+  const c = config.town.logCabin;
+  const part = /door/i.test(mesh) ? 'door' : /window/i.test(mesh) ? 'window' : (c.regions.find((r) => u >= r.box[0] && v >= r.box[1] && u <= r.box[2] && v <= r.box[3])?.part ?? 'logs');
+  return out.set(c.colors[part] ?? c.colors.logs).convertSRGBToLinear();
+}
+
+/**
+ * `atlas`: colour every vertex from this image (by UV) instead of its material's map, in plain white light.
+ * `paint`: colour each triangle flat instead, from its mesh's name and the UV at its centre.
+ */
+function bake(
+  name: string,
+  scene: { updateMatrixWorld(force?: boolean): void; traverse(cb: (o: unknown) => void): void },
+  scale: number,
+  pixels: Map<unknown, ImageData | null>,
+  atlas: unknown = null,
+  paint?: (mesh: string, u: number, v: number, out: Color) => Color,
+): TownModel {
   scene.updateMatrixWorld(true);
   const pos: number[] = [];
   const nrm: number[] = [];
@@ -223,7 +256,7 @@ function bake(name: string, scene: { updateMatrixWorld(force?: boolean): void; t
     const uv = g.getAttribute('uv');
     const vc = g.getAttribute('color');
     const mat = (Array.isArray(o.material) ? o.material[0] : o.material) as Material & Partial<MeshStandardMaterial>;
-    const img = atlas ? texels(atlas, pixels) : mat.map ? texels(mat.map.image, pixels) : null;
+    const img = paint ? null : atlas ? texels(atlas, pixels) : mat.map ? texels(mat.map.image, pixels) : null;
     const base = atlas ? new Color(1, 1, 1) : (mat.color ?? new Color(1, 1, 1));
     for (let i = 0; i < p.count; i++) {
       _v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).multiplyScalar(scale);
@@ -231,6 +264,12 @@ function bake(name: string, scene: { updateMatrixWorld(force?: boolean): void; t
       if (n) _n.fromBufferAttribute(n, i).transformDirection(o.matrixWorld);
       else _n.set(0, 1, 0);
       nrm.push(_n.x, _n.y, _n.z);
+      if (paint && uv) {
+        const t = i - (i % 3);
+        paint(o.name, (uv.getX(t) + uv.getX(t + 1) + uv.getX(t + 2)) / 3, (uv.getY(t) + uv.getY(t + 1) + uv.getY(t + 2)) / 3, _c);
+        col.push(_c.r, _c.g, _c.b);
+        continue;
+      }
       if (vc) _c.setRGB(vc.getX(i), vc.getY(i), vc.getZ(i));
       else if (img && uv) {
         const x = Math.min(img.width - 1, Math.max(0, Math.floor(uv.getX(i) * img.width)));

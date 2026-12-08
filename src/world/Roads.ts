@@ -38,6 +38,7 @@ import { resampleSpline, type HeightSampler } from './HeightSampler';
 import type { LevelPath, Rect, Vec2 } from './levelTypes';
 import { inRect } from './levelTypes';
 import { continues, cornersOnLine, findJunctions, nearestOnLine, ringFillets, type Corner, type JunctionLine } from './junctions';
+import { smoothstep } from './noise';
 import { SurfaceGrid } from './surfaceGrid';
 import { knotsFor, remap, ribbonFaces, stallRun, tagFaces, tileSegments, trimToEdge, type Knots, type KitMesh, type ProfileFace, type RoleFace } from './roadKit';
 import type { RoadKit } from './RoadKitAssets';
@@ -654,7 +655,7 @@ export class Roads {
         const r = track.at(n.along);
         return { s: n.along + dx * n.t[0] + dz * n.t[1], o: dx * r.ax + dz * r.az };
       };
-      const openings: { edge: 'near' | 'far' | 'pos' | 'neg'; at: number; half: number }[] = [];
+      const openings: { edge: 'near' | 'far' | 'pos' | 'neg'; at: number; half: number; ramp: boolean }[] = [];
       for (const q of paths) {
         if (q === p) continue;
         for (const e of [q.points[0], q.points[q.points.length - 1]]) {
@@ -664,17 +665,19 @@ export class Roads {
           const gap = q.width / 2 + (kit ? 0 : cb.gapPad);
           const d = { near: l.s, far: L - l.s, pos: half - l.o, neg: half + l.o };
           const edge = (Object.keys(d) as (keyof typeof d)[]).reduce((a, b) => (d[b] < d[a] ? b : a));
-          openings.push({ edge, at: edge === 'near' || edge === 'far' ? l.o : l.s, half: gap });
+          // A path's opening (not a road's, whose own curb corners meet the lot's) gets a dropped curb.
+          openings.push({ edge, at: edge === 'near' || edge === 'far' ? l.o : l.s, half: gap, ramp: !kit });
         }
       }
       // The rim in lot coordinates, from the middle of the near end, every `cb.step` m.
-      const rim: { s: number; o: number; open: boolean }[] = [];
-      const isOpen = (edge: string, at: number) => openings.some((g) => g.edge === edge && Math.abs(at - g.at) < g.half);
+      const rim: { s: number; o: number; open: boolean; ramp?: boolean }[] = [];
+      const openingAt = (edge: string, at: number) => openings.find((g) => g.edge === edge && Math.abs(at - g.at) < g.half);
       const line = (edge: 'near' | 'far' | 'pos' | 'neg', s0: number, o0: number, s1: number, o1: number) => {
         const n = Math.max(1, Math.ceil(Math.hypot(s1 - s0, o1 - o0) / cb.step));
         for (let i = 0; i < n; i++) {
           const t = i / n, ss = s0 + (s1 - s0) * t, oo = o0 + (o1 - o0) * t;
-          rim.push({ s: ss, o: oo, open: isOpen(edge, edge === 'near' || edge === 'far' ? oo : ss) });
+          const g = openingAt(edge, edge === 'near' || edge === 'far' ? oo : ss);
+          rim.push({ s: ss, o: oo, open: !!g, ramp: g?.ramp });
         }
       };
       const arc = (cs: number, co: number, a0: number) => {
@@ -721,7 +724,22 @@ export class Roads {
         return flip ? rim[hi].open : rim[lo].open;
       };
       const curbW = tileKnots.curb - tileKnots.asphalt;
-      sweep(c.textures.street, rimTrack, 0, rimTrack.length, walkFaces, { asphalt: 0, curb: curbW, outer: curbW + cb.walk }, P.length, pk.lift, half + cb.walk + 2, (ps) => (openAt(ps) ? 'skip' : 'draw'));
+      const rimKnots: Knots = { asphalt: 0, curb: curbW, outer: curbW + cb.walk };
+      // Where the rim meets a path's opening: the curb drops to the lot over `cb.ramp` m, so it ends without a step.
+      const rampEnds: number[] = [];
+      const S = rimTrack.samples;
+      for (let i = 0; i + 1 < rim.length && i + 1 < S.length; i++) {
+        const a = rim[flip ? i + 1 : i], b = rim[flip ? Math.min(i + 2, rim.length - 1) : i + 1];
+        if (a.open !== b.open && (a.ramp || b.ramp)) rampEnds.push(S[i + 1]);
+      }
+      const RL = rimTrack.length;
+      const rimShape = (ps: number) => {
+        let d = Infinity;
+        for (const e of rampEnds) d = Math.min(d, Math.abs(ps - e), RL - Math.abs(ps - e));
+        return { knots: rimKnots, rise: cb.ramp > 0 ? smoothstep(0, cb.ramp, d) : 1 };
+      };
+      const rampCuts = rampEnds.flatMap((e) => [e - cb.ramp, e - cb.ramp / 2, e + cb.ramp / 2, e + cb.ramp].filter((v) => v > 0 && v < RL));
+      sweep(c.textures.street, rimTrack, 0, RL, walkFaces, rimShape, P.length, pk.lift, half + cb.walk + 2, (ps) => (openAt(ps) ? 'skip' : 'draw'), rampCuts);
     }
 
     // ------------------------------------------------------------ unpaved roads
@@ -749,7 +767,7 @@ export class Roads {
      * far p is outside its edge (negative inside): a paved road's drawn edge (a lot's is its rectangle,
      * square at the ends), an unpaved one's deck. `on` is how far outside that an end still lies on it.
      */
-    interface Edge { paved: boolean; out: (p: Vec2) => number; on: number }
+    interface Edge { paved: boolean; lot?: boolean; out: (p: Vec2) => number; on: number }
     const lineEdge = (pts: Vec2[], edge: number) => (p: Vec2) => nearestOnLine(p, pts).d - edge;
     const edges: Edge[] = paved
       .filter((p) => !p.culdesac && !p.driveway)
@@ -765,7 +783,7 @@ export class Roads {
           const o = Math.abs(dx * n.t[1] - dz * n.t[0]);
           const ds = Math.max(-sx, sx - L), dO = o - half;
           return ds > 0 && dO > 0 ? Math.hypot(ds, dO) : Math.max(ds, dO);
-        }, on: 0 };
+        }, on: 0, lot: true };
       });
     for (const d of unpaved) {
       const look = D.looks[d.p.look!];
@@ -789,7 +807,7 @@ export class Roads {
             if (!on) return null;
             // It starts just inside that edge; the mouth flares from the edge out.
             const trim = trimToEdge((s) => on.out(pointAt(s)), -D.overlap, len);
-            return { atEnd, paved: on.paved, trim, reach: trim + D.overlap };
+            return { atEnd, paved: on.paved, lot: !!on.lot, trim, reach: trim + D.overlap };
           });
       const from = ends[0]?.trim ?? 0, to = len - (ends[1]?.trim ?? 0);
       if (to - from < 0.5) continue;
@@ -807,7 +825,8 @@ export class Roads {
         for (const e of ends) {
           if (!e) continue;
           const fromEnd = e.atEnd ? len - s : s;
-          half += D.flare * d.half * (1 - smooth(Math.min(1, Math.max(0, (fromEnd - e.reach) / (D.flareLength * d.p.width)))));
+          // Into a lot it runs on at its own width, through the curb's opening (no flare over the curb).
+          if (!e.lot) half += D.flare * d.half * (1 - smooth(Math.min(1, Math.max(0, (fromEnd - e.reach) / (D.flareLength * d.p.width)))));
           if (!e.paved) lift -= D.branchDrop * (1 - smooth(Math.min(1, Math.max(0, (fromEnd - e.reach - 1) / 4))));
         }
         return { half, lift };

@@ -30,12 +30,6 @@
         "amount": 4
       },
       {
-        "kind": "raise",
-        "center": [-394, -268],
-        "radius": 50,
-        "amount": 7
-      },
-      {
         "kind": "flatten",
         "center": [-455, -153],
         "radius": 26,
@@ -43,15 +37,16 @@
       },
       {
         "kind": "flatten",
-        "center": [-400, -245],
-        "radius": 24,
-        "falloff": 0.5
+        "center": [-404, -242],
+        "radius": 40,
+        "falloff": 0.35,
+        "height": 9
       },
       {
-        "kind": "flatten",
-        "center": [-414, -236.5],
-        "radius": 15,
-        "falloff": 0.45
+        "kind": "raise",
+        "center": [-392, -277],
+        "radius": 28,
+        "amount": 6
       }
     ]
   },
@@ -254,51 +249,22 @@
   "props": [
     {
       "id": "cabin",
-      "type": "structure",
+      "type": "model",
       "position": [-452, 0, -154],
       "rotationY": 1.571,
       "scale": 1,
       "params": {
-        "role": "cabin",
-        "footprint": [11.5, 8],
-        "label": "Cabin"
+        "model": "log_cabin"
       }
     },
     {
-      "id": "woodpile",
-      "type": "structure",
-      "position": [-466, 0, -144],
-      "rotationY": 0,
-      "scale": 1,
-      "params": {
-        "role": "woodpile",
-        "label": "Woodpile",
-        "detail": true
-      }
-    },
-    {
-      "id": "propane_tank",
-      "type": "structure",
-      "position": [-439, 0, -145],
-      "rotationY": 0,
-      "scale": 1,
-      "params": {
-        "role": "tank",
-        "shape": "tank",
-        "label": "Propane tank",
-        "detail": true
-      }
-    },
-    {
-      "id": "landing_shed",
-      "type": "structure",
-      "position": [-414, 0, -236.5],
+      "id": "landing_cabin",
+      "type": "model",
+      "position": [-417, 0, -240],
       "rotationY": 1.571,
       "scale": 1,
       "params": {
-        "role": "shed",
-        "footprint": [14, 8],
-        "label": "Engine landing"
+        "model": "log_cabin"
       }
     },
     {

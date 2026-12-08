@@ -38,6 +38,8 @@ interface PreparedPath {
   profiled: boolean;
   /** Drawn as a mesh (Roads.ts: an unpaved road with a `look`), not painted into the ground. */
   drawn: boolean;
+  /** Square-ended (a parking lot): past its first and last points it reaches no further, as a box would, not round as a road's end does. */
+  square: boolean;
   segments: Segment[];
   minX: number; maxX: number; minZ: number; maxZ: number;
 }
@@ -66,6 +68,38 @@ export interface PathHit {
   /** Drawn as a mesh (an unpaved road with a `look`), so the ground is not painted with it. */
   drawn: boolean;
 }
+
+/**
+ * Distance from (x, z) to a path's segment `i`, as "distance from the centreline" (the edge is at
+ * `halfWidth`), and the nearest point's parameter `t` (0..1). A square-ended path, past the line
+ * across its first or last point, measures as a box from that end line, whichever segment asks: it
+ * stops there rather than reaching on round in a half-disc.
+ */
+function segmentDistance(p: PreparedPath, i: number, x: number, z: number, out: { d: number; t: number }): { d: number; t: number } {
+  const s = p.segments[i];
+  const dx = s.bx - s.ax;
+  const dz = s.bz - s.az;
+  const t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1);
+  out.t = t;
+  out.d = Math.hypot(x - s.ax - dx * t, z - s.az - dz * t);
+  if (p.square) {
+    const n = p.segments.length;
+    const first = p.segments[0], last = p.segments[n - 1];
+    for (const [ex, ez, ux, uz] of [
+      [first.ax, first.az, first.ax - first.bx, first.az - first.bz],
+      [last.bx, last.bz, last.bx - last.ax, last.bz - last.az],
+    ]) {
+      const len = Math.hypot(ux, uz) || 1e-6;
+      const over = ((x - ex) * ux + (z - ez) * uz) / len;
+      if (over <= 0) continue;
+      const lat = Math.abs((x - ex) * uz - (z - ez) * ux) / len;
+      out.d = p.halfWidth + (lat <= p.halfWidth ? over : Math.hypot(lat - p.halfWidth, over));
+      break;
+    }
+  }
+  return out;
+}
+const _seg = { d: 0, t: 0 };
 
 /** Sample a Catmull-Rom spline through the points at roughly `step` spacing. */
 export function resampleSpline(points: Vec2[], step: number): Vec2[] {
@@ -158,7 +192,7 @@ export class HeightSampler {
       minX = Math.min(minX, s.minX); maxX = Math.max(maxX, s.maxX);
       minZ = Math.min(minZ, s.minZ); maxZ = Math.max(maxZ, s.maxZ);
     }
-    return { surface: path.surface ?? 'dirt', halfWidth, curbed, reach, profiled, drawn: !!path.look && path.surface !== 'paved', segments, minX, maxX, minZ, maxZ };
+    return { surface: path.surface ?? 'dirt', halfWidth, curbed, reach, profiled, drawn: !!path.look && path.surface !== 'paved', square: !!path.parking, segments, minX, maxX, minZ, maxZ };
   }
 
   /**
@@ -259,15 +293,12 @@ export class HeightSampler {
     let best: PathHit | null = null;
     for (const p of this.paths) {
       if (x < p.minX || x > p.maxX || z < p.minZ || z > p.maxZ) continue;
-      for (const s of p.segments) {
+      for (let i = 0; i < p.segments.length; i++) {
+        const s = p.segments[i];
         if (x < s.minX || x > s.maxX || z < s.minZ || z > s.maxZ) continue;
-        const dx = s.bx - s.ax;
-        const dz = s.bz - s.az;
-        const len2 = dx * dx + dz * dz || 1e-6;
-        const t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / len2, 0, 1);
-        const px = s.ax + dx * t;
-        const pz = s.az + dz * t;
-        const d = Math.hypot(x - px, z - pz);
+        const { d, t } = segmentDistance(p, i, x, z, _seg);
+        const px = s.ax + (s.bx - s.ax) * t;
+        const pz = s.az + (s.bz - s.az) * t;
         const blend = lerp(s.ba, s.bb, t);
         if (d < p.halfWidth + blend && (!best || d < best.distance)) {
           best = { distance: d, x: px, z: pz, halfWidth: p.halfWidth, surface: p.surface, blend, y: p.profiled ? lerp(s.ya, s.yb, t) : undefined, drawn: p.drawn };
@@ -287,12 +318,10 @@ export class HeightSampler {
     for (const p of this.paths) {
       if (p.surface !== 'paved' || x < p.minX || x > p.maxX || z < p.minZ || z > p.maxZ) continue;
       const outer = p.halfWidth + (p.curbed ? 0 : shoulder);
-      for (const s of p.segments) {
+      for (let i = 0; i < p.segments.length; i++) {
+        const s = p.segments[i];
         if (x < s.minX || x > s.maxX || z < s.minZ || z > s.maxZ) continue;
-        const dx = s.bx - s.ax;
-        const dz = s.bz - s.az;
-        const t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1);
-        best = Math.min(best, Math.hypot(x - s.ax - dx * t, z - s.az - dz * t) - outer);
+        best = Math.min(best, segmentDistance(p, i, x, z, _seg).d - outer);
       }
     }
     return best;
@@ -355,14 +384,12 @@ export class HeightSampler {
     for (const p of this.paths) {
       if (p.profiled || x < p.minX || x > p.maxX || z < p.minZ || z > p.maxZ) continue;
       let near: { d: number; px: number; pz: number; blend: number } | null = null;
-      for (const s of p.segments) {
+      for (let i = 0; i < p.segments.length; i++) {
+        const s = p.segments[i];
         if (x < s.minX || x > s.maxX || z < s.minZ || z > s.maxZ) continue;
-        const dx = s.bx - s.ax;
-        const dz = s.bz - s.az;
-        const t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1);
-        const px = s.ax + dx * t;
-        const pz = s.az + dz * t;
-        const d = Math.hypot(x - px, z - pz);
+        const { d, t } = segmentDistance(p, i, x, z, _seg);
+        const px = s.ax + (s.bx - s.ax) * t;
+        const pz = s.az + (s.bz - s.az) * t;
         const blend = lerp(s.ba, s.bb, t);
         if (d < p.halfWidth + blend && (!near || d < near.d)) near = { d, px, pz, blend };
       }

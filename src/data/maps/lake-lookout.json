@@ -69,10 +69,18 @@
       },
       {
         "kind": "flatten",
-        "center": [145, -22],
-        "radius": 80,
-        "falloff": 0.3,
-        "height": 1.276
+        "center": [152.2, -12.4],
+        "radius": 40,
+        "falloff": 0.5,
+        "height": 2.654
+      },
+      {
+        "kind": "flatten",
+        "center": [153.4, -10.8],
+        "radius": 32,
+        "falloff": 0.5,
+        "overPaths": true,
+        "height": 2.654
       }
     ],
     "lake": {
@@ -97,7 +105,8 @@
       "id": "trail_main",
       "points": [
         [145.6, -21.2],
-        [134, -28],
+        [142, -26],
+        [134, -28.5],
         [122, -31],
         [104, -37],
         [71.3, -35.8],
@@ -634,16 +643,6 @@
       }
     },
     {
-      "id": "trailhead_pay_station",
-      "type": "model",
-      "position": [143.6, 0, -19.9],
-      "rotationY": 0.644,
-      "scale": 1,
-      "params": {
-        "model": "pay_station"
-      }
-    },
-    {
       "id": "trailhead_bin",
       "type": "model",
       "position": [146.1, 0, -26.5],
@@ -1095,8 +1094,8 @@
     {
       "id": "trail_fence_1_1",
       "type": "model",
-      "position": [67.7, 0, -241.5],
-      "rotationY": 1.622,
+      "position": [70.8, 0, -241.7],
+      "rotationY": 1.625,
       "scale": 1,
       "params": {
         "model": "log_barrier"
@@ -1105,8 +1104,8 @@
     {
       "id": "trail_fence_1_2",
       "type": "model",
-      "position": [71.8, 0, -241.7],
-      "rotationY": 1.622,
+      "position": [74.9, 0, -241.9],
+      "rotationY": 1.619,
       "scale": 1,
       "params": {
         "model": "log_barrier"
@@ -1115,8 +1114,8 @@
     {
       "id": "trail_fence_1_3",
       "type": "model",
-      "position": [75.9, 0, -241.9],
-      "rotationY": 1.621,
+      "position": [79, 0, -242.1],
+      "rotationY": 1.636,
       "scale": 1,
       "params": {
         "model": "log_barrier"
@@ -1125,8 +1124,8 @@
     {
       "id": "trail_fence_1_4",
       "type": "model",
-      "position": [80, 0, -242.2],
-      "rotationY": 1.644,
+      "position": [83, 0, -242.5],
+      "rotationY": 1.676,
       "scale": 1,
       "params": {
         "model": "log_barrier"
@@ -1135,18 +1134,8 @@
     {
       "id": "trail_fence_1_5",
       "type": "model",
-      "position": [84, 0, -242.6],
-      "rotationY": 1.685,
-      "scale": 1,
-      "params": {
-        "model": "log_barrier"
-      }
-    },
-    {
-      "id": "trail_fence_1_6",
-      "type": "model",
-      "position": [88, 0, -243.1],
-      "rotationY": 1.702,
+      "position": [87.1, 0, -242.9],
+      "rotationY": 1.701,
       "scale": 1,
       "params": {
         "model": "log_barrier"
@@ -1175,7 +1164,7 @@
     {
       "id": "trail_fence_2_3",
       "type": "model",
-      "position": [166.6, 0, -216.8],
+      "position": [166.6, 0, -216.7],
       "rotationY": 0.778,
       "scale": 1,
       "params": {
@@ -1226,7 +1215,7 @@
       "id": "trail_fence_4_2",
       "type": "model",
       "position": [179.9, 0, -131.9],
-      "rotationY": -0.379,
+      "rotationY": -0.38,
       "scale": 1,
       "params": {
         "model": "log_barrier"
@@ -1246,7 +1235,7 @@
       "id": "trail_fence_4_4",
       "type": "model",
       "position": [176.3, 0, -124.3],
-      "rotationY": -0.502,
+      "rotationY": -0.503,
       "scale": 1,
       "params": {
         "model": "log_barrier"
@@ -1265,48 +1254,8 @@
     {
       "id": "trail_fence_4_6",
       "type": "model",
-      "position": [172, 0, -117.2],
+      "position": [171.9, 0, -117.2],
       "rotationY": -0.577,
-      "scale": 1,
-      "params": {
-        "model": "log_barrier"
-      }
-    },
-    {
-      "id": "trail_fence_5_1",
-      "type": "model",
-      "position": [159.5, 0, -99.9],
-      "rotationY": -0.728,
-      "scale": 1,
-      "params": {
-        "model": "log_barrier"
-      }
-    },
-    {
-      "id": "trail_fence_5_2",
-      "type": "model",
-      "position": [156.5, 0, -96.8],
-      "rotationY": -0.838,
-      "scale": 1,
-      "params": {
-        "model": "log_barrier"
-      }
-    },
-    {
-      "id": "trail_fence_5_3",
-      "type": "model",
-      "position": [153.2, 0, -94.1],
-      "rotationY": -0.927,
-      "scale": 1,
-      "params": {
-        "model": "log_barrier"
-      }
-    },
-    {
-      "id": "trail_fence_5_4",
-      "type": "model",
-      "position": [149.6, 0, -91.8],
-      "rotationY": -1.068,
       "scale": 1,
       "params": {
         "model": "log_barrier"

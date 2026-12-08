@@ -19,11 +19,14 @@
  *    colours, which would lose a sign's lettering). A sign is the pack's plate
  *    on the pack's post (config.town.signs).
  *
+ *  - `cabin`: the log cabin (asset-inbox/log_cabin; FBX in centimetres, one
+ *    texture we do not use): flat colours by part (config.town.logCabin).
+ *
  * Every model faces +Z (its front door, porch, shop window, desk drawers or
  * chair seat), origin at the base. A `model` prop places one: `{ "type": "model", "params": { "model": "cottage_red" } }`.
  */
 
-export type TownPack = 'village' | 'kaykit' | 'office' | 'food' | 'signs' | 'parking' | 'dirt';
+export type TownPack = 'village' | 'kaykit' | 'office' | 'food' | 'signs' | 'parking' | 'dirt' | 'cabin';
 /**
  * What a model is: buildings block the player with their footprint box, small
  * props and signs with a post, cars with their body, furniture and fixtures
@@ -64,6 +67,8 @@ export const townModels: Record<string, TownModelDef> = {
   townhouse_brick: { pack: 'village', kind: 'house', label: 'Townhouse, brick' },
   church: { pack: 'village', kind: 'civic', label: 'Church' },
   barn: { pack: 'village', kind: 'civic', label: 'Barn' },
+  // The log cabins at the fire camp.
+  log_cabin: { pack: 'cabin', kind: 'house', label: 'Log cabin' },
   // Main street stores (KayKit).
   building_A_withoutBase: { pack: 'kaykit', kind: 'store', label: 'Store A (2 storeys)' },
   building_B_withoutBase: { pack: 'kaykit', kind: 'store', label: 'Store B (2 storeys)' },
@@ -166,5 +171,6 @@ export const townModelFile = (name: string): string => {
   if (d?.pack === 'kaykit') return `kaykit/${name}.gltf`;
   if (d && isCartoonPack(d.pack)) return `${d.pack}/${d.file ?? name}.fbx`;
   if (d && isTexturedPack(d.pack)) return `${d.pack}/${d.file ?? name}.glb`;
+  if (d?.pack === 'cabin') return `cabin/${d.file ?? name}.fbx`;
   return `village/${name}.glb`;
 };

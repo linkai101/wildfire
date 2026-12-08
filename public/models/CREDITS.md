@@ -32,3 +32,8 @@
 - Author: Atomic Realm (https://atomicrealm.itch.io)
 - Licence (from each pack's `2. License.png`): use and edit in commercial and non-commercial projects; no repackaging, reselling or redistributing the assets, however much they are modified. **Not CC0**: used at the project owner's request. Do not publish these files on their own, for example in a public repository.
 - Dirt roads: the straight tile (`Dirt_Road_1_6m`), whose cross-section the game sweeps along each unpaved road and the lookout trail, three of its textures (`Texture_1` plain dirt, `Texture_2` pebbly dirt, `Texture_4` grassy two-track) and the log fence (the lot barriers and the trail fences). Parking: the stall texture (`Road7_B`), the accessible-stall symbol (from `Road5_Shoulder3_B`), the pay station and the bin. Road Signs: the stop, speed limit, rough road and dead end plates and the post. Copied as they are with `node scripts/import-roads.ts` and `node scripts/import-town.ts`; the game packs the props' textures into one atlas at load.
+
+## `town/cabin/`: log cabin
+
+- Licence: **none stated**. The model came without a licence file (its README only says to use the model and not its textures). It is used at the project owner's request. Do not publish this file on its own, for example in a public repository, until its licence is confirmed.
+- The two cabins at the fire camp. The FBX is copied as it is with `node scripts/import-town.ts`; its textures are not imported. The game colours it flat by part (`config.town.logCabin`).
