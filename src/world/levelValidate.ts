@@ -1,7 +1,7 @@
 /**
  * Hand-written validator for level.json: returns readable errors ("props[3]
  * (rock_2).scale must be > 0"), never throws. Pure: no Three.js. The game
- * refuses to start on errors; the editor refuses to save.
+ * refuses to start on errors.
  */
 import { PATH_SURFACES, type Level } from './levelTypes';
 

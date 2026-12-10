@@ -13,20 +13,19 @@ Read the doc for the area you are touching before changing it, and update it in 
 | [docs/world.md](docs/world.md) | terrain, lake, vegetation and LODs, grass, ground cover, roads, kit and town models, asset inbox |
 | [docs/maps.md](docs/maps.md) | the three maps, play areas, distant scenery, `build-world.ts`, level data, lookout tower, interactions, adding a prop type |
 | [docs/gameplay.md](docs/gameplay.md) | movement and physics, wildfire, fire engine, driving, hoses and drafting |
-| [docs/editor.md](docs/editor.md) | the `/editor` route |
 | [docs/performance.md](docs/performance.md) | budget, measurements, profiling, levers |
 | [docs/roadmap.md](docs/roadmap.md) | what is not built yet (narrative scaffolding is next) and how it should fit |
 
 ## Current state
 
-Built: art pipeline and six time-of-day presets; three maps (`trail` "Trail", `town`, `fire-camp` "Fire Camp") that each load on their own and show the others as distant scenery; walking, sprint and jump with Rapier; the lookout tower with E interactions; authored wildfire; a drivable fire engine with hose, nozzle and lake drafting; the world editor. Sound is off (`config.audio.enabled`).
+Built: art pipeline and six time-of-day presets; three maps (`trail` "Trail", `town`, `fire-camp` "Fire Camp") that each load on their own and show the others as distant scenery; walking, sprint and jump with Rapier; the lookout tower with E interactions; authored wildfire; a drivable fire engine with hose, nozzle and lake drafting. There is no world editor: the world is authored in `scripts/build-world.ts`. Sound is off (`config.audio.enabled`).
 
-Not built: narrative scaffolding (state/save, trigger enter/exit, sequencer, cinematic camera, actors, dialogue, subtitles, world clock, dev fixtures), the editor's sequences mode, ambience audio. See `docs/roadmap.md`.
+Not built: narrative scaffolding (state/save, trigger enter/exit, sequencer, cinematic camera, actors, dialogue, subtitles, world clock, dev fixtures), ambience audio. See `docs/roadmap.md`.
 
 ## Commands
 
 - `npm run dev`, `npm run build`, `npm run typecheck`, `npm run test`, `npm run shots` must always work.
-- `node scripts/build-world.ts [--check]` regenerates `src/data/world.json`, the three maps and `scripts/shot-views.json` from code. It overwrites hand edits made in the editor.
+- `node scripts/build-world.ts [--check]` regenerates `src/data/world.json`, the three maps and `scripts/shot-views.json` from code.
 - `node scripts/import-kit.ts`, `import-town.ts`, `import-roads.ts` copy models from `asset-inbox/` into `public/models/`.
 - `node scripts/profile-fly.ts` profiles a headless fly-through.
 
@@ -39,7 +38,7 @@ Not built: narrative scaffolding (state/save, trigger enter/exit, sequencer, cin
 - **No HUD.** Only the interact prompt and the short controls hint (hose, driving) appear in play.
 - **No story content.** Dev fixtures go in `src/data/dev-fixtures/` and load only with `?dev=1`.
 - **Visual work is not done** until you have run `npm run shots` (use `--map`, `--only`, `--fire`, `--engine` to narrow it) and looked at the screenshots next to `reference/`.
-- **Maps and data:** `world.json` and every map are validated at load and before every editor save. For props and markers, `position[1]` is a height above the ground. Change layout in `scripts/build-world.ts`, then regenerate, rather than hand-editing generated map files.
+- **Maps and data:** `world.json` and every map are validated at load and by `build-world`. For props and markers, `position[1]` is a height above the ground. Change layout in `scripts/build-world.ts`, then regenerate, rather than hand-editing generated map files.
 - Small, reviewable commits. Keep the docs current: `README.md` only for what a human player or contributor needs, `docs/` for the rest.
 
 ## Reference

@@ -9,11 +9,10 @@ export class Overlay {
   private worst = 0;
   visible = false;
 
-  /** `at`: screen position (CSS lengths); the editor puts it inside its viewport, clear of the panels. */
-  constructor(at: { top: string; left: string } = { top: '8px', left: '8px' }) {
+  constructor() {
     this.el = document.createElement('div');
     Object.assign(this.el.style, {
-      position: 'fixed', top: at.top, left: at.left, padding: '6px 8px', font: '12px/1.4 var(--font)', fontVariantNumeric: 'tabular-nums',
+      position: 'fixed', top: '8px', left: '8px', padding: '6px 8px', font: '12px/1.4 var(--font)', fontVariantNumeric: 'tabular-nums',
       color: '#f3e6cf', background: 'rgba(30,24,40,0.6)', whiteSpace: 'pre', pointerEvents: 'none', display: 'none', zIndex: '20',
     });
     document.body.appendChild(this.el);

@@ -535,7 +535,7 @@ export class Game {
     this.stage.render(dt, this.time);
     if (this.minimap?.visible) {
       this.camera.getWorldDirection(_fwd);
-      this.minimap.update({ x: cam.x, z: cam.z, fx: _fwd.x, fz: _fwd.z }, []);
+      this.minimap.update({ x: cam.x, z: cam.z, fx: _fwd.x, fz: _fwd.z });
     }
     if (this.panel?.visible && (this.art.blending || this.frame % 30 === 0)) this.panel.refresh();
     const p = this.player;

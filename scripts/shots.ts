@@ -12,7 +12,6 @@
  *   npm run shots -- --biome californiaFoothills
  *   npm run shots -- --only lookout     one view (with --map, or searched in every map)
  *   npm run shots -- --cam "x,h,z,yaw,pitch"     from anywhere (with --map; ';' separates several)
- *   npm run shots -- --editor           the world editor (/editor) from its default view (with --map)
  *   npm run shots -- --fire hill-fire   with a wildfire scene (src/data/fire-scenes.json) loaded
  *   npm run shots -- --engine engine_lake  with the fire engine parked at a vehicle spot;
  *                                       a view with its own `engine` (shot-views.json) always has it
@@ -43,15 +42,12 @@ const presetArg = arg('preset');
 const width = Number(arg('width') ?? 1280);
 const height = Number(arg('height') ?? 720);
 
-type Shot = { map: string; name: string; preset: string; cam?: string; editor?: boolean; engine?: string };
+type Shot = { map: string; name: string; preset: string; cam?: string; engine?: string };
 const shots: Shot[] = [];
-const editorShot = args.includes('--editor');
 const maps = mapArg ? [mapArg] : [world.start, ...mapIds.filter((m) => m !== world.start)];
 const views = maps.flatMap((map) => allViews.filter((v) => v.map === map && (!only || v.id === only)).map((v) => ({ map, name: v.id, cam: v.cam.join(','), engine: v.engine })));
 const camArg = arg('cam');
-if (editorShot) {
-  shots.push({ map: maps[0], name: 'editor', preset: 'default', editor: true });
-} else if (camArg) {
+if (camArg) {
   // e.g. --cam "0,400,600,0,-35" (repeatable with ';')
   camArg.split(';').forEach((c, i) => shots.push({ map: maps[0], name: `cam${i}`, preset: presetArg ?? 'goldenHour', cam: c }));
 } else if (presetArg) {
@@ -82,24 +78,15 @@ const written: string[] = [];
 try {
   for (const s of shots) {
     const t0 = Date.now();
-    if (s.editor) {
-      // Fresh camera: the editor remembers its last view in localStorage.
-      await page.goto(`${url}editor?map=${s.map}`);
-      await page.evaluate(() => localStorage.clear());
-      await page.goto(`${url}editor?map=${s.map}`);
-      await page.waitForFunction(() => window.__editorReady === true, null, { timeout: 120_000 });
-      await page.waitForTimeout(2500); // the minimap bakes over a few hundred frames
-    } else {
-      const q = new URLSearchParams({ map: s.map, cam: s.cam!, preset: s.preset });
-      if (biome) q.set('biome', biome);
-      if (fire) q.set('fire', fire);
-      const engine = s.engine ?? engineArg;
-      if (engine) q.set('engine', engine);
-      await page.goto(`${url}?${q}`);
-      await page.waitForFunction(() => window.__gameReady === true, null, { timeout: 120_000 });
-      await page.waitForTimeout(400);
-    }
-    const file = s.editor ? `${root}screenshots/${s.map}__editor.png` : `${root}screenshots/${s.map}__${s.name}__${s.preset}${biome ? `__${biome}` : ''}${fire ? `__fire-${fire}` : ''}${engineArg && !s.engine ? `__engine-${engineArg}` : ''}.png`;
+    const q = new URLSearchParams({ map: s.map, cam: s.cam!, preset: s.preset });
+    if (biome) q.set('biome', biome);
+    if (fire) q.set('fire', fire);
+    const engine = s.engine ?? engineArg;
+    if (engine) q.set('engine', engine);
+    await page.goto(`${url}?${q}`);
+    await page.waitForFunction(() => window.__gameReady === true, null, { timeout: 120_000 });
+    await page.waitForTimeout(400);
+    const file = `${root}screenshots/${s.map}__${s.name}__${s.preset}${biome ? `__${biome}` : ''}${fire ? `__fire-${fire}` : ''}${engineArg && !s.engine ? `__engine-${engineArg}` : ''}.png`;
     await page.screenshot({ path: file });
     console.log(`${file.replace(root, '')}  (${Date.now() - t0} ms)`);
     written.push(file);
@@ -132,6 +119,5 @@ if (errors.length) {
 declare global {
   interface Window {
     __gameReady?: boolean;
-    __editorReady?: boolean;
   }
 }

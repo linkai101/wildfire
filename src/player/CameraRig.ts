@@ -46,8 +46,6 @@ export class CameraRig {
   mode: CameraMode = 'player';
   /** Free-fly pose. */
   readonly free = { pos: new Vector3(), yaw: 0, pitch: 0 };
-  /** Multiplies the free-fly speed (the editor's right-drag + wheel). */
-  freeSpeedScale = 1;
   /** Cinematic pose, written by the director. */
   readonly cinematic: Pose = { pos: new Vector3(), quat: new Quaternion(), fov: 60 };
   private blend: { from: Pose; t: number; dur: number } | null = null;
@@ -222,7 +220,7 @@ export class CameraRig {
     if (this.input.down('descend')) _v.y -= 1;
     if (_v.lengthSq() > 0) {
       const fast = this.input.down('sprint') ? config.freeCam.fastMultiplier : 1;
-      fr.pos.addScaledVector(_v.normalize(), config.freeCam.speed * fast * this.freeSpeedScale * dt);
+      fr.pos.addScaledVector(_v.normalize(), config.freeCam.speed * fast * dt);
     }
     out.pos.copy(fr.pos);
     _e.set(fr.pitch, fr.yaw, 0, 'YXZ');

@@ -1,7 +1,7 @@
 /**
- * Serialise a level the way level.json is written by hand: two-space
- * indent, short arrays of numbers or strings kept on one line, so saves from
- * the editor give small, readable diffs. Pure.
+ * Serialize the world document the way it is written by hand: two-space
+ * indent, short arrays of numbers or strings kept on one line, so
+ * regenerating it gives small, readable diffs. Pure.
  */
 
 /** Arrays of primitives up to this many characters stay on one line. */
@@ -9,11 +9,6 @@ const INLINE_MAX = 100;
 
 export function formatLevelJson(value: unknown): string {
   return `${format(value, '')}\n`;
-}
-
-/** Round to millimetres: gizmo drags produce long floats nobody needs. */
-export function roundCoord(v: number): number {
-  return Math.round(v * 1000) / 1000;
 }
 
 function format(v: unknown, indent: string): string {

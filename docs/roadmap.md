@@ -2,7 +2,7 @@
 
 _For agents. What is planned but missing, and how it should fit the existing code. This replaces the original `PLAN.md` (in git history), whose built milestones are now described in the other docs._
 
-Built so far: the art pipeline and presets, three maps with a shared distant landscape, walking and physics, the lookout tower with interactions, authored wildfire, the drivable fire engine with hoses and drafting, and the world editor. Not built: everything below.
+Built so far: the art pipeline and presets, three maps with a shared distant landscape, walking and physics, the lookout tower with interactions, authored wildfire, the drivable fire engine with hoses and drafting. Not built: everything below.
 
 ## Narrative scaffolding (next)
 
@@ -22,15 +22,9 @@ What exists to build on: `EventBus` (typed events, `src/core/EventBus.ts`), the 
 
 Done when `?dev=1` plays the fixture end to end, input and camera are fully returned afterwards, `npm run test` is green, and no story content ships.
 
-## Editor: sequences mode
+## Sequences as data
 
-A second tab next to World in `/editor`, on the same `History` / document pattern:
-- a sequence is a JSON document in `src/data/sequences/<id>.json`;
-- a timeline panel with one track per step family (camera, actors, subtitles and dialogue, art preset, fades, flags, fire);
-- camera keys captured from the editor's fly camera, drawn as frusta along the path;
-- actor paths dragged on the ground with the existing gizmo;
-- play/scrub through the real `Sequencer` and `CinematicCamera`;
-- sequences refer to markers (`cameraPoint`, `actorSpawn`) and trigger tags by id.
+A sequence is a JSON document in `src/data/sequences/<id>.json` (or TypeScript), run by the `Sequencer` and `CinematicCamera`. It refers to markers (`cameraPoint`, `actorSpawn`) and trigger tags by id, so `scripts/build-world.ts` places what it needs. Camera keys can be scouted with free fly and `npm run shots -- --cam`.
 
 ## Audio
 

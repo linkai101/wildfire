@@ -33,7 +33,7 @@ import type { ScatterInstance } from './scatter';
 import { transformShape, type PropCollision } from '../physics/shapes';
 import { resampleSpline } from './HeightSampler';
 import { dressArea, dressPath, type DressingEnv, type DressingItem } from './dressing';
-import { KIT_CLEARANCE_FRACTION, KitDressing, kitFootprint, type PlacedKitItem } from './kit/KitDressing';
+import { KitDressing, type PlacedKitItem } from './kit/KitDressing';
 import { KitStyles } from './kit/KitStyles';
 import type { KitLibrary } from './kit/KitLibrary';
 import { kitPropModel } from './kit/manifest';
@@ -41,11 +41,6 @@ import { townAtlas } from './town/TownModels';
 import type { ShadowRect } from './vegLod';
 
 export interface WorldOptions {
-  /**
-   * Draw hand-placed props (level.props). The editor turns this off and draws
-   * them itself so they move instantly; their scatter clearances still apply.
-   */
-  drawHandPlaced?: boolean;
   /** The rest of the world, when the level is one map of several. */
   context?: WorldContext | null;
 }
@@ -136,7 +131,6 @@ export class World {
     this.staticCollision = [];
     const clearances: Clearance[] = [];
     const extraTrees: ScatterInstance[] = [];
-    const draw = this.opts.drawHandPlaced ?? true;
     const chunks = new Map<string, { castShadow: boolean; parts: BufferGeometry[] }>();
     const glassParts: BufferGeometry[] = [];
     const lights: { pos: Vector3; color: string; intensity: number; radius: number; bulb: number; halo: number }[] = [];
@@ -144,12 +138,6 @@ export class World {
       const [x, y, z] = p.position;
       // On a road or sidewalk, the ground is its surface.
       const ground = Math.max(this.sampler.height(x, z), this.roads.heightAt(x, z) ?? -Infinity);
-      if (!draw) {
-        // Editor: keep the clearance, skip the mesh and colliders (kit props are cleared below).
-        const def = propTypes[p.type];
-        if (def) clearances.push({ x, z, r: clearRadiusOf(def, p.params ?? {}, p.scale) });
-        continue;
-      }
       if (treePropTypes.has(p.type)) {
         extraTrees.push({ species: p.type, x, y: ground, z, rotY: p.rotationY, scale: p.scale, tint: 1, variant: Number(p.params?.variant ?? 0) });
         continue;
@@ -214,7 +202,6 @@ export class World {
     this.root.add(this.dressing.group);
     for (const c of this.dressing.collision) this.staticCollision.push(c);
     clearances.push(...this.dressing.clearances);
-    if (!draw) clearances.push(...this.kitPropClearances());
     for (const a of level.dressing?.areas ?? []) if (a.clearVegetation) clearances.push({ x: a.center[0], z: a.center[1], r: a.radius });
 
     this.vegetation = new Vegetation(this.fields, playable, clearances, [...extraTrees, ...this.dressing.treeInstances], this.kit, this.kitStyles, this.renderer);
@@ -348,7 +335,7 @@ export class World {
       items.push(...dressPath(pd, resampleSpline(path.points, config.height.pathSampleStep), env, tj));
     }
     // Hand-placed kit props: params.model is a model or set name; y offsets from the ground.
-    for (const p of this.opts.drawHandPlaced === false ? [] : this.level.props) {
+    for (const p of this.level.props) {
       if (p.type !== 'kit') continue;
       const model = kitPropModel(p);
       if (!model) {
@@ -359,16 +346,6 @@ export class World {
       items.push({ model, x, z, rotY: p.rotationY, scale: p.scale, tint: 1, tiltX: 0, tiltZ: 0, sink: -y });
     }
     return items.map((it) => ({ ...it, y: s.height(it.x, it.z) }));
-  }
-
-  /** Scatter clearances of hand-placed kit props (the editor draws them itself). */
-  private kitPropClearances(): Clearance[] {
-    const out: Clearance[] = [];
-    for (const p of this.level.props) {
-      const model = p.type === 'kit' ? this.kit.models.get(kitPropModel(p) ?? '') : undefined;
-      if (model) out.push({ x: p.position[0], z: p.position[2], r: kitFootprint(model) * p.scale * KIT_CLEARANCE_FRACTION });
-    }
-    return out;
   }
 
   /**

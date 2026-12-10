@@ -44,7 +44,7 @@ export const DETAIL_KINDS: ReadonlySet<TownModelKind> = new Set(['streetProp', '
 export interface TownModelDef {
   pack: TownPack;
   kind: TownModelKind;
-  /** Editor label. */
+  /** Human-readable name. */
   label: string;
   /** The file's name in its pack, when it differs from the model's. */
   file?: string;

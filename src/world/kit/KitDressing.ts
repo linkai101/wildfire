@@ -40,7 +40,7 @@ interface Batch {
 /** Hull points are pulled in slightly so the player is not stopped by air. */
 const HULL_SHRINK = 0.95;
 /** Fraction of a model's footprint radius kept clear of procedural trees. */
-export const KIT_CLEARANCE_FRACTION = 0.6;
+const KIT_CLEARANCE_FRACTION = 0.6;
 
 const _q = new Quaternion();
 const _e = new Euler(0, 0, 0, 'YXZ');
@@ -207,7 +207,7 @@ export class KitDressing {
 }
 
 /** Largest horizontal distance of any vertex from the model's origin (m, unscaled). */
-export function kitFootprint(model: KitModel): number {
+function kitFootprint(model: KitModel): number {
   let r = 0;
   for (const p of model.parts) {
     const pos = p.geometry.getAttribute('position');

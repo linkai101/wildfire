@@ -430,7 +430,7 @@ export const config = {
        * the tower): cab-space centre (x, z) on the floor and size (x, height,
        * z) in metres; everything but the rug blocks. `models` are placed by
        * scripts/build-world.ts as `model` props (the Cartoon Office and Food
-       * packs), so they can be moved in the editor: model, cab-space centre, turn (the
+       * packs): model, cab-space centre, turn (the
        * model's front starts toward +Z) and height above the floor.
        */
       interior: {
@@ -1345,7 +1345,7 @@ export const config = {
     lookSensitivity: 0.0022,
   },
 
-  /** Debug minimap (?debug=1, then M) and the editor's overview map. Shows the playable area only, north (-Z) up. */
+  /** Debug minimap (?debug=1, then M). Shows the playable area only, north (-Z) up. */
   minimap: {
     /** On-screen edge in CSS pixels. */
     size: 240,
@@ -1370,87 +1370,6 @@ export const config = {
     /** View-wedge length (m) and opacity. */
     viewLength: 45,
     viewAlpha: 0.22,
-    markerColors: {
-      playerSpawn: '#7CE07C',
-      actorSpawn: '#E07CC5',
-      cameraPoint: '#7CC0E0',
-      arrival: '#E0C27C',
-      vehicleSpot: '#E0574A',
-    } as Record<string, string>,
-    propColor: '#E8D9C0',
-    selectedColor: '#FF6B3D',
-  },
-
-  /** World editor (/editor). Camera works like a Unity scene view: it orbits, pans and zooms around a pivot. */
-  editor: {
-    /** Starting camera: height above the spawn marker (m) and pitch (degrees). */
-    startHeight: 45,
-    startPitchDeg: -30,
-    /** Zoom limits: camera distance from its pivot (m). */
-    zoomMin: 2,
-    zoomMax: 450,
-    /** Wheel zoom per notch (100 px of scroll), as a fraction of the distance; trackpads zoom in proportion to how far they scroll. */
-    wheelZoom: 0.07,
-    /** Alt + left-drag orbit and Alt + right-drag zoom, per pixel. */
-    orbitPerPixel: 0.005,
-    dragZoomPerPixel: 0.006,
-    /** The camera stays this far above the ground (m), at most `maxHeight` above it, and within `boundsMargin` (m) of the playable area. */
-    groundClearance: 0.6,
-    maxHeight: 450,
-    boundsMargin: 150,
-    /** Right-drag + wheel steps through these fly speeds (multiples of freeCam.speed), one per notch; `flySpeedDefault` is the starting index. */
-    flySpeeds: [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8],
-    flySpeedDefault: 4,
-    /** Ctrl/Cmd while dragging the gizmo snaps to these steps. */
-    snap: { move: 0.5, rotateDeg: 15, scale: 0.1 },
-    /** Focus (F): camera distance per metre of object size. */
-    focusDistance: 2.6,
-    focusSeconds: 0.35,
-    /** Add menu thumbnails: pixel size, and how many render per frame. */
-    thumbSize: 128,
-    thumbsPerFrame: 4,
-    /** Seconds after the last edit before the world (scatter, clearances, grass) rebuilds. */
-    rebuildDelay: 0.6,
-    /** Duplicate offset (m, +X). */
-    duplicateOffset: 2,
-    /** Random rotation for newly placed kit models. */
-    randomKitRotation: true,
-    /** Scale of a newly placed kit model, by kit set (matches the dressing ranges in level.json); others place at 1. */
-    placeScale: {
-      oak: 0.6,
-      broadleaf: 0.85,
-      pine: 1.45,
-      snag: 0.8,
-      granite: 1.4,
-      chaparral: 1.2,
-      bushFlowering: 1.2,
-      grassWispy: 0.6,
-      grassTall: 0.6,
-      poppy: 0.38,
-      wildflower: 0.38,
-      groundcover: 0.8,
-      pebble: 1.2,
-    } as Record<string, number>,
-    /** Radius (m) of a newly placed dressing area, and of a new sphere trigger; size of a new box trigger. */
-    newAreaRadius: 15,
-    newSphereRadius: 3,
-    newBoxSize: [4, 3, 4] as [number, number, number],
-    /** Ground-ray march step and range (m) for placing and snapping. */
-    rayStep: 1.5,
-    rayRange: 1500,
-    /** Undo depth. */
-    historyLimit: 200,
-    /** Kit models placed by hand stay visible to this distance (m). */
-    kitViewFar: 600,
-    /** Dressing-area columns: height (m) and opacity. */
-    areaHeight: 3,
-    areaOpacity: 0.16,
-    areaColor: '#F2C14E',
-    triggerColor: '#7CC0E0',
-    triggerOpacity: 0.18,
-    /** Marker post: head radius (m). */
-    markerHead: 0.35,
-    selectColor: '#FF6B3D',
   },
 };
 

@@ -21,7 +21,6 @@ npm run shots -- --preset dusk                       # one preset from every vie
 npm run shots -- --only lake_shore                   # one view
 npm run shots -- --biome californiaFoothills
 npm run shots -- --cam "x,heightAboveGround,z,yawRad,pitchDeg;..."   # scouting shots
-npm run shots -- --editor --map town                 # the world editor -> screenshots/town__editor.png
 npm run shots -- --map fire-camp --fire hill-fire    # with a wildfire scene loaded (-> ...__fire-hill-fire.png)
 npm run shots -- --map fire-camp --engine engine_lake   # with the fire engine at a spot (-> ...__engine-engine_lake.png)
 ```
@@ -39,13 +38,13 @@ The harness starts Vite, opens headless Chromium (ANGLE/Metal on macOS), waits f
 | Wildfire: light a spot fire / put fire out (hold), both where you look | I / F |
 | Put the fire engine where you look (moves it if it is out) | G |
 
-Without the flag none of these exist, and the keys do nothing. While the debug panel is open, Esc frees the mouse for the panel instead of pausing; click the game to look around again. Free fly goes anywhere. Turning it off drops the player on the ground under the camera, unless that is deep water or outside the play area (then the player stays where they were). The level editor is a separate route (`/editor`), not a key.
+Without the flag none of these exist, and the keys do nothing. While the debug panel is open, Esc frees the mouse for the panel instead of pausing; click the game to look around again. Free fly goes anywhere. Turning it off drops the player on the ground under the camera, unless that is deep water or outside the play area (then the player stays where they were).
 
 The minimap (`src/debug/Minimap.ts`) covers only the playable square. Its ground is baked from the same fields as the terrain (ground colour, hillshade, 10 m contours, the lake) a few milliseconds per frame, so the first open never hitches; it fills in over about 1.5 s. Every tree and rock is a dot. Settings are in `config.minimap`.
 
 ## Routes
 
-- `/`: the game. `/editor`: the world editor (`/editor/` redirects to it).
+- `/`: the game.
 - Any other page redirects to `/`. Missing files (models, textures, audio) stay real 404s, so optional-asset checks keep working.
 - In dev and preview this is done in `vite.config.ts` (`appType: 'mpa'` plus a small routes plugin). Deployed, `vercel.json` (clean URLs, no trailing slash) and `public/404.html` do the same.
 

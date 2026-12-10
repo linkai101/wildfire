@@ -19,7 +19,7 @@
  *   node scripts/build-world.ts           writes world.json and every map
  *   node scripts/build-world.ts --check   prints the checks, writes nothing
  *
- * Rerunning overwrites the map files, editor changes included.
+ * Rerunning overwrites the map files, hand edits included.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
@@ -327,7 +327,7 @@ function trailMap() {
     const [x, z] = toWorld(l);
     return [TOWER[0] + x, TOWER[1] + z];
   };
-  // The cab's furniture and kitchen (the Cartoon Office and Food packs): model props on the cab floor, so they can be moved in the editor.
+  // The cab's furniture and kitchen (the Cartoon Office and Food packs): model props on the cab floor.
   (lk.interior.models as { model: string; at: Vec2; turn: number; y?: number }[]).forEach((o, i) => {
     const [x, z] = towerAt(o.at);
     props.push({ id: `tower_1_${o.model.replace(/^[a-z]+_/, '')}_${i + 1}`, type: 'model', position: [r3(x), r3(lk.deckHeight + (o.y ?? 0)), r3(z)], rotationY: r3(towerRot + o.turn), scale: 1, params: { model: o.model, interior: true } });

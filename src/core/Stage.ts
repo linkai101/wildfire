@@ -1,7 +1,7 @@
 /**
- * What the game and the editor share: renderer, scene, camera, sky, sun,
- * post, art director and the world built from a level. Each owner drives
- * the camera itself and calls `render` once a frame.
+ * The game's stage: renderer, scene, camera, sky, sun, post, art director
+ * and the world built from a level. The game drives the camera and calls
+ * `render` once a frame.
  */
 import { NoToneMapping, PCFShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
 import { config } from '../config';

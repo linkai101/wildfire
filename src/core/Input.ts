@@ -6,18 +6,16 @@
 import { config } from '../config';
 import { ContextStack, actionsForCode, defaultBindings, type Action, type Bindings, type InputContext } from './InputContexts';
 
-/** Typing into a form field (panel search, editor inspector) is not game input. */
-export function isTextField(t: EventTarget | null): boolean {
+/** Typing into a form field (the debug panel's search) is not game input. */
+function isTextField(t: EventTarget | null): boolean {
   if (!(t instanceof HTMLElement)) return false;
   if (t.isContentEditable || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement) return true;
   return t instanceof HTMLInputElement && !['checkbox', 'radio', 'button', 'range'].includes(t.type);
 }
 
 export interface InputOptions {
-  /** Bottom context of the stack (the game starts in gameplay; the editor idles in menu). */
+  /** Bottom context of the stack (the game starts in gameplay). */
   base?: InputContext;
-  /** Mouse look without pointer lock, whenever the top context allows `look` (editor: right-drag). */
-  dragLook?: boolean;
 }
 
 export class Input {
@@ -28,14 +26,12 @@ export class Input {
   private lookX = 0;
   private lookY = 0;
   private disposers: (() => void)[] = [];
-  private dragLook: boolean;
 
   constructor(
     private dom: HTMLElement,
     opts: InputOptions = {},
   ) {
     this.contexts = new ContextStack(opts.base ?? 'gameplay');
-    this.dragLook = opts.dragLook ?? false;
     const on = <K extends keyof WindowEventMap>(t: K, fn: (e: WindowEventMap[K]) => void) => {
       window.addEventListener(t, fn);
       this.disposers.push(() => window.removeEventListener(t, fn));
@@ -60,7 +56,7 @@ export class Input {
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
     on('blur', () => this.held.clear());
     on('mousemove', (e) => {
-      if ((!this.pointerLocked && !this.dragLook) || !this.contexts.allows('look')) return;
+      if (!this.pointerLocked || !this.contexts.allows('look')) return;
       this.lookX += e.movementX;
       this.lookY += e.movementY;
     });

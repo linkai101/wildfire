@@ -15,7 +15,6 @@ The look is painterly and nearly textureless: golden-hour light, coloured fog, l
 - **The lookout tower**: climb up and walk round the catwalk and furnished cab.
 - **Wildfire**: authored fires that burn, smoulder and scar the ground and trees, with smoke columns, embers and haze.
 - **A fire engine** you can drive in third person, with a hose to put out spot fires (straight stream or fog) and a suction hose to refill the tank from the lake.
-- **A world editor** at `/editor` for placing and moving models, markers and triggers.
 - Six times of day (morning to night, plus a smoky orange sky).
 
 ## Getting started
@@ -24,7 +23,7 @@ Needs Node.js 23.6 or newer (the scripts run TypeScript directly).
 
 ```sh
 npm install
-npm run dev          # http://localhost:5173 (game) and /editor
+npm run dev          # http://localhost:5173
 ```
 
 Other scripts:
@@ -61,7 +60,6 @@ src/
   fire/       wildfire state and rendering
   vehicles/   the fire engine and driving
   hose/       hose, nozzle and water
-  editor/     the /editor route
   data/       world.json, the three maps, art presets, fire scenes
 scripts/      world generator, model importers, screenshot harness
 tests/        unit tests

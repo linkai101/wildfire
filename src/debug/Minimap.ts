@@ -1,13 +1,12 @@
 /**
  * Top-down map of the playable area only (north = -Z up, east = +X right).
- * Used by the game's debug tools (?debug=1, then M) and by the editor as an
- * overview you can click to jump to.
+ * Used by the game's debug tools (?debug=1, then M).
  *
  * Three layers, drawn every visible frame:
  *  - ground: ground colour, hillshade, contours and the lake, baked from the
  *    same fields the terrain uses (progressively, a few ms per frame)
  *  - trees and rocks: dots at every vegetation instance (redrawn on rebuild)
- *  - pins (the editor's dressing areas and triggers), the viewer's arrow and view wedge
+ *  - the bounds, the viewer's arrow and view wedge
  */
 import { config } from '../config';
 import { hexToSrgb, linearChannelToSrgb, type RGB } from '../art/color';
@@ -23,39 +22,18 @@ export interface MapSource {
   readonly vegetation: { forEachInstance(fn: (x: number, z: number, rock: boolean) => void): void };
 }
 
-export interface MapPin {
-  x: number;
-  z: number;
-  color: string;
-  shape: 'dot' | 'square' | 'arrow' | 'circle';
-  /** Facing (level rotationY) for arrows. */
-  yaw?: number;
-  /** Circle radius in metres. */
-  radius?: number;
-  selected?: boolean;
-}
-
 /** The viewer: position and horizontal forward direction. */
 export interface MapView {
   x: number;
   z: number;
   fx: number;
   fz: number;
-  /** What the view is centred on (the editor's pivot): drawn as a ring joined to the viewer. */
-  focus?: { x: number; z: number };
-}
-
-export interface MinimapOptions {
-  corner?: 'bottom-left' | 'bottom-right';
-  /** Clicking or dragging on the map reports a world point (editor: look there). */
-  onPick?: (x: number, z: number) => void;
 }
 
 const STYLE = `
 .minimap{position:fixed;z-index:15;padding:4px;background:rgba(30,24,40,.6);line-height:0}
 .minimap[hidden]{display:none}
 .minimap canvas{display:block}
-.minimap.pick canvas{cursor:crosshair}
 `;
 
 export class Minimap {
@@ -78,10 +56,7 @@ export class Minimap {
   private res: number;
   private px = 0;
 
-  constructor(
-    private src: MapSource,
-    opts: MinimapOptions = {},
-  ) {
+  constructor(private src: MapSource) {
     if (!document.getElementById('minimap-style')) {
       const style = document.createElement('style');
       style.id = 'minimap-style';
@@ -98,10 +73,7 @@ export class Minimap {
     this.el = document.createElement('div');
     this.el.className = 'minimap';
     this.el.hidden = true;
-    const margin = '8px';
-    this.el.style.bottom = margin;
-    if ((opts.corner ?? 'bottom-left') === 'bottom-left') this.el.style.left = margin;
-    else this.el.style.right = margin;
+    this.el.style.bottom = this.el.style.left = '8px';
 
     this.canvas = document.createElement('canvas');
     this.ctx = this.canvas.getContext('2d')!;
@@ -113,27 +85,6 @@ export class Minimap {
     this.resize();
     this.el.append(this.canvas);
     document.body.appendChild(this.el);
-
-    if (opts.onPick) {
-      this.el.classList.add('pick');
-      const pick = (e: PointerEvent) => {
-        const r = this.canvas.getBoundingClientRect();
-        const u = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-        const v = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
-        opts.onPick!(this.cx + (u - 0.5) * this.size, this.cz + (v - 0.5) * this.size);
-      };
-      this.canvas.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0) return;
-        e.preventDefault();
-        e.stopPropagation();
-        this.canvas.setPointerCapture(e.pointerId);
-        pick(e);
-      });
-      this.canvas.addEventListener('pointermove', (e) => {
-        if (e.buttons & 1 && this.canvas.hasPointerCapture(e.pointerId)) pick(e);
-      });
-      this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-    }
   }
 
   get visible(): boolean {
@@ -154,7 +105,7 @@ export class Minimap {
   }
 
   /** Draw a frame (no-op while hidden). */
-  update(view: MapView | null, pins: readonly MapPin[]): void {
+  update(view: MapView | null): void {
     if (this.el.hidden) return;
     this.resize();
     if (!this.baked) this.bakeSome();
@@ -168,7 +119,6 @@ export class Minimap {
     const k = S / this.size;
     const dpr = S / config.minimap.size;
     this.drawPlayArea(k, dpr);
-    for (const p of pins) this.drawPin(p, k, dpr);
     if (view) this.drawViewer(view, k, dpr);
     this.drawScale(k, dpr);
   }
@@ -286,31 +236,6 @@ export class Minimap {
     ctx.globalAlpha = 1;
   }
 
-  private drawPin(p: MapPin, k: number, dpr: number): void {
-    const ctx = this.ctx;
-    const [u, v] = this.toMap(p.x, p.z, k);
-    const sel = !!p.selected;
-    const s = (sel ? 4.5 : 3.5) * dpr;
-    ctx.lineWidth = (sel ? 2 : 1) * dpr;
-    ctx.strokeStyle = sel ? config.minimap.selectedColor : 'rgba(20,16,28,.85)';
-    ctx.fillStyle = p.color;
-    ctx.beginPath();
-    if (p.shape === 'circle') {
-      ctx.arc(u, v, Math.max(s, (p.radius ?? 0) * k), 0, Math.PI * 2);
-      ctx.globalAlpha = 0.18;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = sel ? config.minimap.selectedColor : p.color;
-      ctx.stroke();
-      return;
-    }
-    if (p.shape === 'square') ctx.rect(u - s, v - s, s * 2, s * 2);
-    else if (p.shape === 'arrow') arrowPath(ctx, u, v, -Math.sin(p.yaw ?? 0), -Math.cos(p.yaw ?? 0), s * 1.3);
-    else ctx.arc(u, v, s, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-
   private drawViewer(view: MapView, k: number, dpr: number): void {
     const m = config.minimap;
     const ctx = this.ctx;
@@ -319,38 +244,6 @@ export class Minimap {
     const [u0, v0] = this.toMap(view.x, view.z, k);
     const u = Math.min(S - 2 * dpr, Math.max(2 * dpr, u0));
     const v = Math.min(S - 2 * dpr, Math.max(2 * dpr, v0));
-    if (view.focus) {
-      const [fu, fv] = this.toMap(view.focus.x, view.focus.z, k);
-      ctx.strokeStyle = m.playerColor;
-      ctx.lineWidth = 1.5 * dpr;
-      ctx.globalAlpha = 0.6;
-      ctx.setLineDash([3 * dpr, 3 * dpr]);
-      ctx.beginPath();
-      ctx.moveTo(u, v);
-      ctx.lineTo(fu, fv);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.globalAlpha = 1;
-      const r = 5 * dpr;
-      ctx.strokeStyle = 'rgba(20,16,28,.9)';
-      ctx.lineWidth = 3.5 * dpr;
-      ctx.beginPath();
-      ctx.arc(fu, fv, r, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = m.playerColor;
-      ctx.lineWidth = 1.75 * dpr;
-      ctx.beginPath();
-      ctx.arc(fu, fv, r, 0, Math.PI * 2);
-      ctx.moveTo(fu - r * 1.8, fv);
-      ctx.lineTo(fu - r * 0.5, fv);
-      ctx.moveTo(fu + r * 0.5, fv);
-      ctx.lineTo(fu + r * 1.8, fv);
-      ctx.moveTo(fu, fv - r * 1.8);
-      ctx.lineTo(fu, fv - r * 0.5);
-      ctx.moveTo(fu, fv + r * 0.5);
-      ctx.lineTo(fu, fv + r * 1.8);
-      ctx.stroke();
-    }
     const len = Math.hypot(view.fx, view.fz) || 1;
     const fx = view.fx / len;
     const fz = view.fz / len;

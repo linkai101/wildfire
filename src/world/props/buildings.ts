@@ -246,7 +246,7 @@ function buildFireFinder(
 
 export type TownBuildingKind = 'house' | 'shop' | 'fireStation' | 'rangerStation' | 'storefront';
 
-/** Footprint [along street, depth] in metres; defaults keep editor thumbnails sensible. */
+/** Footprint [along street, depth] in metres; the defaults when a prop gives none. */
 const DEFAULT_FOOTPRINT: Record<TownBuildingKind, [number, number]> = {
   house: [10, 8],
   shop: [16, 11],

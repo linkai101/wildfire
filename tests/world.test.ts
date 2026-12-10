@@ -62,7 +62,7 @@ describe('validateWorld', () => {
   });
 
   it('mapUrl sets ?map= and keeps the other parameters', () => {
-    expect(mapUrl('http://x/editor?debug=1&map=a', 'b')).toBe('http://x/editor?debug=1&map=b');
+    expect(mapUrl('http://x/?debug=1&map=a', 'b')).toBe('http://x/?debug=1&map=b');
     expect(mapUrl('http://x/', 'town')).toBe('http://x/?map=town');
   });
 });

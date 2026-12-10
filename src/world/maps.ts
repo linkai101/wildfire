@@ -1,11 +1,7 @@
 /**
  * The world's data: src/data/world.json and every map in src/data/maps/ (one
- * level file per map, named by its id). Validated at load; the game and the
- * editor refuse to start on errors.
- *
- * Import this module only from page entry points (src/main.ts via Game, the
- * editor's main.ts): the editor accepts its hot updates so its own saves do
- * not reload it.
+ * level file per map, named by its id). Validated at load; the game refuses
+ * to start on errors.
  */
 import worldData from '../data/world.json';
 import { config } from '../config';
@@ -38,7 +34,7 @@ export function resolveMapId(w: LoadedWorld, requested: string | null): string {
   return w.world.start;
 }
 
-/** The rest of the world around map `id` (with `live` standing in for that map's saved file, e.g. the editor's document). */
+/** The rest of the world around map `id` (with `live` standing in for that map's saved file). */
 export function contextFor(w: LoadedWorld, id: string, live?: Level): WorldContext {
   return composeWorld(w.world, live ? { ...w.maps, [id]: live } : w.maps, id, { basinMargin: config.height.basinMargin });
 }

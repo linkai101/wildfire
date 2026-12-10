@@ -3,7 +3,7 @@
  *
  * Actions are named intents (moveForward, sprint, pause...). Bindings map
  * actions to key codes (data only, so rebinding is a data change). A stack of
- * contexts (gameplay, driving, menu, cinematic, editor) decides which actions are live:
+ * contexts (gameplay, driving, menu, cinematic) decides which actions are live:
  * only the top context's actions fire. Pushes return a token; pops must hand
  * the token back, so unbalanced pops are caught immediately.
  */
@@ -30,7 +30,7 @@ export type Action =
   | 'spray'
   | 'nozzlePattern';
 
-export type InputContext = 'gameplay' | 'driving' | 'menu' | 'cinematic' | 'editor';
+export type InputContext = 'gameplay' | 'driving' | 'menu' | 'cinematic';
 
 export type Bindings = Record<Action, string[]>;
 
@@ -67,7 +67,6 @@ export const contextActions: Record<InputContext, Action[]> = {
   driving: ['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'look', 'pause', 'interact', 'toggleDebugPanel', 'toggleStats', 'toggleMinimap'],
   menu: ['pause', 'toggleDebugPanel', 'toggleStats', 'toggleMinimap'],
   cinematic: ['pause', 'toggleStats', 'toggleMinimap'],
-  editor: ['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'sprint', 'ascend', 'descend', 'look', 'toggleDebugPanel', 'toggleStats', 'toggleMinimap'],
 };
 
 export interface ContextToken {

@@ -13,7 +13,7 @@
  *   shape      'block' (default) | 'tank' (a cylinder lying along X)
  *   awning     a striped awning over the front (shops)
  *   variant    seeds a small colour shift
- *   label      what it stands for (shown in the editor only)
+ *   label      what it stands for (a note in the data; not drawn)
  */
 import { BufferAttribute, BufferGeometry } from 'three';
 import { config } from '../../config';
