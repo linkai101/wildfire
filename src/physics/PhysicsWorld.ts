@@ -1,8 +1,10 @@
 /**
- * Rapier world at a fixed 60 Hz. Holds the terrain heightfield (from the same
- * HeightSampler as the mesh), boundary walls, the lake blocker (wading only),
- * static prop colliders, and trunk/rock colliders streamed around the player.
- * Collision groups: world, player, trigger.
+ * Rapier world at a fixed 60 Hz. Holds the terrain heightfield over the
+ * bounds (from the same HeightSampler as the mesh), walls on the bounds' edges,
+ * the lake blocker (wading only), static prop colliders for the whole world,
+ * and trunk/rock colliders streamed around the player. The bounds' parts are
+ * rebuilt when the bounds change (`loadBounds`). Collision groups: world,
+ * player, trigger.
  */
 import RAPIER from '@dimforge/rapier3d-compat';
 import { BufferAttribute, BufferGeometry, LineBasicMaterial, LineSegments, Quaternion, Vector3 } from 'three';
@@ -36,6 +38,8 @@ export class PhysicsWorld {
   private streamed = new Map<number, RAPIER.Collider>();
   private hullCache = new Map<string, number[]>();
   private lastStream = { x: Infinity, z: Infinity };
+  /** What loadBounds made (removed when the bounds change). */
+  private boundsColliders: RAPIER.Collider[] = [];
   readonly debugLines: LineSegments;
 
   private constructor() {
@@ -54,22 +58,53 @@ export class PhysicsWorld {
     this.world.timestep = 1 / 60;
     this.surfaces.clear();
     this.streamed.clear();
+    this.boundsColliders = [];
+    this.hullSource = hullSource;
+
+    this.addLakeBlocker(world);
+    for (const c of world.staticCollision) for (const s of c.shapes) this.addShape(s, c.surface);
+    this.loadBounds(world);
+  }
+
+  /**
+   * The colliders that follow the bounds (world.fields.bounds): the terrain
+   * heightfield over them (whole chunks of the world grid, so it lines up with
+   * the near terrain mesh), the walls on their edges, and the trees and rocks
+   * that may collide. Replaces the last bounds' ones.
+   */
+  loadBounds(world: World): void {
+    for (const c of this.boundsColliders) {
+      this.surfaces.delete(c.handle);
+      this.world.removeCollider(c, false);
+    }
+    this.boundsColliders = [];
+    for (const [, c] of this.streamed) {
+      this.surfaces.delete(c.handle);
+      this.world.removeCollider(c, false);
+    }
+    this.streamed.clear();
     this.lastStream = { x: Infinity, z: Infinity };
 
-    const size = world.level.terrain.size;
-    const half = size / 2;
-    const [cx, cz] = world.level.terrain.center ?? [0, 0];
-    // Terrain heightfield: same spacing and diagonal as the near terrain mesh.
-    const hf = buildHeightfield(world.sampler, size, config.world.nearRes, [cx, cz]);
+    const area = world.fields.bounds;
+    const w = config.world;
+    const m = config.physics.boundsTerrainMargin;
+    const xs = area.map((p) => p[0]), zs = area.map((p) => p[1]);
+    const snap = (v: number, f: (n: number) => number) => f(v / w.chunkSize) * w.chunkSize;
+    const minX = snap(Math.min(...xs) - m, Math.floor), minZ = snap(Math.min(...zs) - m, Math.floor);
+    const sx = snap(Math.max(...xs) + m, Math.ceil) - minX;
+    const sz = snap(Math.max(...zs) + m, Math.ceil) - minZ;
+    const [cx, cz] = [minX + sx / 2, minZ + sz / 2];
+    // Terrain heightfield: same spacing, grid and diagonal as the near terrain mesh.
+    const hf = buildHeightfield(world.sampler, [sx, sz], w.nearRes, [cx, cz]);
     const terrain = this.world.createCollider(
       RAPIER.ColliderDesc.heightfield(hf.nrows, hf.ncols, hf.heights, hf.scale).setTranslation(cx, 0, cz).setCollisionGroups(WORLD_GROUPS).setFriction(config.physics.groundFriction),
     );
     this.terrainHandle = terrain.handle;
+    this.boundsColliders.push(terrain);
 
-    // Invisible walls on the play area's edges, standing just outside it.
+    // Invisible walls on the bounds' edges, standing just outside them.
     const wallH = 400;
     const wallT = 1;
-    const area = world.fields.playArea;
     for (let i = 0; i < area.length; i++) {
       const [ax, az] = area[i];
       const [bx, bz] = area[(i + 1) % area.length];
@@ -83,14 +118,10 @@ export class PhysicsWorld {
         .setTranslation((ax + bx) / 2 + ox * wallT, 0, (az + bz) / 2 + oz * wallT)
         .setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) })
         .setCollisionGroups(WORLD_GROUPS);
-      this.world.createCollider(desc);
+      this.boundsColliders.push(this.world.createCollider(desc));
     }
 
-    this.addLakeBlocker(world);
-    for (const c of world.staticCollision) for (const s of c.shapes) this.addShape(s, c.surface);
-
-    this.sources = world.vegetation.collisionSources((x, z) => Math.abs(x - cx) < half && Math.abs(z - cz) < half && world.fields.playDistance(x, z) <= config.world.detailMargin);
-    this.hullSource = hullSource;
+    this.sources = world.vegetation.collisionSources((x, z) => Math.abs(x - cx) < sx / 2 && Math.abs(z - cz) < sz / 2 && world.fields.boundsDistance(x, z) <= w.detailMargin);
   }
 
   private hullSource: (key: string) => BufferGeometry | null = () => null;

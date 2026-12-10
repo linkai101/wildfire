@@ -91,7 +91,7 @@ export class Grass {
         const r = mulberry32(hash2(tx * n + i, tz * n + j, 4242));
         const x = tx * TILE + (i + r()) * g.cell;
         const z = tz * TILE + (j + r()) * g.cell;
-        if (!f.isPlayable(x, z)) continue;
+        if (!f.isWalkable(x, z)) continue;
         const forest = f.forestDensity(x, z);
         const meadow = 1 - smoothstep(0.1, 0.7, forest) * 0.8;
         if (r() > meadow * 0.95) continue;

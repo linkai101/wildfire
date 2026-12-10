@@ -132,7 +132,7 @@ export class PlayerController {
     const t = this.body.translation();
     const next = { x: t.x + m.x, y: t.y + m.y, z: t.z + m.z };
     // Never past the play area's edge, whatever the colliders let through.
-    [next.x, next.z] = clampToPolygon(this.fields.playArea, next.x, next.z, config.physics.boundsInset);
+    [next.x, next.z] = clampToPolygon(this.fields.bounds, next.x, next.z, config.physics.boundsInset);
     // Held back by whatever the player is tied to (the hose line's length).
     if (this.leash) [next.x, next.z] = this.leash(next.x, next.z);
     this.body.setNextKinematicTranslation(next);

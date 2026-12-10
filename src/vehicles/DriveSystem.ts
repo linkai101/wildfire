@@ -182,7 +182,7 @@ export class DriveSystem {
     const s = Math.sin(yaw), co = Math.cos(yaw);
     for (const [lx, lz] of [[half, L.front], [-half, L.front], [half, L.rear], [-half, L.rear]]) {
       const wx = x + lx * co + lz * s, wz = z - lx * s + lz * co;
-      const [cx, cz] = clampToPolygon(this.world.fields.playArea, wx, wz, config.physics.boundsInset);
+      const [cx, cz] = clampToPolygon(this.world.fields.bounds, wx, wz, config.physics.boundsInset);
       if (Math.abs(cx - wx) > 1e-6 || Math.abs(cz - wz) > 1e-6) return 'edge';
     }
     // Too steep: it will not drive onto ground steeper than maxSlope (it may still drive off steep ground).

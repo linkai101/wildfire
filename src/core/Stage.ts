@@ -12,7 +12,7 @@ import { Sky } from '../art/Sky';
 import { artUniforms } from '../art/uniforms';
 import { World, type WorldOptions } from '../world/World';
 import type { KitLibrary } from '../world/kit/KitLibrary';
-import type { Level } from '../world/levelTypes';
+import type { WorldLevel } from '../world/worldDoc';
 
 export interface StageOptions extends WorldOptions {
   /** Art preset to start on (falls back to the level's default). */
@@ -38,9 +38,9 @@ export class Stage {
 
   constructor(
     private container: HTMLElement,
-    level: Level,
+    level: WorldLevel,
     kit: KitLibrary,
-    opts: StageOptions = {},
+    opts: StageOptions,
   ) {
     const r = config.render;
     this.renderer = new WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false, depth: true, preserveDrawingBuffer: !!opts.preserveDrawingBuffer });
@@ -54,7 +54,7 @@ export class Stage {
     this.camera = new PerspectiveCamera(r.fov, 1, r.near, r.far);
     this.sky = new Sky(r.far * 0.9);
     this.scene.add(this.sky.mesh, this.sun.light, this.sun.target);
-    this.post = new Post(this.renderer, this.scene, this.camera, r.msaa);
+    this.post = new Post(this.renderer, this.scene, this.camera, r.msaa, r.bloom);
     this.art = new ArtDirector(this.sun, this.post, opts.preset ?? level.defaultArtPreset);
     this.world = new World(this.scene, level, opts.biome, kit, this.renderer, opts);
 
@@ -80,6 +80,7 @@ export class Stage {
   /** Re-read cheap config values (render scale, FOV, far plane...). */
   syncConfig(): void {
     this.sun.applyShadowConfig();
+    this.post.configure(config.render.msaa, config.render.bloom);
     this.world.syncConfig();
     this.camera.far = config.render.far;
     this.resize();

@@ -3,16 +3,53 @@
  * src/art/ for look-related values).
  * Art presets (sky, light, fog, grade) live in src/data/art-presets.json.
  */
+import type { QualityLevel } from './core/quality';
+
 export const config = {
-  /** The pause menu's Graphics choices: render scales (render.renderScale's default should be one of them). */
+  /**
+   * The pause menu's Graphics levels (src/core/quality.ts). Each sets these
+   * values in the sections below; the sections hold High's values. The game starts on graphicsDefault until the player picks
+   * another (saved), or on ?quality=.
+   */
+  graphicsDefault: 'low',
   graphicsQuality: [
-    { name: 'Low', renderScale: 0.5 },
-    { name: 'Medium', renderScale: 0.75 },
-    { name: 'High', renderScale: 1 },
-  ],
+    {
+      id: 'low',
+      name: 'Low',
+      settings: {
+        render: { renderScale: 0.5, msaa: 0, bloom: false },
+        shadow: { mapSize: 1024, radius: 80 },
+        vegetation: { lod01: 35, lod12: 120, shadowDistance: 80 },
+        grass: { radius: 35, fadeStart: 22 },
+        groundCover: { radius: 24 },
+      },
+    },
+    {
+      id: 'medium',
+      name: 'Medium',
+      settings: {
+        render: { renderScale: 0.75, msaa: 2, bloom: true },
+        shadow: { mapSize: 2048, radius: 100 },
+        vegetation: { lod01: 48, lod12: 145, shadowDistance: 120 },
+        grass: { radius: 45, fadeStart: 29 },
+        groundCover: { radius: 32 },
+      },
+    },
+    {
+      id: 'high',
+      name: 'High',
+      settings: {
+        render: { renderScale: 1, msaa: 4, bloom: true },
+        shadow: { mapSize: 2048, radius: 120 },
+        vegetation: { lod01: 60, lod12: 170, shadowDistance: 170 },
+        grass: { radius: 55, fadeStart: 36 },
+        groundCover: { radius: 40 },
+      },
+    },
+  ] as QualityLevel[],
 
   render: {
-    /** Fraction of device pixels rendered. Lower for weak GPUs. */
+    /** Fraction of device pixels rendered. Lower for weak GPUs (set by the Graphics level). */
     renderScale: 1,
     maxPixelRatio: 2,
     fov: 70,
@@ -20,6 +57,8 @@ export const config = {
     far: 9000,
     /** MSAA samples for the post-processing target (0 disables). */
     msaa: 4,
+    /** Bloom in the post stack (off on Low). */
+    bloom: true,
     /** Render distance: beyond start (m, horizontal) the world fades into the sky, fully by end. Keep end below world.outerExtent minus half the playable size. */
     horizonFadeStart: 900,
     horizonFadeEnd: 2100,
@@ -40,13 +79,13 @@ export const config = {
   world: {
     /** Terrain chunk edge in metres. */
     chunkSize: 100,
-    /** Vegetation chunk edge inside the playable area (bigger = fewer draw calls). */
+    /** Tree scatter chunk edge, on a world grid (m). */
     vegChunkSize: 200,
-    /** Far-LOD terrain chunks around the map's square (m): the detailed ground runs on past the edge. */
+    /** Far-LOD terrain chunks reach at least this far past the areas' squares (m): the detailed ground runs on past them. */
     apron: 200,
-    /** Chunks within this distance of the map's play area get the near LOD (the rest of the square and the apron are far only). */
+    /** Chunks within this distance of the walkable world (the barrier) get the near LOD; the apron beyond is far only. */
     nearMargin: 100,
-    /** Fine tree scatter, tree and rock colliders and kit dressing reach this far past the play area (m); beyond it the square scatters at vegetation.cellEdge. */
+    /** Fine tree scatter and kit dressing reach this far past an area's play area, tree and rock colliders this far past the bounds (m); beyond it the squares scatter at vegetation.cellEdge. */
     detailMargin: 60,
     /** The outer landscape's canopy paint deepens from farCanopy to outerCanopy over this distance (m). */
     canopyFade: 700,
@@ -55,23 +94,25 @@ export const config = {
     farRes: 10,
     /** Camera distance at which a chunk switches to the far LOD. */
     terrainLodDistance: 190,
-    /** Edge of the vegetation chunks outside the playable area (m). */
-    outerVegChunk: 300,
-    /** Half-size of the low-detail landscape around the playable area. */
+    /** Near-LOD chunks are built (in the terrain worker) for eligible chunks whose centre is this close to the camera, and dropped a chunk further out (m). */
+    nearStreamRadius: 300,
+    /** Near-LOD chunks asked of the worker at once (fewer: it turns to the nearest ones sooner when the camera moves). */
+    nearInFlight: 2,
+    /** The game reports ready (window.__gameReady, for screenshots) once the near terrain around the camera is in, or after this many frames. */
+    readyWaitFrames: 600,
+    /** The low-detail landscape reaches this far past the chunk terrain (m). */
     outerExtent: 2500,
     /** Paved roads run on as ribbons this far past the chunk terrain, over the outer landscape (m). */
     roadReach: 1500,
     /** Vertex spacing of the outer landscape (must divide the chunk size). */
     outerRes: 50,
-    /** Distant props with footings (the lookout tower seen from other maps) reach this far past the coarse ground under them (m). */
-    footingMargin: 0.5,
     /** Depth of the skirts that hide cracks between chunks and LODs. */
     skirtDepth: 6,
-    /** How strongly far terrain is painted with forest canopy colour at the apron's outer edge (none inside the map). */
+    /** How strongly far terrain is painted with forest canopy colour at the apron's outer edge (none inside the squares). */
     farCanopy: 0.6,
     outerCanopy: 0.9,
-    /** Half-size of the area around the playable centre that gets outer tree instances (beyond: painted canopy only). */
-    outerTreeExtent: 1300,
+    /** Outer tree instances reach this far past the areas' squares (beyond: painted canopy only). */
+    outerTreeReach: 1050,
   },
 
   height: {
@@ -872,10 +913,12 @@ export const config = {
     streamRadius: 60,
     streamRefreshDistance: 5,
     /**
-     * The player never gets closer than this to the map's edge (m). Invisible walls stop them about
+     * The player never gets closer than this to the bounds' edge (m). Invisible walls stop them about
      * 1.3 m in; this hard limit is a backstop behind them.
      */
     boundsInset: 1,
+    /** The terrain collider covers the bounds and this much more (m), in whole terrain chunks. */
+    boundsTerrainMargin: 20,
     /** Players may wade until the water is this deep. */
     lakeWadeDepth: 0.55,
     /** Grid cell (m) of the deep-water blockers. */
@@ -949,10 +992,10 @@ export const config = {
    * Wildfire section; grid sizes apply on the next scene load.
    */
   fire: {
-    /** Detail grid cell (m) over the loaded map's square, plus `margin` around it. */
+    /** Detail grid cell (m) over the barrier (the walkable world), plus `margin` around it. */
     cell: 2,
     margin: 60,
-    /** Coarse grid cell (m) over the whole world: fires on other maps, seen from afar. */
+    /** Coarse grid cell (m) over the whole world: fires beyond the barrier, seen from afar. */
     farCell: 12,
     /** The coarse grid covers every map's square grown by this much (m). */
     farReach: 900,
@@ -1345,14 +1388,21 @@ export const config = {
     lookSensitivity: 0.0022,
   },
 
-  /** Debug minimap (?debug=1, then M). Shows the playable area only, north (-Z) up. */
+  /** Debug minimap (?debug=1, then M): the land around the viewer, who stays in the middle; north (-Z) up. */
   minimap: {
     /** On-screen edge in CSS pixels. */
     size: 240,
-    /** Baked map resolution (pixels per edge). */
-    resolution: 256,
+    /** Metres shown across the map. */
+    viewSpan: 400,
+    /** The walkable world and this much around it (m) is baked, at `metresPerPixel`. */
+    margin: 200,
+    metresPerPixel: 2,
+    /** Tree dots are drawn this many times finer than the ground. */
+    treeScale: 2,
     /** Milliseconds of ground baking per frame, so the first open never hitches. */
     bakeBudgetMs: 4,
+    /** Beyond what is baked. */
+    offMapColor: '#3A3040',
     /** Hillshade strength and light direction (x, y, z; normalised at use). */
     hillshade: 0.55,
     light: [-0.6, 0.8, -0.4] as [number, number, number],
@@ -1360,11 +1410,11 @@ export const config = {
     contourStep: 10,
     contourStrength: 0.18,
     waterColor: '#5D8FA0',
-    /** Dashed outline of the play area (the ground the player can walk). */
-    playAreaColor: 'rgba(255,243,220,.85)',
+    /** Dashed outline of the bounds (the barrier, or an activity's). */
+    boundsColor: 'rgba(255,243,220,.85)',
     treeColor: '#2E3B26',
     rockColor: '#8C8478',
-    /** Tree dot radius (map pixels at `resolution`). */
+    /** Tree dot radius (baked ground pixels). */
     treeDot: 0.9,
     playerColor: '#FFF3DC',
     /** View-wedge length (m) and opacity. */

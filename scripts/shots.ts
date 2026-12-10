@@ -7,16 +7,17 @@
  * with reference/ by eye.
  *
  *   npm run shots                       golden hour from every view + every preset from the start map's first view
- *   npm run shots -- --map town         only the town's views
+ *   npm run shots -- --map town         only the town area's views (views are grouped by area; ?cam= is in world coordinates)
  *   npm run shots -- --preset dusk      one preset from every view
  *   npm run shots -- --biome californiaFoothills
  *   npm run shots -- --only lookout     one view (with --map, or searched in every map)
- *   npm run shots -- --cam "x,h,z,yaw,pitch"     from anywhere (with --map; ';' separates several)
+ *   npm run shots -- --cam "x,h,z,yaw,pitch"     from anywhere (--map only names the file; ';' separates several)
  *   npm run shots -- --fire hill-fire   with a wildfire scene (src/data/fire-scenes.json) loaded
  *   npm run shots -- --engine engine_lake  with the fire engine parked at a vehicle spot;
  *                                       a view with its own `engine` (shot-views.json) always has it
+ *   npm run shots -- --quality low      at a graphics level (default high; the game itself starts on low)
  */
-import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
 
@@ -27,8 +28,8 @@ const arg = (name: string) => {
 };
 
 const root = new URL('..', import.meta.url).pathname;
-const world = JSON.parse(readFileSync(`${root}src/data/world.json`, 'utf8')) as { start: string };
-const mapIds = readdirSync(`${root}src/data/maps`).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, ''));
+const world = JSON.parse(readFileSync(`${root}src/data/world.json`, 'utf8')) as { start: string; areas: { id: string }[] };
+const mapIds = world.areas.map((a) => a.id);
 const mapArg = arg('map');
 if (mapArg && !mapIds.includes(mapArg)) throw new Error(`No map "${mapArg}" (maps: ${mapIds.join(', ')})`);
 type View = { map: string; id: string; cam: number[]; engine?: string };
@@ -39,6 +40,7 @@ const biome = arg('biome');
 const fire = arg('fire');
 const engineArg = arg('engine');
 const presetArg = arg('preset');
+const qualityArg = arg('quality');
 const width = Number(arg('width') ?? 1280);
 const height = Number(arg('height') ?? 720);
 
@@ -78,7 +80,8 @@ const written: string[] = [];
 try {
   for (const s of shots) {
     const t0 = Date.now();
-    const q = new URLSearchParams({ map: s.map, cam: s.cam!, preset: s.preset });
+    // Shots judge the look: High by default, not the game's Low.
+    const q = new URLSearchParams({ cam: s.cam!, preset: s.preset, quality: qualityArg ?? 'high' });
     if (biome) q.set('biome', biome);
     if (fire) q.set('fire', fire);
     const engine = s.engine ?? engineArg;
@@ -86,7 +89,7 @@ try {
     await page.goto(`${url}?${q}`);
     await page.waitForFunction(() => window.__gameReady === true, null, { timeout: 120_000 });
     await page.waitForTimeout(400);
-    const file = `${root}screenshots/${s.map}__${s.name}__${s.preset}${biome ? `__${biome}` : ''}${fire ? `__fire-${fire}` : ''}${engineArg && !s.engine ? `__engine-${engineArg}` : ''}.png`;
+    const file = `${root}screenshots/${s.map}__${s.name}__${s.preset}${biome ? `__${biome}` : ''}${fire ? `__fire-${fire}` : ''}${engineArg && !s.engine ? `__engine-${engineArg}` : ''}${qualityArg ? `__${qualityArg}` : ''}.png`;
     await page.screenshot({ path: file });
     console.log(`${file.replace(root, '')}  (${Date.now() - t0} ms)`);
     written.push(file);

@@ -54,7 +54,8 @@ export interface EngineHooks {
 /** A slider in the Settings section: label, config object, key, min, max, step, display. */
 interface Setting {
   name: string;
-  obj: Record<string, number>;
+  /** The config section holding it (other keys may be non-numbers). */
+  obj: Record<string, unknown>;
   key: string;
   min: number;
   max: number;
@@ -166,8 +167,8 @@ export class DebugPanel {
       this.valueRefresh.push(() => {
         const input = row.querySelector('input')!;
         if (document.activeElement === input) return;
-        input.value = String(s.obj[s.key]);
-        row.querySelector('.val')!.textContent = s.show(s.obj[s.key]);
+        input.value = String(Number(s.obj[s.key]));
+        row.querySelector('.val')!.textContent = s.show(Number(s.obj[s.key]));
       });
       root.append(row);
     }
@@ -287,11 +288,11 @@ function slider(name: string, s: Omit<Setting, 'name'>, onChange: () => void): H
   input.min = String(s.min);
   input.max = String(s.max);
   input.step = String(s.step);
-  input.value = String(s.obj[s.key]);
-  const val = el('span', 'val', s.show(s.obj[s.key]));
+  input.value = String(Number(s.obj[s.key]));
+  const val = el('span', 'val', s.show(Number(s.obj[s.key])));
   input.addEventListener('input', () => {
     s.obj[s.key] = Number(input.value);
-    val.textContent = s.show(s.obj[s.key]);
+    val.textContent = s.show(Number(s.obj[s.key]));
     onChange();
   });
   input.addEventListener('change', () => input.blur());

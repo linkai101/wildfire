@@ -1,13 +1,12 @@
 /**
- * Builds the environment from level data: terrain, lake, ridgelines,
- * vegetation, grass, roads, props and kit dressing. `rebuild()` tears it down
- * and builds again (palette or terrain edits in the tuning panel).
+ * Builds the environment from the whole world (worldDoc.worldLevel): terrain,
+ * lake, ridgelines, vegetation, grass, roads, props and kit dressing.
+ * `rebuild()` tears it down and builds again (palette or terrain edits in the
+ * tuning panel).
  *
- * One map at a time. With a world context (worldDef.ts) the ground, the
- * lake and the forest beyond the map's square come from the whole world, and
- * the other maps' buildings stand there as one merged scenery mesh (no
- * colliders, no shadows), so distant landmarks show without being built in
- * detail.
+ * Every area's square is detailed (worldDef.WorldSite), and what is near the
+ * camera is drawn in detail (LODs). The player is held inside the barrier,
+ * the walkable world, unless an activity sets other bounds (`setBounds`).
  */
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DataTexture, Group, LinearFilter, Matrix4, Mesh, MeshBasicMaterial, Quaternion, SphereGeometry, Sprite, SpriteMaterial, Vector3, type Scene, type Texture, type WebGLRenderer } from 'three';
 import { config } from '../config';
@@ -16,13 +15,15 @@ import { createStylisedMaterial, type StylisedMaterialHandle } from '../art/Styl
 import { artUniforms, LOCAL_LIGHTS } from '../art/uniforms';
 import { HeightSampler } from './HeightSampler';
 import { WorldFields } from './fields';
-import type { Level, LevelProp, Rect } from './levelTypes';
-import { growRect, playableRect } from './levelTypes';
-import { playAreaOf } from './playArea';
-import { mergeGround, mergeZones, type WorldContext } from './worldDef';
+import type { Vec2 } from './levelTypes';
+import { growRect } from './levelTypes';
+import { polygonDistance } from './playArea';
+import type { WorldSite } from './worldDef';
+import { areaOf, type WorldLevel } from './worldDoc';
 import { Roads } from './Roads';
 import { roadKit } from './RoadKitAssets';
 import { Terrain } from './Terrain';
+import type { TerrainRequest, TerrainResult } from './terrainWorker';
 import { Water } from './Water';
 import { Ridgelines } from './Ridgelines';
 import { Vegetation, type Clearance } from './Vegetation';
@@ -41,8 +42,8 @@ import { townAtlas } from './town/TownModels';
 import type { ShadowRect } from './vegLod';
 
 export interface WorldOptions {
-  /** The rest of the world, when the level is one map of several. */
-  context?: WorldContext | null;
+  /** Where the world is detailed (every area's square and play area) and the barrier. */
+  site: WorldSite;
 }
 
 export class World {
@@ -56,12 +57,9 @@ export class World {
   groundCover!: GroundCover;
   dressing!: KitDressing;
   roads!: Roads;
-  /** The map's square (set on build). */
-  playable!: Rect;
   private kitStyles!: KitStyles;
   readonly root = new Group();
   private props = new Group();
-  private scenery: Mesh | null = null;
   private propMat: StylisedMaterialHandle;
   /** Textured town models (signs, the trailhead's fixtures): the town atlas. Made on first use. */
   private texturedMat: StylisedMaterialHandle | null = null;
@@ -73,14 +71,18 @@ export class World {
   biomeName: BiomeName;
   /** Static collision for props, already in world space. */
   staticCollision: PropCollision[] = [];
+  /** Builds near-LOD terrain off the main thread (none where workers are missing: Terrain builds them itself). */
+  private terrainWorker: Worker | null = null;
+  /** Bumped on every build; the worker's answers for an older one are dropped. */
+  private terrainGen = 0;
 
   constructor(
     private scene: Scene,
-    public level: Level,
+    public level: WorldLevel,
     biomeOverride: string | null | undefined,
     private kit: KitLibrary,
     private renderer: WebGLRenderer,
-    private opts: WorldOptions = {},
+    private opts: WorldOptions,
   ) {
     this.root.name = 'world';
     this.biomeName = (biomeOverride && biomeOverride in biomes ? biomeOverride : level.biome) as BiomeName;
@@ -88,6 +90,13 @@ export class World {
     this.glassMat = createStylisedMaterial({ opacity: config.buildings.lookout.glass.opacity });
     this.terrainMat = createStylisedMaterial({});
     this.scene.add(this.root);
+    if (typeof Worker !== 'undefined') {
+      this.terrainWorker = new Worker(new URL('./terrainWorker.ts', import.meta.url), { type: 'module' });
+      this.terrainWorker.onmessage = (e: MessageEvent<TerrainResult>) => {
+        if (e.data.gen === this.terrainGen) this.terrain.receive(e.data.key, e.data.arrays);
+      };
+      this.terrainWorker.onerror = (e) => console.error('Terrain worker failed:', e.message);
+    }
     this.build();
   }
 
@@ -95,13 +104,22 @@ export class World {
     const t0 = performance.now();
     const level = this.level;
     const biome = biomes[this.biomeName];
-    const ctx = this.opts.context ?? null;
-    const playable = playableRect(level);
-    this.playable = playable;
-    this.sampler = new HeightSampler(mergeGround(level, ctx), config.height, ctx?.basin);
-    this.fields = new WorldFields(this.sampler, mergeZones(level, ctx), biome, config.vegetation, playable, level.terrain.seed, playAreaOf(level));
+    const site = this.opts.site;
+    const bounds = this.fields?.bounds;
+    this.sampler = new HeightSampler(level, config.height, site.basin);
+    this.fields = new WorldFields(this.sampler, level.zones, biome, config.vegetation, { squares: site.areas.map((a) => a.square), playAreas: site.areas.map((a) => a.playArea), walkable: site.barrier }, level.terrain.seed, bounds);
 
-    this.terrain = new Terrain(this.fields, playable, this.terrainMat.material, this.terrainMat.depth);
+    const gen = ++this.terrainGen;
+    const worker = this.terrainWorker;
+    if (worker) {
+      const init: TerrainRequest = {
+        kind: 'init', gen, level, squares: this.fields.squares, playAreas: this.fields.playAreas, walkable: this.fields.walkable, basin: site.basin, biome: this.biomeName,
+        config: { height: config.height, world: config.world, habitat: config.habitat, vegetation: config.vegetation },
+      };
+      worker.postMessage(init);
+    }
+    const near = worker ? { request: (key: string, x0: number, z0: number) => worker.postMessage({ kind: 'build', gen, key, x0, z0 } satisfies TerrainRequest) } : null;
+    this.terrain = new Terrain(this.fields, this.terrainMat.material, this.terrainMat.depth, near);
     this.root.add(this.terrain.group);
 
     this.water = new Water(this.fields);
@@ -119,7 +137,7 @@ export class World {
       h.depthPull.value = config.roads.depthPull;
       return h.material;
     };
-    this.roads = new Roads(this.sampler, [...(ctx?.paths ?? []), ...level.paths], roadKit(), roadMaterial, growRect(Terrain.extentOf(playable), config.world.roadReach));
+    this.roads = new Roads(this.sampler, level.paths, roadKit(), roadMaterial, growRect(this.terrain.extent, config.world.roadReach));
     this.root.add(this.roads.group);
 
     this.ridges = new Ridgelines();
@@ -191,11 +209,6 @@ export class World {
     this.root.add(this.props);
     // Vehicle spots stay clear of trees and dressing, whichever stage parks a vehicle there.
     for (const m of level.markers) if (m.kind === 'vehicleSpot') clearances.push({ x: m.position[0], z: m.position[2], r: config.vehicles.spotClearance });
-    if (ctx) {
-      this.scenery = this.buildScenery(ctx.props, clearances, extraTrees, playable);
-      if (this.scenery) this.root.add(this.scenery);
-      clearances.push(...ctx.clearings);
-    }
 
     this.kitStyles = new KitStyles(this.kit);
     this.dressing = new KitDressing(this.kit, this.kitStyles, this.dressingItems(clearances));
@@ -204,7 +217,7 @@ export class World {
     clearances.push(...this.dressing.clearances);
     for (const a of level.dressing?.areas ?? []) if (a.clearVegetation) clearances.push({ x: a.center[0], z: a.center[1], r: a.radius });
 
-    this.vegetation = new Vegetation(this.fields, playable, clearances, [...extraTrees, ...this.dressing.treeInstances], this.kit, this.kitStyles, this.renderer);
+    this.vegetation = new Vegetation(this.fields, clearances, [...extraTrees, ...this.dressing.treeInstances], this.kit, this.kitStyles, this.renderer);
     this.root.add(this.vegetation.group);
 
     this.grass = new Grass(this.fields);
@@ -251,69 +264,27 @@ export class World {
   }
 
   /**
-   * The other maps' props as one mesh (one draw call for a whole town):
-   * no colliders, no shadow casting. Their footprints clear the scatter, and
-   * tree props join the vegetation.
+   * Kit models from level dressing (areas, trail edges) and `kit` props. Each
+   * dressing keeps to its own area: within detailMargin of that area's play
+   * area (two areas dress the lake's shore, each its own stretch).
    */
-  private buildScenery(props: LevelProp[], clearances: Clearance[], trees: ScatterInstance[], playable: Rect): Mesh | null {
-    const parts: BufferGeometry[] = [];
-    const m = new Matrix4();
-    const q = new Quaternion();
-    for (const p of props) {
-      const [x, y, z] = p.position;
-      const ground = this.sampler.height(x, z);
-      if (treePropTypes.has(p.type)) {
-        trees.push({ species: p.type, x, y: ground, z, rotY: p.rotationY, scale: p.scale, tint: 1, variant: Number(p.params?.variant ?? 0) });
-        continue;
-      }
-      const def = propTypes[p.type];
-      if (!def) continue;
-      // Far off, the ground is a coarse mesh that sags below hilltops. Keep the true height (landmarks
-      // stay on the skyline) and reach the footings down to the lowest coarse ground under them.
-      let base = ground;
-      let params = p.params ?? {};
-      if (def.footings) {
-        const feet = footingsOf(def, params, [x, z], p.rotationY, p.scale);
-        base = Math.min(ground, ...feet.map(([fx, fz]) => this.sampler.height(fx, fz)));
-        const coarse = Math.min(...feet.map(([fx, fz]) => Terrain.coarseHeight(this.sampler, playable, fx, fz)));
-        params = { ...params, footingDepth: (base + y - coarse) / p.scale + config.world.footingMargin };
-      }
-      const g = def.build(this.fields.pal, params);
-      g.applyMatrix4(m.compose(_v.set(x, base + y, z), q.setFromAxisAngle(_up, p.rotationY), _s.setScalar(p.scale)));
-      parts.push(g);
-      clearances.push({ x, z, r: clearRadiusOf(def, p.params ?? {}, p.scale) });
-    }
-    const merged = mergeFlat(parts);
-    for (const g of parts) g.dispose();
-    if (!merged) return null;
-    const mesh = new Mesh(merged, this.propMat.material);
-    mesh.receiveShadow = true;
-    mesh.name = 'scenery';
-    return mesh;
-  }
-
-  /** Kit models from level dressing (areas, trail edges) and `kit` props. */
   private dressingItems(propClearances: Clearance[]): PlacedKitItem[] {
     const s = this.sampler;
     const nrm: [number, number, number] = [0, 1, 0];
-    const env: DressingEnv = {
-      accept: (x, z, rules) => {
-        if (!this.fields.isPlayable(x, z) || this.fields.playDistance(x, z) > config.world.detailMargin) return false;
-        if (s.waterLevel !== null && s.height(x, z) < s.waterLevel + config.kit.waterClearance) return false;
-        const hit = s.nearestPath(x, z);
-        if (hit && hit.distance < hit.halfWidth + rules.pathMargin) return false;
-        if (rules.pathMargin >= 0 && s.pavedEdgeDistance(x, z, config.roads.shoulderWidth) < config.roads.plantGap) return false;
-        s.normal(x, z, 1, nrm);
-        if (1 - nrm[1] > rules.maxSlope) return false;
-        for (const c of propClearances) if ((x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r) return false;
-        return true;
-      },
+    const areas = new Map(this.opts.site.areas.map((a) => [a.id, a]));
+    const envs = new Map<string | undefined, DressingEnv>();
+    const envFor = (e: object): DressingEnv => {
+      const id = areaOf(e);
+      let env = envs.get(id);
+      if (!env) envs.set(id, (env = this.dressingEnv(areas.get(id ?? '')?.playArea ?? null, propClearances, nrm)));
+      return env;
     };
     const tj = config.kit.tintJitter;
     const items: DressingItem[] = [];
     const d = this.level.dressing;
-    for (const a of d?.areas ?? []) items.push(...dressArea(a, env, tj));
+    for (const a of d?.areas ?? []) items.push(...dressArea(a, envFor(a), tj));
     for (const pd of d?.paths ?? []) {
+      const env = envFor(pd);
       if (pd.path === '@lake') {
         // The shoreline, closed, oriented so positive offsets run away from the water.
         if (!s.lake) continue;
@@ -348,13 +319,37 @@ export class World {
     return items.map((it) => ({ ...it, y: s.height(it.x, it.z) }));
   }
 
+  /** Where a dressing in `playArea` may put a model (anywhere in the squares, without one). */
+  private dressingEnv(playArea: Vec2[] | null, propClearances: Clearance[], nrm: [number, number, number]): DressingEnv {
+    const s = this.sampler;
+    return {
+      accept: (x, z, rules) => {
+        if (!this.fields.isPlayable(x, z)) return false;
+        if ((playArea ? polygonDistance(playArea, x, z) : this.fields.playDistance(x, z)) > config.world.detailMargin) return false;
+        if (s.waterLevel !== null && s.height(x, z) < s.waterLevel + config.kit.waterClearance) return false;
+        const hit = s.nearestPath(x, z);
+        if (hit && hit.distance < hit.halfWidth + rules.pathMargin) return false;
+        if (rules.pathMargin >= 0 && s.pavedEdgeDistance(x, z, config.roads.shoulderWidth) < config.roads.plantGap) return false;
+        s.normal(x, z, 1, nrm);
+        if (1 - nrm[1] > rules.maxSlope) return false;
+        for (const c of propClearances) if ((x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r) return false;
+        return true;
+      },
+    };
+  }
+
   /**
    * The top of what is drawn at (x, z): the near terrain mesh (or the smooth
    * ground, whichever is higher) and any road, path or sidewalk over it.
    */
   surfaceHeight(x: number, z: number): number {
-    const g = Math.max(this.sampler.height(x, z), Terrain.nearHeight(this.sampler, this.playable, x, z));
+    const g = Math.max(this.sampler.height(x, z), this.terrain.nearHeight(x, z));
     return Math.max(g, this.roads.heightAt(x, z) ?? -Infinity);
+  }
+
+  /** Hold the player in this polygon from now on (the barrier, or an activity's bounds). Call Game.setBounds, which also moves the walls. */
+  setBounds(bounds: Vec2[]): void {
+    this.fields.bounds = bounds;
   }
 
   rebuild(): void {
@@ -363,6 +358,7 @@ export class World {
   }
 
   update(cam: Vector3, forward: Vector3, hfovRad: number, vfovRad: number, sun: ShadowRect): void {
+    this.terrain.update(cam);
     this.vegetation.update(cam, forward, hfovRad, vfovRad, sun);
     this.dressing.update(cam, forward, hfovRad, vfovRad);
     this.grass.update(cam);
@@ -392,8 +388,6 @@ export class World {
     this.props.traverse((o) => {
       if (o instanceof Mesh) o.geometry.dispose();
     });
-    this.scenery?.geometry.dispose();
-    this.scenery = null;
     this.root.clear();
   }
 }

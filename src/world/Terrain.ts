@@ -1,138 +1,40 @@
 /**
- * Terrain meshes built from the HeightSampler: 100 m chunks over the map's
- * square and an apron around it, with two LODs (near/far vertex spacing; the
- * apron beyond `nearMargin` is far only) and skirts to hide cracks; plus one
- * coarse outer landscape mesh out to the ridgelines, its grid lined up with
- * the chunks' edges. Vertex-coloured by WorldFields.groundColor, with the
- * forest canopy painted in more strongly with distance so the detailed
- * square does not show as a patch.
+ * Terrain meshes built from the HeightSampler: 100 m chunks on a world grid
+ * over every area's square and an apron around them (the world's extent),
+ * with two LODs (near/far vertex spacing; chunks beyond `nearMargin` of every
+ * play area are far only) and skirts to hide cracks; plus one coarse outer
+ * landscape mesh out to the ridgelines, its grid lined up with the chunks'
+ * edges. Vertex-coloured by WorldFields.groundColor, with the forest canopy
+ * painted in more strongly with distance so the detailed squares do not show
+ * as patches.
  */
-import { BufferAttribute, BufferGeometry, Group, LOD, Mesh, type Material } from 'three';
+import { BufferAttribute, BufferGeometry, Group, LOD, Mesh, type Material, type Vector3 } from 'three';
 import { config } from '../config';
-import type { RGB } from '../art/color';
 import type { WorldFields } from './fields';
 import type { Rect } from './levelTypes';
 import { inRect, rectDistance } from './levelTypes';
 import { smoothstep } from './noise';
+import { unionRect } from './worldDef';
 import { gridSurfaceHeight } from './gridHeight';
 import type { HeightSampler } from './HeightSampler';
 
-interface GridSpec {
-  x0: number;
-  z0: number;
-  cellsX: number;
-  cellsZ: number;
-  res: number;
-  skirt: number;
-  /** Skip cells whose centre is inside this rectangle (outer mesh hole). */
-  hole?: Rect;
-  /**
-   * Vertex spacing of the chunks that fill the hole. The hole's edge gets a curtain from each coarse
-   * cell edge to the ground sampled at this spacing (where the chunks' edge vertices are), so no crack
-   * opens where a coarse edge cuts across a hill.
-   */
-  stitch?: number;
-  /** 0..1: paint forest canopy colour (far LODs and outer landscape), fixed or by position. */
-  canopy?: number | ((x: number, z: number) => number);
+import { terrainGridArrays, type GridArrays, type GridSpec } from './terrainGrid';
+
+/** A terrain grid as a BufferGeometry (from terrainGridArrays, here or in the worker). */
+export function gridGeometry(a: GridArrays): BufferGeometry {
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(a.pos, 3));
+  g.setAttribute('normal', new BufferAttribute(a.nor, 3));
+  g.setAttribute('color', new BufferAttribute(a.col, 3));
+  g.setIndex(new BufferAttribute(a.index, 1));
+  g.computeBoundingSphere();
+  g.computeBoundingBox();
+  g.userData.surfaceCount = a.surfaceCount;
+  return g;
 }
 
 export function buildTerrainGrid(f: WorldFields, s: GridSpec): BufferGeometry {
-  const nx = s.cellsX + 1;
-  const nz = s.cellsZ + 1;
-  // Heights with a one-vertex border so normals are continuous across chunks.
-  const bx = nx + 2;
-  const bz = nz + 2;
-  const hs = new Float32Array(bx * bz);
-  for (let j = 0; j < bz; j++) {
-    for (let i = 0; i < bx; i++) {
-      hs[j * bx + i] = f.sampler.height(s.x0 + (i - 1) * s.res, s.z0 + (j - 1) * s.res);
-    }
-  }
-  const H = (i: number, j: number) => hs[(j + 1) * bx + (i + 1)];
-
-  const vCount = nx * nz;
-  const ringCount = s.skirt > 0 ? 2 * (nx + nz) - 4 : 0;
-  const pos = new Float32Array((vCount + ringCount) * 3);
-  const nor = new Float32Array((vCount + ringCount) * 3);
-  const col = new Float32Array((vCount + ringCount) * 3);
-  const c: RGB = [0, 0, 0];
-  for (let j = 0; j < nz; j++) {
-    for (let i = 0; i < nx; i++) {
-      const k = j * nx + i;
-      const x = s.x0 + i * s.res;
-      const z = s.z0 + j * s.res;
-      const h = H(i, j);
-      const ddx = H(i - 1, j) - H(i + 1, j);
-      const ddz = H(i, j - 1) - H(i, j + 1);
-      const ny = 2 * s.res;
-      const len = Math.hypot(ddx, ny, ddz);
-      pos[k * 3] = x;
-      pos[k * 3 + 1] = h;
-      pos[k * 3 + 2] = z;
-      nor[k * 3] = ddx / len;
-      nor[k * 3 + 1] = ny / len;
-      nor[k * 3 + 2] = ddz / len;
-      f.groundColor(x, z, h, ny / len, c);
-      const canopy = typeof s.canopy === 'function' ? s.canopy(x, z) : s.canopy;
-      if (canopy) f.paintCanopy(x, z, c, canopy);
-      col[k * 3] = c[0];
-      col[k * 3 + 1] = c[1];
-      col[k * 3 + 2] = c[2];
-    }
-  }
-
-  const idx: number[] = [];
-  for (let j = 0; j < s.cellsZ; j++) {
-    for (let i = 0; i < s.cellsX; i++) {
-      if (s.hole && inRect(s.hole, s.x0 + (i + 0.5) * s.res, s.z0 + (j + 0.5) * s.res)) continue;
-      const a = j * nx + i;
-      const b = a + 1;
-      const d = a + nx;
-      const e = d + 1;
-      // Split along a->e (x0,z0)->(x1,z1): the same diagonal as the Rapier heightfield.
-      idx.push(a, d, e, a, e, b);
-    }
-  }
-
-  // Triangles of the surface itself (the skirt's follow), for shadow casting.
-  const surfaceCount = idx.length;
-  // Skirt: a ring of vertices dropped below each edge vertex.
-  if (s.skirt > 0) {
-    const edge: number[] = [];
-    for (let i = 0; i < nx; i++) edge.push(i);
-    for (let j = 1; j < nz; j++) edge.push(j * nx + nx - 1);
-    for (let i = nx - 2; i >= 0; i--) edge.push((nz - 1) * nx + i);
-    for (let j = nz - 2; j >= 1; j--) edge.push(j * nx);
-    edge.forEach((src, n) => {
-      const k = vCount + n;
-      pos[k * 3] = pos[src * 3];
-      pos[k * 3 + 1] = pos[src * 3 + 1] - s.skirt;
-      pos[k * 3 + 2] = pos[src * 3 + 2];
-      nor.set(nor.subarray(src * 3, src * 3 + 3), k * 3);
-      col.set(col.subarray(src * 3, src * 3 + 3), k * 3);
-    });
-    for (let n = 0; n < edge.length; n++) {
-      const a = edge[n];
-      const b = edge[(n + 1) % edge.length];
-      const a2 = vCount + n;
-      const b2 = vCount + ((n + 1) % edge.length);
-      // Double-sided by emitting both windings (skirts are seen from either side).
-      idx.push(a, a2, b, b, a2, b2, a, b, a2, b, b2, a2);
-    }
-  }
-
-  let attrs = { pos, nor, col };
-  if (s.hole && s.stitch) attrs = stitchHole(f, s, s.hole, s.stitch, attrs, idx);
-
-  const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(attrs.pos, 3));
-  g.setAttribute('normal', new BufferAttribute(attrs.nor, 3));
-  g.setAttribute('color', new BufferAttribute(attrs.col, 3));
-  g.setIndex(idx);
-  g.computeBoundingSphere();
-  g.computeBoundingBox();
-  g.userData.surfaceCount = surfaceCount;
-  return g;
+  return gridGeometry(terrainGridArrays(f, s));
 }
 
 /**
@@ -148,84 +50,58 @@ function castFromSurface(m: Mesh, depth: Material): void {
   m.onAfterShadow = (_r, _o, _c, _s, geometry) => geometry.setDrawRange(0, Infinity);
 }
 
-type Attrs = { pos: Float32Array<ArrayBuffer>; nor: Float32Array<ArrayBuffer>; col: Float32Array<ArrayBuffer> };
+/** Builds near-LOD chunks somewhere (the terrain worker) and hands them back through Terrain.receive. */
+export interface NearBuilder {
+  request(key: string, x0: number, z0: number): void;
+}
 
-/**
- * Curtains along the hole's edge: for each coarse cell edge there, a double-sided fan from the edge's
- * first vertex through the ground sampled every `step` along it, which is where the finer chunk
- * edge runs. Appends vertices and indices; returns the grown attributes.
- */
-function stitchHole(f: WorldFields, s: GridSpec, hole: Rect, step: number, a: Attrs, idx: number[]): Attrs {
-  const nx = s.cellsX + 1;
-  const n = Math.round(s.res / step);
-  if (n < 2) return a;
-  const isHole = (i: number, j: number) =>
-    i >= 0 && j >= 0 && i < s.cellsX && j < s.cellsZ && inRect(hole, s.x0 + (i + 0.5) * s.res, s.z0 + (j + 0.5) * s.res);
-  // Coarse edges (vertex index pairs) between a kept cell and a hole cell.
-  const edges: [number, number][] = [];
-  for (let j = 0; j < s.cellsZ; j++)
-    for (let i = 0; i < s.cellsX; i++) {
-      if (isHole(i, j)) continue;
-      const v = j * nx + i;
-      if (isHole(i, j - 1)) edges.push([v, v + 1]);
-      if (isHole(i, j + 1)) edges.push([v + nx, v + nx + 1]);
-      if (isHole(i - 1, j)) edges.push([v, v + nx]);
-      if (isHole(i + 1, j)) edges.push([v + 1, v + nx + 1]);
-    }
-  const extra = edges.length * (n - 1);
-  const base = a.pos.length / 3;
-  const pos = new Float32Array((base + extra) * 3);
-  const nor = new Float32Array((base + extra) * 3);
-  const col = new Float32Array((base + extra) * 3);
-  pos.set(a.pos);
-  nor.set(a.nor);
-  col.set(a.col);
-  const c: RGB = [0, 0, 0];
-  const canopy = (x: number, z: number) => (typeof s.canopy === 'function' ? s.canopy(x, z) : (s.canopy ?? 0));
-  let k = base;
-  for (const [va, vb] of edges) {
-    const ax = pos[va * 3], az = pos[va * 3 + 2], bx = pos[vb * 3], bz = pos[vb * 3 + 2];
-    const ring = [va];
-    for (let t = 1; t < n; t++) {
-      const x = ax + ((bx - ax) * t) / n;
-      const z = az + ((bz - az) * t) / n;
-      const h = f.sampler.height(x, z);
-      pos.set([x, h, z], k * 3);
-      // Shade like the surrounding ground: the coarse edge's normal.
-      nor.set(nor.subarray(va * 3, va * 3 + 3), k * 3);
-      f.groundColor(x, z, h, nor[va * 3 + 1], c);
-      const cp = canopy(x, z);
-      if (cp) f.paintCanopy(x, z, c, cp);
-      col.set(c, k * 3);
-      ring.push(k++);
-    }
-    ring.push(vb);
-    for (let t = 1; t < ring.length - 1; t++) idx.push(va, ring[t], ring[t + 1], va, ring[t + 1], ring[t]);
-  }
-  return { pos, nor, col };
+interface Chunk {
+  key: string;
+  x0: number;
+  z0: number;
+  /** Centre. */
+  cx: number;
+  cz: number;
+  lod: LOD;
+  /** Within nearMargin of a play area: gets a near LOD when the camera comes close. */
+  eligible: boolean;
+  near: Mesh | null;
+  /** Requested, not yet back. */
+  asked: boolean;
 }
 
 export class Terrain {
   readonly group = new Group();
+  private chunks: Chunk[] = [];
+  private byKey = new Map<string, Chunk>();
+  private inFlight = 0;
+  /** The chunks' extent: every area's square plus the apron, in whole chunks of the world grid. */
+  readonly extent: Rect;
 
-  /** Chunk terrain: the map's square plus the apron, in whole chunks lined up with the square. */
-  static extentOf(playable: Rect): Rect {
+  /** The chunk extent around these squares (the areas'): grown by the apron, out to the world's chunk grid. */
+  static extentOf(squares: Rect[]): Rect {
     const w = config.world;
-    const a = Math.ceil(w.apron / w.chunkSize) * w.chunkSize;
-    return { minX: playable.minX - a, minZ: playable.minZ - a, maxX: playable.maxX + a, maxZ: playable.maxZ + a };
+    const c = w.chunkSize;
+    const r = unionRect(squares);
+    return {
+      minX: Math.floor((r.minX - w.apron) / c) * c,
+      minZ: Math.floor((r.minZ - w.apron) / c) * c,
+      maxX: Math.ceil((r.maxX + w.apron) / c) * c,
+      maxZ: Math.ceil((r.maxZ + w.apron) / c) * c,
+    };
   }
 
   /**
    * Ground height at (x, z) as the coarsest mesh drawn there shows it (the far
-   * chunk LOD inside the apron, the outer landscape beyond), for placing
-   * distant props so they do not float over a sagging coarse hilltop.
+   * chunk LOD inside the extent, the outer landscape beyond), for placing
+   * distant things so they do not float over a sagging coarse hilltop.
    */
-  static coarseHeight(sampler: Pick<HeightSampler, 'height'>, playable: Rect, x: number, z: number): number {
+  coarseHeight(x: number, z: number): number {
     const w = config.world;
-    const e = Terrain.extentOf(playable);
+    const e = this.extent;
     // The outer grid starts a whole number of cells from the chunks' corner, so both line up with it.
     const res = inRect(e, x, z) ? w.farRes : w.outerRes;
-    return gridSurfaceHeight((px, pz) => sampler.height(px, pz), e.minX, e.minZ, res, x, z);
+    return gridSurfaceHeight((px, pz) => this.sampler.height(px, pz), e.minX, e.minZ, res, x, z);
   }
 
   /**
@@ -233,21 +109,34 @@ export class Terrain {
    * flat triangles, which sit below the smooth sampler on hilltops and above it
    * in hollows. For things laid on the ground (a hose) that must not sink into it.
    */
-  static nearHeight(sampler: Pick<HeightSampler, 'height'>, playable: Rect, x: number, z: number): number {
-    const e = Terrain.extentOf(playable);
-    return gridSurfaceHeight((px, pz) => sampler.height(px, pz), e.minX, e.minZ, config.world.nearRes, x, z);
+  nearHeight(x: number, z: number): number {
+    const e = this.extent;
+    return gridSurfaceHeight((px, pz) => this.sampler.height(px, pz), e.minX, e.minZ, config.world.nearRes, x, z);
   }
 
-  /** `playable`: the map's square (a whole number of chunks). */
-  constructor(fields: WorldFields, playable: Rect, material: Material, depth: Material) {
+  private sampler: HeightSampler;
+
+  /**
+   * Far-LOD chunks and the outer landscape are built here, now. Near-LOD
+   * chunks come from `near` (the terrain worker) as the camera nears them
+   * (`update`); without it they are built here, one per update.
+   */
+  constructor(
+    private fields: WorldFields,
+    private material: Material,
+    private depth: Material,
+    private near: NearBuilder | null = null,
+  ) {
     this.group.name = 'terrain';
+    this.sampler = fields.sampler;
     const w = config.world;
-    const extent = Terrain.extentOf(playable);
+    const extent = (this.extent = Terrain.extentOf(fields.squares));
     const nx = Math.round((extent.maxX - extent.minX) / w.chunkSize);
     const nz = Math.round((extent.maxZ - extent.minZ) / w.chunkSize);
-    // No canopy paint inside the map, where every tree is drawn (the near LOD has none either, so the
+    // No canopy paint inside the squares, where every tree is drawn (the near LOD has none either, so the
     // LOD switch shows no colour change); it fades in across the apron, to farCanopy at the outer landscape.
-    const farCanopy = (x: number, z: number) => w.farCanopy * smoothstep(0, extent.maxX - playable.maxX, rectDistance(playable, x, z));
+    const squareDistance = (x: number, z: number) => Math.min(...fields.squares.map((r) => rectDistance(r, x, z)));
+    const farCanopy = (x: number, z: number) => w.farCanopy * smoothstep(0, w.apron, squareDistance(x, z));
     for (let cz = 0; cz < nz; cz++) {
       for (let cx = 0; cx < nx; cx++) {
         const x0 = extent.minX + cx * w.chunkSize;
@@ -255,29 +144,24 @@ export class Terrain {
         // Geometry is built in world space; recentre it so LOD distances are measured from the chunk centre.
         const cx0 = x0 + w.chunkSize / 2;
         const cz0 = z0 + w.chunkSize / 2;
-        // Near LOD only for chunks that reach within nearMargin of the play area (half a diagonal from the centre).
-        const withNear = inRect(playable, cx0, cz0, w.nearMargin + w.chunkSize / 2) && fields.playDistance(cx0, cz0) <= w.nearMargin + w.chunkSize * Math.SQRT1_2;
+        // Near LOD only for chunks that reach within nearMargin of the walkable world (half a diagonal from the centre).
+        const withNear = rectDistance(fields.walkable, cx0, cz0) <= w.nearMargin + w.chunkSize * Math.SQRT1_2;
         const far = buildTerrainGrid(fields, {
           x0, z0, cellsX: Math.round(w.chunkSize / w.farRes), cellsZ: Math.round(w.chunkSize / w.farRes), res: w.farRes, skirt: w.skirtDepth, canopy: farCanopy,
         });
         far.translate(-cx0, 0, -cz0);
         const lod = new LOD();
         lod.position.set(cx0, 0, cz0);
-        if (withNear) {
-          const near = buildTerrainGrid(fields, {
-            x0, z0, cellsX: Math.round(w.chunkSize / w.nearRes), cellsZ: Math.round(w.chunkSize / w.nearRes), res: w.nearRes, skirt: w.skirtDepth,
-          });
-          near.translate(-cx0, 0, -cz0);
-          const mNear = new Mesh(near, material);
-          mNear.receiveShadow = true;
-          castFromSurface(mNear, depth);
-          lod.addLevel(mNear, 0);
-        }
         const mFar = new Mesh(far, material);
         mFar.receiveShadow = true;
+        // Alone it always shows; once a near level arrives (at 0), it shows from terrainLodDistance.
         lod.addLevel(mFar, withNear ? w.terrainLodDistance : 0);
         lod.name = `chunk_${cx}_${cz}`;
         this.group.add(lod);
+        const key = `${cx},${cz}`;
+        const chunk: Chunk = { key, x0, z0, cx: cx0, cz: cz0, lod, eligible: withNear, near: null, asked: false };
+        this.chunks.push(chunk);
+        this.byKey.set(key, chunk);
       }
     }
     // Outer landscape around the chunks (a hole over them, stitched to their edge). Its grid starts
@@ -300,6 +184,85 @@ export class Terrain {
     outerMesh.receiveShadow = true;
     outerMesh.name = 'terrain_outer';
     this.group.add(outerMesh);
+  }
+
+  /**
+   * Near LODs follow the camera: ask for those of eligible chunks within
+   * `world.nearStreamRadius` (nearest first, at most `world.nearInFlight` at a
+   * time), and drop those a chunk further out. Until one arrives its chunk
+   * shows the far LOD.
+   */
+  update(cam: Vector3): void {
+    const w = config.world;
+    const reach = w.nearStreamRadius;
+    const drop = reach + w.chunkSize;
+    const wanted: { d: number; c: Chunk }[] = [];
+    for (const c of this.chunks) {
+      if (!c.eligible) continue;
+      const d = Math.hypot(cam.x - c.cx, cam.z - c.cz);
+      if (c.near && d > drop) this.dropNear(c);
+      else if (!c.near && !c.asked && d <= reach) wanted.push({ d, c });
+    }
+    if (!wanted.length) return;
+    wanted.sort((a, b) => a.d - b.d);
+    for (const { c } of wanted) {
+      if (this.near && this.inFlight >= w.nearInFlight) break;
+      c.asked = true;
+      this.inFlight++;
+      if (this.near) {
+        this.near.request(c.key, c.x0, c.z0);
+        continue;
+      }
+      // No worker: build here, one per update.
+      const cells = Math.round(w.chunkSize / w.nearRes);
+      const g = buildTerrainGrid(this.fields, { x0: c.x0, z0: c.z0, cellsX: cells, cellsZ: cells, res: w.nearRes, skirt: w.skirtDepth });
+      g.translate(-c.cx, 0, -c.cz);
+      this.attachNear(c, g);
+      break;
+    }
+  }
+
+  /** A near-LOD chunk from the worker (arrays already recentred on the chunk). */
+  receive(key: string, arrays: GridArrays): void {
+    const c = this.byKey.get(key);
+    if (!c || !c.asked) return;
+    this.attachNear(c, gridGeometry(arrays));
+  }
+
+  /** Eligible chunks within the near LOD's reach of `at` that still show the far LOD: 0 when the ground near the camera is fully detailed. */
+  pendingNear(at: Vector3): number {
+    const r = config.world.terrainLodDistance + config.world.chunkSize / 2;
+    let n = 0;
+    for (const c of this.chunks) if (c.eligible && !c.near && Math.hypot(at.x - c.cx, at.z - c.cz) <= r) n++;
+    return n;
+  }
+
+  /** Near-LOD chunks built now (debug overlay). */
+  get nearCount(): number {
+    let n = 0;
+    for (const c of this.chunks) if (c.near) n++;
+    return n;
+  }
+
+  private attachNear(c: Chunk, g: BufferGeometry): void {
+    c.asked = false;
+    this.inFlight = Math.max(0, this.inFlight - 1);
+    if (c.near) this.dropNear(c);
+    const mesh = new Mesh(g, this.material);
+    mesh.receiveShadow = true;
+    castFromSurface(mesh, this.depth);
+    c.near = mesh;
+    c.lod.addLevel(mesh, 0);
+  }
+
+  private dropNear(c: Chunk): void {
+    if (!c.near) return;
+    c.lod.removeLevel(0);
+    c.near.geometry.dispose();
+    c.near = null;
+    // With one level left, LOD.update no longer sets visibility: show the far LOD.
+    const far = c.lod.levels[0];
+    if (far) far.object.visible = true;
   }
 
   dispose(): void {

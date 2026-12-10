@@ -34,18 +34,20 @@ export interface HeightfieldData {
  * collider there). Uses the same vertex spacing as the near terrain mesh so
  * mesh and collider agree.
  */
-export function buildHeightfield(sampler: Pick<HeightSampler, 'height'>, size: number, res: number, center: [number, number] = [0, 0]): HeightfieldData {
-  const n = Math.round(size / res);
-  const half = size / 2;
-  const heights = new Float32Array((n + 1) * (n + 1));
-  for (let col = 0; col <= n; col++) {
-    const x = center[0] - half + col * res;
-    for (let row = 0; row <= n; row++) {
-      const z = center[1] - half + row * res;
-      heights[row + col * (n + 1)] = sampler.height(x, z);
+export function buildHeightfield(sampler: Pick<HeightSampler, 'height'>, size: number | [number, number], res: number, center: [number, number] = [0, 0]): HeightfieldData {
+  // A square, or [x, z] sizes: rows run along z, columns along x.
+  const [sx, sz] = typeof size === 'number' ? [size, size] : size;
+  const nx = Math.round(sx / res);
+  const nz = Math.round(sz / res);
+  const heights = new Float32Array((nz + 1) * (nx + 1));
+  for (let col = 0; col <= nx; col++) {
+    const x = center[0] - sx / 2 + col * res;
+    for (let row = 0; row <= nz; row++) {
+      const z = center[1] - sz / 2 + row * res;
+      heights[row + col * (nz + 1)] = sampler.height(x, z);
     }
   }
-  return { nrows: n, ncols: n, heights, scale: { x: size, y: 1, z: size } };
+  return { nrows: nz, ncols: nx, heights, scale: { x: sx, y: 1, z: sz } };
 }
 
 /** Transform local shapes by a prop's position, Y rotation and uniform scale. */

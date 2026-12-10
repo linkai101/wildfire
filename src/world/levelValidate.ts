@@ -3,7 +3,7 @@
  * (rock_2).scale must be > 0"), never throws. Pure: no Three.js. The game
  * refuses to start on errors.
  */
-import { PATH_SURFACES, type Level } from './levelTypes';
+import { PATH_SURFACES } from './levelTypes';
 
 const BIOMES = ['pineMeadow', 'californiaFoothills'];
 const MARKER_KINDS = ['playerSpawn', 'actorSpawn', 'cameraPoint', 'arrival', 'vehicleSpot'];
@@ -129,11 +129,4 @@ export function validateLevel(data: unknown): string[] {
     }
   }
   return errors;
-}
-
-/** Validate and return the level typed, or throw with every error listed. */
-export function assertLevel(data: unknown, name = 'level.json'): Level {
-  const errors = validateLevel(data);
-  if (errors.length) throw new Error(`${name} is invalid:\n  ${errors.join('\n  ')}`);
-  return data as Level;
 }

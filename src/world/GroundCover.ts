@@ -103,7 +103,7 @@ export class GroundCover {
         const r = mulberry32(hash2(tx * n + i, tz * n + j, 9137));
         const x = tx * TILE + (i + r()) * cell;
         const z = tz * TILE + (j + r()) * cell;
-        if (!f.isPlayable(x, z)) continue;
+        if (!f.isWalkable(x, z)) continue;
         if (s.trailWeight(x, z) > 0.3) continue;
         if (s.pavedEdgeDistance(x, z, config.roads.shoulderWidth) < config.roads.plantGap) continue;
         const h = s.height(x, z);

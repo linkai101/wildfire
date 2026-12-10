@@ -4,9 +4,6 @@
  * Pause stops the simulation, not the render.
  *
  * Query strings:
- *   ?map=<id>             open a map of the world (src/data/maps/<id>.json; default world.json "start").
- *                         A map picked in the pause menu replaces it for the tab (sessionStorage), the URL
- *                         unchanged, until ?map= itself changes
  *   ?cam=x,h,z,yaw,pitch  deterministic capture (freezes time, no input): h above ground, yaw in radians, pitch in degrees
  *   ?preset=<name>        start on an art preset
  *   ?biome=<name>         override the level biome
@@ -31,18 +28,19 @@ import { CameraRig } from '../player/CameraRig';
 import { PlayerController } from '../player/PlayerController';
 import { Fader } from '../ui/Fader';
 import { InteractPrompt } from '../ui/InteractPrompt';
-import { PauseMenu } from '../ui/PauseMenu';
+import { PauseMenu, applySavedSettings } from '../ui/PauseMenu';
 import type { World } from '../world/World';
 import { KitLibrary } from '../world/kit/KitLibrary';
 import { loadTownModels } from '../world/town/TownModels';
 import { loadRoadKit } from '../world/RoadKitAssets';
 import type { Level, LevelMarker, Rect } from '../world/levelTypes';
-import { growRect, playableRect } from '../world/levelTypes';
+import { growRect, type Vec2 } from '../world/levelTypes';
 import { FireDirector, type FireEvents } from '../fire/FireDirector';
 import { FireRenderer } from '../fire/FireRenderer';
 import { fireScenes } from '../fire/fireScenes';
-import { contextFor, loadWorld, resolveMapId } from '../world/maps';
-import { requestedMap, type MapPick, type WorldContext, type WorldMapEntry } from '../world/worldDef';
+import { loadWorld } from '../world/maps';
+import type { WorldSite } from '../world/worldDef';
+import { areaOf, type WorldLevel } from '../world/worldDoc';
 import { EventBus, type GameEvents } from './EventBus';
 import type { ContextToken } from './InputContexts';
 import { FadeTransition, interactablesFrom, pickInteractable, type Interactable } from './interactions';
@@ -64,32 +62,15 @@ declare global {
 
 const STEP = 1 / 60;
 const MAX_STEPS = 5;
-/** sessionStorage key of the map picked in the pause menu (a MapPick). */
-const MAP_PICK_KEY = 'wildfire.mapPick';
-
-function readMapPick(): MapPick | null {
-  try {
-    const p = JSON.parse(sessionStorage.getItem(MAP_PICK_KEY) ?? 'null') as MapPick | null;
-    return p && typeof p.map === 'string' ? p : null;
-  } catch {
-    return null;
-  }
-}
-
 export class Game {
   static async create(container: HTMLElement): Promise<Game> {
     const loaded = loadWorld();
     const params = new URLSearchParams(location.search);
-    const mapId = resolveMapId(loaded, params.has('cam') ? params.get('map') : requestedMap(params.get('map'), readMapPick()));
-    const level = loaded.maps[mapId];
+    applySavedSettings(params.get('quality'));
     const [physics, kit] = await Promise.all([PhysicsWorld.create(), KitLibrary.load(), loadTownModels(), loadRoadKit()]);
-    // Every map's square, grown: the coarse fire grid (fires seen from other maps).
-    const squares = Object.values(loaded.maps).map((m) => playableRect(m));
-    const worldRect = growRect(
-      { minX: Math.min(...squares.map((r) => r.minX)), minZ: Math.min(...squares.map((r) => r.minZ)), maxX: Math.max(...squares.map((r) => r.maxX)), maxZ: Math.max(...squares.map((r) => r.maxZ)) },
-      config.fire.farReach,
-    );
-    return new Game(container, mapId, level, contextFor(loaded, mapId), loaded.world.maps, physics, kit, worldRect);
+    // Every area's square, grown: the coarse fire grid (fires seen from afar).
+    const worldRect = growRect(loaded.site.span, config.fire.farReach);
+    return new Game(container, loaded.world.start, loaded.level, loaded.site, physics, kit, worldRect);
   }
 
   readonly events = new EventBus<GameEvents>();
@@ -141,13 +122,12 @@ export class Game {
 
   private constructor(
     container: HTMLElement,
-    /** The map being played (src/data/maps/<id>.json). */
-    readonly mapId: string,
-    level: Level,
-    /** The rest of the world, seen in the distance. */
-    context: WorldContext,
-    /** Every map, for the menu's map picker. */
-    maps: WorldMapEntry[],
+    /** The start area (src/data/world.json's `start`): the player spawns at its playerSpawn. */
+    private startArea: string,
+    /** The whole world. */
+    level: WorldLevel,
+    /** Where the world is detailed: every area's square and play area. */
+    site: WorldSite,
     readonly physics: PhysicsWorld,
     kit: KitLibrary,
     worldRect: Rect,
@@ -155,7 +135,7 @@ export class Game {
     this.shotMode = this.params.has('cam');
     const d = this.params.get('debug');
     this.debug = d !== null && d !== '0' && d !== 'false';
-    this.stage = new Stage(container, level, kit, { preset: this.params.get('preset'), biome: this.params.get('biome'), preserveDrawingBuffer: this.shotMode, context });
+    this.stage = new Stage(container, level, kit, { preset: this.params.get('preset'), biome: this.params.get('biome'), preserveDrawingBuffer: this.shotMode, site });
     ({ renderer: this.renderer, scene: this.scene, camera: this.camera, sun: this.sun, post: this.post, art: this.art, world: this.world } = this.stage);
     this.scene.add(physics.debugLines);
     this.art.onPresetChanged((name) => this.events.emit('art:presetChanged', { name }));
@@ -170,7 +150,7 @@ export class Game {
     const f = config.fire;
     this.fire = new FireDirector(
       {
-        mapRect: playableRect(level),
+        nearRect: site.barrier,
         worldRect,
         margin: f.margin,
         farCell: f.farCell,
@@ -199,7 +179,7 @@ export class Game {
       return hose.holding || st.charged.size > 0 || st.supply.kind !== 'tank';
     });
     const engineParam = this.params.get('engine');
-    if (engineParam && !this.vehicles.placeAtSpot(engineParam)) console.warn(`No vehicle spot "${engineParam}" on ${mapId} (spots: ${this.vehicles.spots.map((s) => s.id).join(', ') || 'none'})`);
+    if (engineParam && !this.vehicles.placeAtSpot(engineParam)) console.warn(`No vehicle spot "${engineParam}" (spots: ${this.vehicles.spots.map((s) => s.id).join(', ') || 'none'})`);
 
     if (this.debug) {
       const map = (this.minimap = new Minimap(this.world));
@@ -235,20 +215,12 @@ export class Game {
       });
     }
 
-    this.menu = new PauseMenu(this.input, maps, mapId);
-    this.menu.onMap = (id) => {
-      // The URL keeps its ?map=: the pick is remembered for the tab, and the page reloads on it.
-      const pick: MapPick = { map: id, from: this.params.get('map') };
-      sessionStorage.setItem(MAP_PICK_KEY, JSON.stringify(pick));
-      location.reload();
-    };
+    this.menu = new PauseMenu(this.input);
     this.menu.onVolume = (v) => this.audio.setMaster(v);
-    this.menu.onRenderScale = () => {
-      this.applyRenderScale();
+    this.menu.onQuality = () => {
+      this.syncConfig();
       this.panel?.refresh();
     };
-    // The menu has loaded the saved settings (the stage was sized before).
-    this.applyRenderScale();
     this.menu.onResume = () => {
       if (config.audio.enabled) this.audio.ensure();
     };
@@ -274,7 +246,7 @@ export class Game {
 
   /** Spawn the player (or, in shot mode, park the free camera on the requested view). */
   private placeStart(level: Level): void {
-    const spawn = level.markers.find((m) => m.kind === 'playerSpawn') ?? level.markers[0];
+    const spawn = level.markers.find((m) => m.kind === 'playerSpawn' && areaOf(m) === this.startArea) ?? level.markers.find((m) => m.kind === 'playerSpawn');
     if (spawn) this.spawnAt(spawn);
     const cam = this.params.get('cam')?.split(',').map(Number);
     if (cam && cam.length >= 3) {
@@ -373,7 +345,19 @@ export class Game {
     this.physics.updateStreaming(p.x, p.z, true);
   }
 
-  /** Debug free fly (flies anywhere). Turning it off puts the player on the ground under the camera, unless that is deep water or outside the play area. */
+  /**
+   * Hold the player in `bounds` from now on (an activity's; the barrier,
+   * `world.site.barrier`, to start with): the walls move, and the terrain collider and the tree and
+   * rock colliders follow them. Detail does not change.
+   */
+  setBounds(bounds: Vec2[]): void {
+    this.world.setBounds(bounds);
+    this.physics.loadBounds(this.world);
+    const p = this.player.curr;
+    this.physics.updateStreaming(p.x, p.z, true);
+  }
+
+  /** Debug free fly (flies anywhere). Turning it off puts the player on the ground under the camera, unless that is deep water or outside the bounds. */
   private setFreeFly(on: boolean): void {
     if (on === (this.rig.mode === 'free')) return;
     if (on) {
@@ -383,7 +367,7 @@ export class Game {
       const s = this.world.sampler;
       const ground = s.height(x, z);
       const deep = s.waterLevel !== null && ground < s.waterLevel - config.physics.lakeWadeDepth;
-      if (!deep && this.world.fields.playDistance(x, z) === 0) {
+      if (!deep && this.world.fields.boundsDistance(x, z) === 0) {
         this.player.teleport(x, ground, z, this.rig.free.yaw);
         this.player.pitch = this.rig.free.pitch;
         this.physics.updateStreaming(x, z, true);
@@ -477,12 +461,6 @@ export class Game {
     this.menu.refresh();
   }
 
-  /** Resize the render targets for config.render.renderScale (the pause menu's Graphics). */
-  private applyRenderScale(): void {
-    this.stage.resize();
-    this.fireView.pixelRatio = this.renderer.getPixelRatio();
-  }
-
   start(): void {
     this.renderer.setAnimationLoop(() => this.tick());
   }
@@ -551,7 +529,10 @@ export class Game {
     );
 
     this.frame++;
-    if (this.frame === (this.shotMode ? 8 : 2)) window.__gameReady = true;
+    // Ready once the ground around the camera is detailed (near terrain comes from a worker), or after readyWaitFrames.
+    if (!window.__gameReady && this.frame >= (this.shotMode ? 8 : 2) && (this.world.terrain.pendingNear(this.camera.position) === 0 || this.frame >= config.world.readyWaitFrames)) {
+      window.__gameReady = true;
+    }
   }
 }
 

@@ -37,8 +37,8 @@ export type FireEvents = {
 export type FireEmit = <K extends keyof FireEvents>(type: K, payload: FireEvents[K]) => void;
 
 export interface FireDirectorOptions {
-  /** The loaded map's square (the fine grid covers it plus `margin`). */
-  mapRect: Bounds;
+  /** The walkable world (the fine grid covers it plus `margin`). */
+  nearRect: Bounds;
   /** The whole world (the coarse grid). */
   worldRect: Bounds;
   margin: number;
@@ -73,7 +73,7 @@ export class FireDirector {
     private emit: FireEmit = () => {},
   ) {
     const m = o.margin;
-    const r = o.mapRect;
+    const r = o.nearRect;
     this.near = new FireField({ minX: r.minX - m, minZ: r.minZ - m, maxX: r.maxX + m, maxZ: r.maxZ + m }, o.field);
     this.far = new FireField(o.worldRect, { ...o.field, cell: o.farCell, edgeNoise: o.field.edgeNoise * 1.5, seed: o.field.seed + 7 });
     this.wind = { ...o.defaultWind };

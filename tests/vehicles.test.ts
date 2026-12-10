@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { config } from '../src/config';
-import type { Level } from '../src/world/levelTypes';
 import { validateLevel } from '../src/world/levelValidate';
 import { fireEngineLayout } from '../src/vehicles/fireEngineLayout';
 import { groundPose } from '../src/vehicles/groundPose';
 import { VehicleState, type VehicleEvents } from '../src/vehicles/VehicleState';
 import { draftSite, hydrantsOf, nearestHydrant } from '../src/vehicles/waterSources';
 
-const files = import.meta.glob('../src/data/maps/*.json', { eager: true, import: 'default' }) as Record<string, Level>;
-const maps: Record<string, Level> = {};
-for (const [p, l] of Object.entries(files)) maps[p.split('/').pop()!.replace('.json', '')] = l;
+import { maps } from './worldData';
 
 const layout = fireEngineLayout(config.vehicles.fireEngine);
 

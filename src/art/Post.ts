@@ -90,8 +90,12 @@ export class Post {
   readonly vignette: VignetteEffect;
   readonly noise: NoiseEffect;
   private renderPass: RenderPass;
+  /** The effect pass with bloom and the one without; the Graphics level picks one. */
+  private withBloom: EffectPass;
+  private noBloom: EffectPass;
+  private bloomOn: boolean;
 
-  constructor(renderer: WebGLRenderer, scene: Scene, camera: Camera, msaa: number) {
+  constructor(renderer: WebGLRenderer, scene: Scene, camera: Camera, msaa: number, bloom: boolean) {
     this.composer = new EffectComposer(renderer, { frameBufferType: HalfFloatType, multisampling: msaa });
     this.renderPass = new RenderPass(scene, camera);
     this.bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: 0.85, luminanceSmoothing: 0.2, intensity: 0.5, radius: 0.7 });
@@ -99,11 +103,23 @@ export class Post {
     this.vignette = new VignetteEffect({ offset: 0.3, darkness: 0.4 });
     this.noise = new NoiseEffect({ premultiply: true, blendFunction: BlendFunction.ADD });
     this.composer.addPass(this.renderPass);
-    this.composer.addPass(new EffectPass(camera, this.bloom, this.grade, this.vignette, this.noise));
+    this.withBloom = new EffectPass(camera, this.bloom, this.grade, this.vignette, this.noise);
+    this.noBloom = new EffectPass(camera, this.grade, this.vignette, this.noise);
+    this.bloomOn = bloom;
+    this.composer.addPass(bloom ? this.withBloom : this.noBloom);
   }
 
   set camera(camera: Camera) {
     this.renderPass.mainCamera = camera;
+  }
+
+  /** MSAA samples and bloom on or off (the Graphics level). Rebuilds only what changed. */
+  configure(msaa: number, bloom: boolean): void {
+    if (this.composer.multisampling !== msaa) this.composer.multisampling = msaa;
+    if (bloom === this.bloomOn) return;
+    this.composer.removePass(this.bloomOn ? this.withBloom : this.noBloom);
+    this.bloomOn = bloom;
+    this.composer.addPass(bloom ? this.withBloom : this.noBloom);
   }
 
   apply(p: ArtPreset['post']): void {

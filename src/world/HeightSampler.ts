@@ -139,7 +139,7 @@ export class HeightSampler {
   /** The valley floor: the walls start past its edge. */
   private basin: Rect;
 
-  /** `basin`: the world's valley floor (WorldContext.basin); by default the level's square plus basinMargin. */
+  /** `basin`: the world's valley floor (WorldSite.basin); by default the level's square plus basinMargin. */
   constructor(
     level: Pick<Level, 'terrain' | 'paths'>,
     private cfg: HeightConfig,

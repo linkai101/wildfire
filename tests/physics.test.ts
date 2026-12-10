@@ -32,6 +32,17 @@ describe('terrain heightfield', () => {
     }
   });
 
+  it('a rectangle off the origin matches the sampler too (rows along z, columns along x)', () => {
+    const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    const hf = buildHeightfield(sampler, [40, 12], res, [30, -10]);
+    expect([hf.ncols, hf.nrows]).toEqual([20, 6]);
+    world.createCollider(RAPIER.ColliderDesc.heightfield(hf.nrows, hf.ncols, hf.heights, hf.scale).setTranslation(30, 0, -10));
+    world.step();
+    for (let x = 12; x <= 48; x += 4) {
+      for (let z = -14; z <= -6; z += 2) expect(castDown(world, x + 1e-4, z + 2e-4)).toBeCloseTo(sampler.height(x, z), 2);
+    }
+  });
+
   it('splits cells along the x+z diagonal, like the terrain mesh', () => {
     const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     const hf = buildHeightfield(sampler, size, res);

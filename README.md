@@ -8,7 +8,7 @@ The look is painterly and nearly textureless: golden-hour light, coloured fog, l
 
 ## What's in it
 
-- **Three maps**, picked from the pause menu. Each is played on its own, and the others show in the distance, so the landmarks see each other.
+- **One world** with three areas, all built together, so the landmarks see each other.
   - **Trail**: a trailhead lot, a trail winding up a forested hill to the lookout tower, and the lake.
   - **Town**: Main Street with its stores and fire station, residential streets and cul-de-sacs, and a farm road out to the barn.
   - **Fire Camp**: a fire road off the highway, past log cabins, to a landing below the fire.
@@ -47,7 +47,7 @@ npm run shots        # screenshots of every map into screenshots/ (Playwright)
 | Get out of the engine | E, when nearly stopped |
 | Pause (controls, map choice, graphics quality, volume, sensitivity) | Esc |
 
-Add `?debug=1` to the URL for developer tools: H opens the debug panel (time of day, fire scenes, placing the fire engine), F3 shows stats, M a minimap, and backquote toggles free flight. Other options, such as `?map=town` or `?preset=dusk`, are listed in [docs/dev-tools.md](docs/dev-tools.md).
+Add `?debug=1` to the URL for developer tools: H opens the debug panel (time of day, fire scenes, placing the fire engine), F3 shows stats, M a minimap, and backquote toggles free flight. Other options, such as `?preset=dusk`, are listed in [docs/dev-tools.md](docs/dev-tools.md).
 
 ## Project layout
 
@@ -60,7 +60,7 @@ src/
   fire/       wildfire state and rendering
   vehicles/   the fire engine and driving
   hose/       hose, nozzle and water
-  data/       world.json, the three maps, art presets, fire scenes
+  data/       world.json (the whole world: its areas and everything in them), art presets, fire scenes
 scripts/      world generator, model importers, screenshot harness
 tests/        unit tests
 docs/         technical documentation

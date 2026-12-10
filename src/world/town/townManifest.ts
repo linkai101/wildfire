@@ -35,11 +35,6 @@ export type TownPack = 'village' | 'kaykit' | 'office' | 'food' | 'signs' | 'par
  */
 export type TownModelKind = 'house' | 'store' | 'civic' | 'streetProp' | 'sign' | 'fixture' | 'car' | 'furniture' | 'tabletop';
 
-/**
- * Small details: left out of the distant scenery other maps draw of this map
- * (worldDef.composeWorld). From afar a town is its buildings and its roads.
- */
-export const DETAIL_KINDS: ReadonlySet<TownModelKind> = new Set(['streetProp', 'sign', 'fixture', 'car', 'furniture', 'tabletop']);
 
 export interface TownModelDef {
   pack: TownPack;

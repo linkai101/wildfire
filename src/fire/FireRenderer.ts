@@ -16,8 +16,6 @@ import { DataTexture, Group, LinearFilter, RGBAFormat, UnsignedByteType, Vector3
 import { config } from '../config';
 import { artUniforms } from '../art/uniforms';
 import { hash2 } from '../world/noise';
-import { playableRect, type Rect } from '../world/levelTypes';
-import { Terrain } from '../world/Terrain';
 import type { World } from '../world/World';
 import type { FireDirector } from './FireDirector';
 import type { AreaStats, FireField } from './FireField';
@@ -55,7 +53,6 @@ export class FireRenderer {
   private farTmp: Float32Array;
   private uploaded = { near: -1, far: -1, at: -Infinity };
   private refreshed = { at: -Infinity, version: -1, near: -1, far: -1, x: Infinity, z: Infinity };
-  private playable: Rect;
   private time = 0;
 
   constructor(
@@ -66,7 +63,6 @@ export class FireRenderer {
     this.group.name = 'fire';
     this.group.add(this.flames.mesh, this.smoke.mesh, this.embers.points);
     scene.add(this.group);
-    this.playable = playableRect(world.level);
     const n = fire.near;
     const f = fire.far;
     this.nearTex = dataTexture(n.nx, n.nz);
@@ -182,7 +178,7 @@ export class FireRenderer {
       const cell = coarse ? this.fire.far.cell : near.cell;
       const px = x + (h1 - 0.5) * cell * 0.9;
       const pz = z + (h2 - 0.5) * cell * 0.9;
-      const ground = coarse ? Terrain.coarseHeight(sampler, this.playable, px, pz) : sampler.height(px, pz);
+      const ground = coarse ? this.world.terrain.coarseHeight(px, pz) : sampler.height(px, pz);
       const crown = heat > c.crownHeat && h2 < c.crownShare && fields.forestDensity(px, pz) > c.crownForest;
       let height = crown ? c.crownHeight * (0.6 + 0.6 * h3) * heat : (c.heightLow + (c.heightHigh - c.heightLow) * heat) * (0.7 + 0.6 * h3);
       height *= scale;
@@ -243,7 +239,7 @@ export class FireRenderer {
     const s = c.smoke;
     const fire = this.fire;
     const sampler = this.world.sampler;
-    const ground = (x: number, z: number) => (fire.near.index(x, z) >= 0 ? sampler.height(x, z) : Terrain.coarseHeight(sampler, this.playable, x, z));
+    const ground = (x: number, z: number) => (fire.near.index(x, z) >= 0 ? sampler.height(x, z) : this.world.terrain.coarseHeight(x, z));
     const nearStats = byId(fire.near.areaStats());
     const farStats = byId(fire.far.areaStats());
     const columns: SmokeEmitter[] = [];

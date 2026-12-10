@@ -10,7 +10,7 @@ npm run dev        # http://localhost:5173
 npm run build      # typecheck + production build into dist/
 npm run typecheck
 npm run test       # Vitest (pure logic only)
-npm run shots      # Playwright screenshots into screenshots/ (+ contact.png)
+npm run shots      # Playwright screenshots into screenshots/ (+ contact.png), at the High graphics level
 ```
 
 `npm run shots` options:
@@ -23,6 +23,7 @@ npm run shots -- --biome californiaFoothills
 npm run shots -- --cam "x,heightAboveGround,z,yawRad,pitchDeg;..."   # scouting shots
 npm run shots -- --map fire-camp --fire hill-fire    # with a wildfire scene loaded (-> ...__fire-hill-fire.png)
 npm run shots -- --map fire-camp --engine engine_lake   # with the fire engine at a spot (-> ...__engine-engine_lake.png)
+npm run shots -- --only lookout --quality low        # at another graphics level (-> ...__low.png); default high
 ```
 
 The harness starts Vite, opens headless Chromium (ANGLE/Metal on macOS), waits for `window.__gameReady`, and saves a PNG for every view of every map (`<map>__<view>__<preset>.png`). The views are camera positions in `scripts/shot-views.json`, written by `scripts/build-world.ts` (`view(...)` in each map's section) and opened with `?cam=`. It also writes a labelled `screenshots/contact.png`. Compare the shots with `reference/` after every visual change.
@@ -33,14 +34,14 @@ The harness starts Vite, opens headless Chromium (ANGLE/Metal on macOS), waits f
 | --- | --- |
 | Debug panel | H |
 | Stats overlay (fps, draw calls, triangles, position, player state) | F3 |
-| Minimap of the playable area (north up; player arrow and view wedge) | M |
+| Minimap around the player (north up; player arrow and view wedge in the middle) | M |
 | Free fly: toggle / up / down / fast | ` (backquote) / Space or E / Q or C / Shift |
 | Wildfire: light a spot fire / put fire out (hold), both where you look | I / F |
 | Put the fire engine where you look (moves it if it is out) | G |
 
-Without the flag none of these exist, and the keys do nothing. While the debug panel is open, Esc frees the mouse for the panel instead of pausing; click the game to look around again. Free fly goes anywhere. Turning it off drops the player on the ground under the camera, unless that is deep water or outside the play area (then the player stays where they were).
+Without the flag none of these exist, and the keys do nothing. While the debug panel is open, Esc frees the mouse for the panel instead of pausing; click the game to look around again. Free fly goes anywhere. Turning it off drops the player on the ground under the camera, unless that is deep water or outside the bounds (then the player stays where they were).
 
-The minimap (`src/debug/Minimap.ts`) covers only the playable square. Its ground is baked from the same fields as the terrain (ground colour, hillshade, 10 m contours, the lake) a few milliseconds per frame, so the first open never hitches; it fills in over about 1.5 s. Every tree and rock is a dot. Settings are in `config.minimap`.
+The minimap (`src/debug/Minimap.ts`) shows `minimap.viewSpan` (400 m) around the player, who stays in the middle; the barrier is dashed. The walkable world and `minimap.margin` around it are baked once at `minimap.metresPerPixel`, from the same fields as the terrain (ground color, hillshade, 10 m contours, the lake), a few milliseconds per frame and rows nearest the player first, so the first open never hitches; the whole bake takes several seconds. Every tree and rock is a dot. Settings are in `config.minimap`.
 
 ## Routes
 
@@ -50,7 +51,7 @@ The minimap (`src/debug/Minimap.ts`) covers only the playable square. Its ground
 
 ## Query strings
 
-- `?map=fire-camp` opens a map (`trail`, `town`, `fire-camp`; default `world.start`). A map picked in the pause menu takes over for the tab until `?map=` changes (see [Maps](maps.md)).
+- `?quality=low` (`medium`, `high`) starts on a graphics level without saving it (see [performance.md](performance.md#graphics-levels)). `npm run shots` and `scripts/profile-fly.ts` pass `high` unless given `--quality`.
 - `?preset=dusk` starts on an art preset (`morning`, `midday`, `goldenHour`, `dusk`, `night`, `smokeOrange`).
 - `?biome=californiaFoothills` overrides the level biome.
 - `?cam=x,h,z,yaw,pitch` is a deterministic capture from any position. `h` is the height above the ground and pitch is in degrees.

@@ -13,11 +13,9 @@ import { GeoBuilder, beam, box, cone, cyl, mixRgb, scaleRgb, trs } from './geomK
 import { cabFurniture, lookoutLayout } from './lookoutLayout';
 import type { PropLight } from '../PropRegistry';
 
-/** `params.footingDepth`: piers reach at least this far below the ground (distant copies stand over a coarse, sagging hilltop). */
-export function buildLookoutTower(pal: LinearPalette, params: Record<string, unknown> = {}): BufferGeometry {
+export function buildLookoutTower(pal: LinearPalette): BufferGeometry {
   const c = config.buildings.lookout;
-  const below = Math.max(c.pier.below, Number(params.footingDepth ?? 0));
-  const L = lookoutLayout({ ...c, pier: { ...c.pier, below } });
+  const L = lookoutLayout(c);
   const b = new GeoBuilder();
   const wood = pal.woodLight;
   const woodDark = mixRgb(pal.woodLight, pal.woodDark, 0.5);

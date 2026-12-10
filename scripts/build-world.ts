@@ -1,13 +1,13 @@
 /**
- * Builds the world: src/data/world.json and the
- * three maps in src/data/maps/ (trail, town, fire-camp).
+ * Builds the world: src/data/world.json, the whole world in one file
+ * (src/world/worldDoc.ts), with its three areas (trail, town, fire-camp).
  *
- * Each map is its own level, played and drawn on its own. They are laid out
- * here in one frame (metres, x east, z south; north is -z), after the
- * original layout sketch (1 px there = 2/3 m), so the highway and the hills
- * between them line up: the shared pieces (the highway, the fire road's link,
- * the hills and woods between maps) are copied into every map they reach.
- * world.json only lists the maps.
+ * The areas are laid out here in one frame (metres, x east, z south; north is
+ * -z), after the original layout sketch (1 px there = 2/3 m), so the highway
+ * and the hills between them line up. Each area is assembled as its own level
+ * (as the game still builds them), then joined into the world document: the
+ * shared pieces (the highway, the hills and woods between areas) untagged,
+ * everything else tagged with its area.
  *
  * The town's houses, stores, street furniture and cars are imported models
  * (`model` props, src/world/town/townManifest.ts), generated along its
@@ -16,10 +16,10 @@
  * `structure` placeholders (plain blocks coloured by role). Heights come from the game's own
  * HeightSampler over the town's level.
  *
- *   node scripts/build-world.ts           writes world.json and every map
+ *   node scripts/build-world.ts           writes world.json and scripts/shot-views.json
  *   node scripts/build-world.ts --check   prints the checks, writes nothing
  *
- * Rerunning overwrites the map files, hand edits included.
+ * Rerunning overwrites world.json, hand edits included.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
@@ -1049,9 +1049,10 @@ const vite = await createServer({ root, server: { middlewareMode: true }, appTyp
 const { HeightSampler, resampleSpline } = await vite.ssrLoadModule('/src/world/HeightSampler.ts');
 const { config } = await vite.ssrLoadModule('/src/config.ts');
 const { lookoutLayout } = await vite.ssrLoadModule('/src/world/props/lookoutLayout.ts');
-const { composeWorld, mergeGround, validateWorld } = await vite.ssrLoadModule('/src/world/worldDef.ts');
+const { worldSite, validateWorld } = await vite.ssrLoadModule('/src/world/worldDef.ts');
 const { validateLevel } = await vite.ssrLoadModule('/src/world/levelValidate.ts');
 const { formatLevelJson } = await vite.ssrLoadModule('/src/world/levelFormat.ts');
+const { joinWorld, splitWorld, validateWorldDoc, worldLevel } = await vite.ssrLoadModule('/src/world/worldDoc.ts');
 const { playAreaOf, polygonDistance, nearestEdge } = await vite.ssrLoadModule('/src/world/playArea.ts');
 await vite.close();
 
@@ -1095,11 +1096,14 @@ const level = (id: MapId, body: Obj) => ({
   defaultArtPreset: PRESET,
 });
 const opts = { basinMargin: config.height.basinMargin };
-/** Map `id`'s ground as the game builds it: the whole world's, with `maps` standing for every map. */
-const groundOf = (maps: Record<string, Obj>, id: MapId, keepPath?: (p: { id: string }) => boolean) => {
-  const ctx = composeWorld(world, maps, id, opts);
-  const g = mergeGround(maps[id], ctx);
-  return new HeightSampler(keepPath ? { ...g, paths: g.paths.filter(keepPath) } : g, config.height, ctx.basin);
+/**
+ * The ground as the game builds it: the whole world's (worldDoc.worldLevel), with `maps` standing
+ * for every map. The same wherever it is sampled from (`_id` only says which map the caller is about).
+ */
+const groundOf = (maps: Record<string, Obj>, _id: MapId, keepPath?: (p: { id: string }) => boolean) => {
+  const site = worldSite(world, maps, opts);
+  const g = worldLevel(joinWorld(world, maps), site.span);
+  return new HeightSampler(keepPath ? { ...g, paths: g.paths.filter(keepPath) } : g, config.height, site.basin);
 };
 
 const trailBody = trailMap();
@@ -1307,9 +1311,19 @@ console.info(`Sight fire site -> lookout tower top: ${sight([-385, -275], EYE, T
 for (const id of Object.keys(MAPS) as MapId[]) console.info(`${id}: square ${MAPS[id].size} m at ${MAPS[id].center.join(', ')}${PLAY_AREAS[id] ? `, play area ${PLAY_AREAS[id]!.length} points` : ', whole square played'}`);
 console.info(`Town: ${twBody.houses} houses, ${twBody.stores} stores, ${(twBody.props as unknown[]).length} props; ${views.length} screenshot views`);
 
+// The world document, once every map is complete (the checks above add the trail's fences).
+const doc = joinWorld(world, maps);
+{
+  const errs = validateWorldDoc(doc);
+  // The game splits the document back into these levels: it must give them back exactly.
+  if (JSON.stringify(splitWorld(doc)) !== JSON.stringify({ world, maps })) errs.push('splitWorld(joinWorld(...)) does not give the levels back');
+  if (errs.length) {
+    console.error(`Invalid world document:\n  ${errs.join('\n  ')}`);
+    process.exit(1);
+  }
+}
 if (!CHECK) {
-  writeFileSync(`${root}src/data/world.json`, formatLevelJson(world));
-  for (const [id, l] of Object.entries(maps)) writeFileSync(`${root}src/data/maps/${id}.json`, formatLevelJson(l));
+  writeFileSync(`${root}src/data/world.json`, formatLevelJson(doc));
   writeFileSync(`${root}scripts/shot-views.json`, `${JSON.stringify(views, null, 1).replace(/\n\s+(-?[\d.]+,?)/g, ' $1').replace(/\n\s+\]/g, ' ]')}\n`);
-  console.info(`Wrote src/data/world.json, ${Object.keys(maps).map((id) => `maps/${id}.json`).join(', ')} and scripts/shot-views.json`);
+  console.info('Wrote src/data/world.json and scripts/shot-views.json');
 }

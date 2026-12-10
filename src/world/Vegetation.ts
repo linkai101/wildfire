@@ -18,8 +18,8 @@
  */
 import { Color, Group, InstancedMesh, Matrix4, Quaternion, Vector3, type BufferGeometry, type WebGLRenderer } from 'three';
 import { config } from '../config';
-import type { Rect } from './levelTypes';
-import { inRect } from './levelTypes';
+import { unionRect } from './worldDef';
+import { rectDistance } from './levelTypes';
 import { createStylisedMaterial, type StylisedMaterialHandle } from '../art/StylisedMaterial';
 import { SHADOW_ONLY_LAYER } from '../art/Lighting';
 import type { WorldFields } from './fields';
@@ -131,7 +131,6 @@ export class Vegetation {
 
   constructor(
     fields: WorldFields,
-    playable: Rect,
     clearances: Clearance[],
     extra: ScatterInstance[],
     private kit: KitLibrary,
@@ -173,28 +172,30 @@ export class Vegetation {
     };
 
     const w = config.world;
+    // One world grid of chunks: fine scatter near any play area, the rest of the areas' squares and of the
+    // walkable world as finely as the edge ring, and the outer forest beyond, out to outerTreeReach.
     const areas: { x0: number; z0: number; size: number; cell: number; outer: boolean }[] = [];
-    const pw = playable.maxX - playable.minX;
-    const n = Math.max(1, Math.round(pw / w.vegChunkSize));
-    const vc = pw / n;
-    // Fine scatter near the play area; the rest of the square, seen only from afar, as finely as the edge ring.
-    for (let i = 0; i < n; i++)
-      for (let j = 0; j < n; j++) {
-        const x0 = playable.minX + i * vc, z0 = playable.minZ + j * vc;
+    const vc = w.vegChunkSize;
+    const span = unionRect(fields.squares);
+    const reach = w.outerTreeReach;
+    const squareGap = (x0: number, z0: number) =>
+      Math.min(...fields.squares.map((r) => Math.hypot(Math.max(0, r.minX - (x0 + vc), x0 - r.maxX), Math.max(0, r.minZ - (z0 + vc), z0 - r.maxZ))));
+    for (let x0 = Math.floor((span.minX - reach) / vc) * vc; x0 < span.maxX + reach; x0 += vc)
+      for (let z0 = Math.floor((span.minZ - reach) / vc) * vc; z0 < span.maxZ + reach; z0 += vc) {
+        const gap = squareGap(x0, z0);
+        const walkable = rectDistance(fields.walkable, x0 + vc / 2, z0 + vc / 2) <= vc * Math.SQRT1_2;
+        if (gap > 0 && walkable) {
+          // Between the squares, inside the barrier: walked through, so rocks and edge-ring density.
+          areas.push({ x0, z0, size: vc, cell: v.cellEdge, outer: false });
+          continue;
+        }
+        if (gap > 0) {
+          // Chunks near a square scatter almost as finely as inside, so the forest does not thin out at its edge.
+          areas.push({ x0, z0, size: vc, cell: gap < v.edgeRing ? v.cellEdge : v.cellOuter, outer: true });
+          continue;
+        }
         const near = fields.playDistance(x0 + vc / 2, z0 + vc / 2) <= w.detailMargin + vc * Math.SQRT1_2;
         areas.push({ x0, z0, size: vc, cell: near ? v.cellInner : v.cellEdge, outer: false });
-      }
-    // Outer chunks on a world-aligned grid around the playable area, out to outerTreeExtent.
-    const oc = w.outerVegChunk;
-    const cx = (playable.minX + playable.maxX) / 2;
-    const cz = (playable.minZ + playable.maxZ) / 2;
-    const ext = Math.min(w.outerExtent, w.outerTreeExtent);
-    for (let x = Math.floor((cx - ext) / oc) * oc; x < cx + ext; x += oc)
-      for (let z = Math.floor((cz - ext) / oc) * oc; z < cz + ext; z += oc) {
-        if (x >= playable.minX && x + oc <= playable.maxX && z >= playable.minZ && z + oc <= playable.maxZ) continue;
-        // Chunks near the edge scatter almost as finely as inside, so the forest does not thin out at the map's edge.
-        const gap = Math.hypot(Math.max(0, playable.minX - (x + oc), x - playable.maxX), Math.max(0, playable.minZ - (z + oc), z - playable.maxZ));
-        areas.push({ x0: x, z0: z, size: oc, cell: gap < v.edgeRing ? v.cellEdge : v.cellOuter, outer: true });
       }
 
     const seed = 1234;
@@ -204,8 +205,8 @@ export class Vegetation {
         scatterFields,
       );
       for (const e of extra) if (e.x >= a.x0 && e.x < a.x0 + a.size && e.z >= a.z0 && e.z < a.z0 + a.size) inst.push(e);
-      // Outer chunks may overlap the playable area, which the inner chunks already cover.
-      this.addInstances(a.outer ? inst.filter((i) => i.species !== 'rock' && !inRect(playable, i.x, i.z)) : inst);
+      // No scattered rocks out of sight of every square (too small to see).
+      this.addInstances(a.outer ? inst.filter((i) => i.species !== 'rock') : inst);
     }
     this.finalise();
   }

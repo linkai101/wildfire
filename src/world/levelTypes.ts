@@ -212,12 +212,22 @@ export function inRect(r: Rect, x: number, z: number, margin = 0): boolean {
   return x >= r.minX - margin && x <= r.maxX + margin && z >= r.minZ - margin && z <= r.maxZ + margin;
 }
 
-/** Distance from a point to a rectangle (0 inside). */
 /** `r` grown by `by` on every side. */
 export function growRect(r: Rect, by: number): Rect {
   return { minX: r.minX - by, minZ: r.minZ - by, maxX: r.maxX + by, maxZ: r.maxZ + by };
 }
 
+/** The rectangle's corners as a polygon (counter-clockwise seen from above, -Z north). */
+export function rectPolygon(r: Rect): Vec2[] {
+  return [
+    [r.minX, r.minZ],
+    [r.minX, r.maxZ],
+    [r.maxX, r.maxZ],
+    [r.maxX, r.minZ],
+  ];
+}
+
+/** Distance from a point to a rectangle (0 inside). */
 export function rectDistance(r: Rect, x: number, z: number): number {
   const dx = Math.max(r.minX - x, 0, x - r.maxX);
   const dz = Math.max(r.minZ - z, 0, z - r.maxZ);

@@ -1,20 +1,81 @@
 {
-  "version": 1,
-  "maps": [
+  "version": 2,
+  "start": "trail",
+  "biome": "californiaFoothills",
+  "seed": 1987,
+  "defaultArtPreset": "goldenHour",
+  "areas": [
     {
       "id": "trail",
-      "name": "Trail"
+      "name": "Trail",
+      "size": 500,
+      "center": [80, -125],
+      "playArea": [
+        [-125, -150],
+        [-60, -255],
+        [15, -318],
+        [102, -345],
+        [195, -322],
+        [262, -262],
+        [288, -165],
+        [268, -75],
+        [222, -30],
+        [200, 12],
+        [150, 40],
+        [100, 42],
+        [30, 48],
+        [-35, 62],
+        [-80, 90],
+        [-125, 96]
+      ]
     },
     {
       "id": "town",
-      "name": "Town"
+      "name": "Town",
+      "size": 500,
+      "center": [-890, 80]
     },
     {
       "id": "fire-camp",
-      "name": "Fire Camp"
+      "name": "Fire Camp",
+      "size": 500,
+      "center": [-350, -95],
+      "playArea": [
+        [-515, -150],
+        [-500, -215],
+        [-465, -292],
+        [-400, -318],
+        [-345, -292],
+        [-325, -215],
+        [-280, -150],
+        [-185, -150],
+        [-185, 88],
+        [-260, 93],
+        [-355, 93],
+        [-362, 125],
+        [-445, 125],
+        [-450, 92],
+        [-505, 80]
+      ]
     }
   ],
-  "start": "trail",
+  "lake": {
+    "area": "trail",
+    "outline": [
+      [-157, -129],
+      [-89, -107],
+      [-55, -71],
+      [-54, -18],
+      [-55, 46],
+      [-75, 71],
+      [-121, 82],
+      [-204, 71],
+      [-259, 36],
+      [-282, -18],
+      [-268, -71],
+      [-218, -114]
+    ]
+  },
   "patches": [
     {
       "kind": "raise",
@@ -57,6 +118,116 @@
       "center": [420, 60],
       "radius": 160,
       "amount": 22
+    },
+    {
+      "area": "trail",
+      "kind": "raise",
+      "center": [102, -159],
+      "radius": 300,
+      "amount": 24
+    },
+    {
+      "area": "trail",
+      "kind": "raise",
+      "center": [102, -159],
+      "radius": 150,
+      "amount": 46
+    },
+    {
+      "area": "trail",
+      "kind": "raise",
+      "center": [-165, -20],
+      "radius": 175,
+      "amount": -4
+    },
+    {
+      "area": "trail",
+      "kind": "raise",
+      "center": [-40, -80],
+      "radius": 120,
+      "amount": -14
+    },
+    {
+      "area": "trail",
+      "kind": "raise",
+      "center": [-200, -250],
+      "radius": 110,
+      "amount": 14
+    },
+    {
+      "area": "trail",
+      "kind": "raise",
+      "center": [250, 230],
+      "radius": 120,
+      "amount": 10
+    },
+    {
+      "area": "trail",
+      "kind": "flatten",
+      "center": [102, -159],
+      "radius": 18,
+      "falloff": 0.5,
+      "overPaths": true
+    },
+    {
+      "area": "trail",
+      "kind": "flatten",
+      "center": [152.2, -12.4],
+      "radius": 40,
+      "falloff": 0.5,
+      "height": 2.654
+    },
+    {
+      "area": "trail",
+      "kind": "flatten",
+      "center": [153.4, -10.8],
+      "radius": 32,
+      "falloff": 0.5,
+      "overPaths": true,
+      "height": 2.654
+    },
+    {
+      "area": "town",
+      "kind": "flatten",
+      "center": [-900, 80],
+      "radius": 300,
+      "falloff": 0.6
+    },
+    {
+      "area": "town",
+      "kind": "flatten",
+      "center": [-1040, 71.7],
+      "radius": 30,
+      "falloff": 0.5
+    },
+    {
+      "area": "fire-camp",
+      "kind": "raise",
+      "center": [-477, -124],
+      "radius": 55,
+      "amount": 4
+    },
+    {
+      "area": "fire-camp",
+      "kind": "flatten",
+      "center": [-455, -153],
+      "radius": 26,
+      "falloff": 0.5
+    },
+    {
+      "area": "fire-camp",
+      "kind": "flatten",
+      "center": [-404, -242],
+      "radius": 40,
+      "falloff": 0.35,
+      "height": 9
+    },
+    {
+      "area": "fire-camp",
+      "kind": "raise",
+      "center": [-392, -277],
+      "radius": 28,
+      "amount": 6
     }
   ],
   "paths": [
@@ -108,6 +279,1641 @@
       "width": 7.5,
       "surface": "paved",
       "smooth": 320
+    },
+    {
+      "area": "trail",
+      "id": "trail_main",
+      "points": [
+        [145.6, -21.2],
+        [142, -26],
+        [134, -28.5],
+        [122, -31],
+        [104, -37],
+        [71.3, -35.8],
+        [54.9, -42.4],
+        [39.7, -51],
+        [25.9, -61.6],
+        [14, -74],
+        [4.5, -88.2],
+        [-2.7, -103.3],
+        [-8.2, -118.9],
+        [-12.1, -134.8],
+        [-14, -150.9],
+        [-12.9, -167],
+        [-8.6, -182.5],
+        [-1.5, -196.7],
+        [7.2, -209.4],
+        [17.1, -220.7],
+        [28.6, -229.9],
+        [41.8, -236.1],
+        [55.8, -239],
+        [69.3, -239.9],
+        [81.6, -240.6],
+        [93.3, -242],
+        [104.9, -242.9],
+        [116.6, -241.7],
+        [127.7, -238],
+        [138, -232.9],
+        [148.2, -227.5],
+        [158.3, -221.5],
+        [167.2, -213.7],
+        [173.1, -203.4],
+        [175.7, -191.8],
+        [176.5, -180.4],
+        [177.7, -169.6],
+        [179.8, -159],
+        [181.2, -147.9],
+        [179.8, -136.7],
+        [175.5, -126.3],
+        [169.6, -116.7],
+        [163.4, -107.5],
+        [156.2, -98.8],
+        [147, -92.3],
+        [135.7, -89.9],
+        [123.8, -92],
+        [113, -96.5],
+        [104, -100.9],
+        [96.3, -104.6],
+        [89.4, -108.6],
+        [83.8, -113.9],
+        [79.5, -120.1],
+        [75.8, -125.5],
+        [71.8, -129.9],
+        [67.6, -134],
+        [64.4, -139],
+        [63.3, -144.9],
+        [64.3, -151],
+        [66, -156.5],
+        [67.5, -161.4],
+        [68.9, -166],
+        [70.9, -170.3],
+        [73.7, -174.1],
+        [77.1, -177.1],
+        [80.6, -179.7],
+        [84.1, -181.9],
+        [87.9, -183.4],
+        [91.9, -184.1],
+        [95.8, -183.7],
+        [99.5, -182.5],
+        [102.8, -180.8],
+        [105.5, -178.7],
+        [107.7, -176.4],
+        [109.3, -173.9],
+        [110.4, -171.4]
+      ],
+      "width": 2.2,
+      "surface": "dirt",
+      "smooth": 80,
+      "look": "footpath"
+    },
+    {
+      "area": "trail",
+      "id": "lot_trailhead",
+      "points": [
+        [161.9, 0.6],
+        [145, -22]
+      ],
+      "width": 18,
+      "surface": "paved",
+      "parking": {
+        "aisle": 7
+      }
+    },
+    {
+      "area": "trail",
+      "id": "lot_drive",
+      "points": [
+        [167.8, 8.4],
+        [161.9, 0.6]
+      ],
+      "width": 7,
+      "surface": "paved",
+      "lines": false
+    },
+    {
+      "area": "town",
+      "id": "fire_station_apron",
+      "points": [
+        [-1040, 82],
+        [-1040, 86]
+      ],
+      "width": 16,
+      "surface": "paved",
+      "markings": false
+    },
+    {
+      "area": "town",
+      "id": "fire_station_pad",
+      "points": [
+        [-1021, 66],
+        [-1021, 86]
+      ],
+      "width": 5,
+      "surface": "paved",
+      "markings": false
+    },
+    {
+      "area": "town",
+      "id": "cedar_ct",
+      "points": [
+        [-1078, 94.9],
+        [-1077.8, 87.9],
+        [-1077.3, 76.9],
+        [-1077.9, 67.9],
+        [-1079.3, 59],
+        [-1080, 50],
+        [-1076, 12],
+        [-1070, -16]
+      ],
+      "width": 6.5,
+      "surface": "paved",
+      "sidewalk": 1.6
+    },
+    {
+      "area": "town",
+      "id": "cedar_ct_turnaround",
+      "points": [
+        [-1070, -16],
+        [-1069.9, -16]
+      ],
+      "width": 22,
+      "surface": "paved",
+      "sidewalk": 1.6,
+      "culdesac": true
+    },
+    {
+      "area": "town",
+      "id": "elm_st",
+      "points": [
+        [-905, 87.1],
+        [-905.2, 80.1],
+        [-905.5, 69.1],
+        [-905.5, 59.4],
+        [-905.4, 49.7],
+        [-906, 40],
+        [-912, 12],
+        [-922, -12],
+        [-938, -32],
+        [-958, -50],
+        [-984, -63],
+        [-1014, -70]
+      ],
+      "width": 6.5,
+      "surface": "paved",
+      "sidewalk": 1.6
+    },
+    {
+      "area": "town",
+      "id": "elm_st_turnaround",
+      "points": [
+        [-1014, -70],
+        [-1013.9, -70]
+      ],
+      "width": 22,
+      "surface": "paved",
+      "sidewalk": 1.6,
+      "culdesac": true
+    },
+    {
+      "area": "town",
+      "id": "elm_ct",
+      "points": [
+        [-912.1, 11.7],
+        [-917.1, 13.3],
+        [-927.6, 16.6],
+        [-936.9, 18.3],
+        [-946.4, 18.5],
+        [-956, 18],
+        [-986, 14]
+      ],
+      "width": 6.5,
+      "surface": "paved",
+      "sidewalk": 1.6
+    },
+    {
+      "area": "town",
+      "id": "elm_ct_turnaround",
+      "points": [
+        [-986, 14],
+        [-985.9, 14]
+      ],
+      "width": 22,
+      "surface": "paved",
+      "sidewalk": 1.6,
+      "culdesac": true
+    },
+    {
+      "area": "town",
+      "id": "maple_st",
+      "points": [
+        [-829.9, 89.6],
+        [-829.3, 82.6],
+        [-828.3, 71.6],
+        [-828.1, 63.7],
+        [-828.6, 55.8],
+        [-829.1, 47.9],
+        [-829, 40],
+        [-822, -4],
+        [-804, -44],
+        [-784, -86]
+      ],
+      "width": 6.5,
+      "surface": "paved",
+      "sidewalk": 1.6
+    },
+    {
+      "area": "town",
+      "id": "maple_st_turnaround",
+      "points": [
+        [-784, -86],
+        [-783.9, -86]
+      ],
+      "width": 22,
+      "surface": "paved",
+      "sidewalk": 1.6,
+      "culdesac": true
+    },
+    {
+      "area": "town",
+      "id": "birch_ln",
+      "points": [
+        [-936.6, -30.5],
+        [-932.7, -34.1],
+        [-924.7, -41.5],
+        [-916.8, -47.3],
+        [-908, -52],
+        [-891, -58],
+        [-873, -60],
+        [-855, -58],
+        [-838, -52],
+        [-830.7, -46.6],
+        [-823.4, -41.3],
+        [-813.6, -36.3],
+        [-808.9, -33.9]
+      ],
+      "width": 6.5,
+      "surface": "paved",
+      "sidewalk": 1.6
+    },
+    {
+      "area": "town",
+      "id": "aspen_ct",
+      "points": [
+        [-874, -60],
+        [-874.1, -65.2],
+        [-874.2, -76.2],
+        [-874.6, -83.1],
+        [-875, -90],
+        [-874, -116]
+      ],
+      "width": 6.5,
+      "surface": "paved",
+      "sidewalk": 1.6
+    },
+    {
+      "area": "town",
+      "id": "aspen_ct_turnaround",
+      "points": [
+        [-874, -116],
+        [-873.9, -116]
+      ],
+      "width": 22,
+      "surface": "paved",
+      "sidewalk": 1.6,
+      "culdesac": true
+    },
+    {
+      "area": "town",
+      "id": "oak_st",
+      "points": [
+        [-985, 90.6],
+        [-984.6, 97.6],
+        [-984, 108.6],
+        [-984.4, 119.3],
+        [-986, 130],
+        [-992, 160],
+        [-1006, 186],
+        [-1028, 204],
+        [-1052, 214]
+      ],
+      "width": 6.5,
+      "surface": "paved",
+      "sidewalk": 1.6
+    },
+    {
+      "area": "town",
+      "id": "oak_st_turnaround",
+      "points": [
+        [-1052, 214],
+        [-1051.9, 214]
+      ],
+      "width": 22,
+      "surface": "paved",
+      "sidewalk": 1.6,
+      "culdesac": true
+    },
+    {
+      "area": "town",
+      "id": "oak_ct",
+      "points": [
+        [-991.4, 158.2],
+        [-986.4, 159.7],
+        [-975.8, 162.8],
+        [-968, 165],
+        [-960, 166.7],
+        [-952, 168],
+        [-916, 170]
+      ],
+      "width": 6.5,
+      "surface": "paved",
+      "sidewalk": 1.6
+    },
+    {
+      "area": "town",
+      "id": "oak_ct_turnaround",
+      "points": [
+        [-916, 170],
+        [-915.9, 170]
+      ],
+      "width": 22,
+      "surface": "paved",
+      "sidewalk": 1.6,
+      "culdesac": true
+    },
+    {
+      "area": "town",
+      "id": "pine_st",
+      "points": [
+        [-880, 86.9],
+        [-880.1, 93.9],
+        [-880.2, 104.9],
+        [-880.4, 113.7],
+        [-880.5, 122.5],
+        [-880.5, 131.2],
+        [-880, 140],
+        [-873, 190],
+        [-861, 234],
+        [-852, 266]
+      ],
+      "width": 6.5,
+      "surface": "paved",
+      "sidewalk": 1.6
+    },
+    {
+      "area": "town",
+      "id": "pine_st_turnaround",
+      "points": [
+        [-852, 266],
+        [-851.9, 266]
+      ],
+      "width": 22,
+      "surface": "paved",
+      "sidewalk": 1.6,
+      "culdesac": true
+    },
+    {
+      "area": "town",
+      "id": "pine_ct",
+      "points": [
+        [-875.4, 175.9],
+        [-870.2, 175.1],
+        [-859.3, 173.5],
+        [-849.6, 172.1],
+        [-839.8, 170.9],
+        [-830, 170],
+        [-800, 169]
+      ],
+      "width": 6.5,
+      "surface": "paved",
+      "sidewalk": 1.6
+    },
+    {
+      "area": "town",
+      "id": "pine_ct_turnaround",
+      "points": [
+        [-800, 169],
+        [-799.9, 169]
+      ],
+      "width": 22,
+      "surface": "paved",
+      "sidewalk": 1.6,
+      "culdesac": true
+    },
+    {
+      "area": "town",
+      "id": "willow_ct",
+      "points": [
+        [-768, 96.3],
+        [-768.8, 103.2],
+        [-770.1, 114.1],
+        [-769.9, 122.8],
+        [-768, 131.4],
+        [-766, 140],
+        [-758, 176],
+        [-750, 204]
+      ],
+      "width": 6.5,
+      "surface": "paved",
+      "sidewalk": 1.6
+    },
+    {
+      "area": "town",
+      "id": "willow_ct_turnaround",
+      "points": [
+        [-750, 204],
+        [-749.9, 204]
+      ],
+      "width": 22,
+      "surface": "paved",
+      "sidewalk": 1.6,
+      "culdesac": true
+    },
+    {
+      "area": "town",
+      "id": "farmyard",
+      "points": [
+        [-699, -70.8],
+        [-677, -70.8]
+      ],
+      "width": 14,
+      "surface": "dirt",
+      "look": "yard"
+    },
+    {
+      "area": "town",
+      "id": "farm_road",
+      "points": [
+        [-680, 106.9],
+        [-681, 70],
+        [-684, 30],
+        [-687, -12],
+        [-688, -70.8]
+      ],
+      "width": 4.2,
+      "surface": "dirt",
+      "look": "grassy"
+    },
+    {
+      "area": "town",
+      "id": "drive_house_001",
+      "points": [
+        [-1082.5, -18.9],
+        [-1090.9, -19.4]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_002",
+      "points": [
+        [-1075.3, -27.5],
+        [-1078.5, -35.9]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_003",
+      "points": [
+        [-1059.3, -23.1],
+        [-1051.5, -30.9]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_004",
+      "points": [
+        [-1059, -9.3],
+        [-1049.2, -5.6]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_005",
+      "points": [
+        [-1012.5, -57.2],
+        [-1013.3, -47.1]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_006",
+      "points": [
+        [-1025.2, -63.7],
+        [-1035.1, -60.1]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_007",
+      "points": [
+        [-1024.7, -77.3],
+        [-1032.5, -85.5]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_008",
+      "points": [
+        [-1006.8, -80.8],
+        [-1002.7, -91]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_009",
+      "points": [
+        [-997.3, 7.8],
+        [-1005.7, 0.6]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_010",
+      "points": [
+        [-979.9, 2.6],
+        [-977.4, -6]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_011",
+      "points": [
+        [-796.8, -87.4],
+        [-807.8, -90.7]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_012",
+      "points": [
+        [-787.8, -98.3],
+        [-789.1, -108]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_013",
+      "points": [
+        [-772, -90.6],
+        [-764.6, -95.1]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_014",
+      "points": [
+        [-774.8, -77.1],
+        [-766, -71.1]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_015",
+      "points": [
+        [-886.8, -116.6],
+        [-895.2, -115.7]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_016",
+      "points": [
+        [-861.1, -116],
+        [-852.6, -114.4]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_017",
+      "points": [
+        [-1043.1, 223.4],
+        [-1037.3, 233]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_018",
+      "points": [
+        [-1057.4, 225.6],
+        [-1063, 233.8]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_019",
+      "points": [
+        [-1064, 209.2],
+        [-1072.1, 207.7]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_020",
+      "points": [
+        [-1057.1, 202.2],
+        [-1059.2, 193.4]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_021",
+      "points": [
+        [-914.7, 157.2],
+        [-915.7, 146.5]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_022",
+      "points": [
+        [-906.3, 161.6],
+        [-897.2, 156.4]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_023",
+      "points": [
+        [-907.2, 179.4],
+        [-899, 185.3]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_024",
+      "points": [
+        [-916.3, 182.9],
+        [-918.3, 192.2]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_025",
+      "points": [
+        [-839.5, 262.9],
+        [-830.5, 258.8]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_026",
+      "points": [
+        [-844, 276.1],
+        [-835.5, 283.6]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_027",
+      "points": [
+        [-853.6, 278.7],
+        [-857, 289.7]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_028",
+      "points": [
+        [-864.3, 269.7],
+        [-874, 270.9]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_029",
+      "points": [
+        [-803.3, 156.7],
+        [-805.4, 145.6]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_030",
+      "points": [
+        [-788.4, 163.5],
+        [-779.8, 157.5]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_031",
+      "points": [
+        [-790.3, 177.4],
+        [-781.8, 182.6]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_032",
+      "points": [
+        [-799.4, 181.8],
+        [-800.7, 192]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_033",
+      "points": [
+        [-737.5, 200.9],
+        [-727.6, 196.4]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_034",
+      "points": [
+        [-742, 214.1],
+        [-734, 221.1]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_035",
+      "points": [
+        [-756.1, 215.4],
+        [-759.2, 225.6]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_036",
+      "points": [
+        [-762.2, 208],
+        [-772.4, 209.3]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_037",
+      "points": [
+        [-1074.6, 57.3],
+        [-1066.6, 56.2]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_038",
+      "points": [
+        [-1073.2, 29.7],
+        [-1062.6, 30.9]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_039",
+      "points": [
+        [-1082.2, 78.3],
+        [-1090.9, 78.4]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_040",
+      "points": [
+        [-1084.5, 44.8],
+        [-1092.6, 44.2]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_041",
+      "points": [
+        [-1081.4, 15.3],
+        [-1091.3, 14.1]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_042",
+      "points": [
+        [-900.6, 59.5],
+        [-892.3, 59.6]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_043",
+      "points": [
+        [-901.6, 36.5],
+        [-890.6, 34.5]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_044",
+      "points": [
+        [-908.6, 6.6],
+        [-900.3, 4]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_045",
+      "points": [
+        [-924.1, -23.6],
+        [-916.2, -29.5]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_046",
+      "points": [
+        [-945, -45.9],
+        [-938.7, -52.7]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_047",
+      "points": [
+        [-970.4, -62.7],
+        [-966, -71.4]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_048",
+      "points": [
+        [-921.9, -1.2],
+        [-932.5, 3.1]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_049",
+      "points": [
+        [-939.3, -26.3],
+        [-945.9, -20.2]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_050",
+      "points": [
+        [-959.9, -45.4],
+        [-964.9, -37.7]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_051",
+      "points": [
+        [-986.2, -58.6],
+        [-989.3, -50.2]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_052",
+      "points": [
+        [-948.9, 13.6],
+        [-949.1, 4.7]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_053",
+      "points": [
+        [-823.2, 64.5],
+        [-812.1, 64.7]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_054",
+      "points": [
+        [-823.8, 37.8],
+        [-813.6, 38.9]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_055",
+      "points": [
+        [-819.7, 7.4],
+        [-810.1, 9.4]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_056",
+      "points": [
+        [-806.9, -27.1],
+        [-798.5, -22.9]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_057",
+      "points": [
+        [-794.6, -52.5],
+        [-786.7, -48.8]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_058",
+      "points": [
+        [-833.3, 58.8],
+        [-843, 59.4]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_059",
+      "points": [
+        [-832.7, 29.4],
+        [-841.9, 28.4]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_060",
+      "points": [
+        [-827.9, -0.8],
+        [-839.1, -3.7]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_061",
+      "points": [
+        [-808.4, -46.3],
+        [-817.1, -50.4]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_062",
+      "points": [
+        [-904.3, -48.2],
+        [-900.3, -38.4]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_063",
+      "points": [
+        [-873.7, -55.1],
+        [-873.3, -44]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_064",
+      "points": [
+        [-849, -51.2],
+        [-851.7, -42.5]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_065",
+      "points": [
+        [-827.2, -37.8],
+        [-833.7, -28.7]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_066",
+      "points": [
+        [-918.7, -51.9],
+        [-924.2, -61]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_067",
+      "points": [
+        [-886.7, -63.9],
+        [-888.2, -72]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_068",
+      "points": [
+        [-861.6, -64.2],
+        [-859.9, -74.8]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_069",
+      "points": [
+        [-869.9, -96],
+        [-861.6, -95.7]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_070",
+      "points": [
+        [-879.8, -92.9],
+        [-888.1, -93.1]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_071",
+      "points": [
+        [-989.1, 116.4],
+        [-998, 115.6]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_072",
+      "points": [
+        [-994.8, 151.9],
+        [-1003.7, 150]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_073",
+      "points": [
+        [-1004.8, 175.9],
+        [-1012.8, 170.6]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_074",
+      "points": [
+        [-1028.8, 198.8],
+        [-1033.3, 192]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_075",
+      "points": [
+        [-979.4, 119.1],
+        [-969.4, 119.7]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_076",
+      "points": [
+        [-984, 148.5],
+        [-973.6, 150.3]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_077",
+      "points": [
+        [-996, 180.2],
+        [-988.4, 184.4]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_078",
+      "points": [
+        [-1013.7, 200.1],
+        [-1008.5, 207.1]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_079",
+      "points": [
+        [-962.5, 171.2],
+        [-964.8, 182.1]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_080",
+      "points": [
+        [-936.7, 173.8],
+        [-937.2, 182.6]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_081",
+      "points": [
+        [-960.3, 161.6],
+        [-958.3, 153.3]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_082",
+      "points": [
+        [-885.3, 114.3],
+        [-895.9, 114.1]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_083",
+      "points": [
+        [-876.7, 196],
+        [-887.9, 198.7]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_084",
+      "points": [
+        [-867, 230.8],
+        [-877.7, 233.9]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_085",
+      "points": [
+        [-875.4, 110.3],
+        [-864.8, 110.5]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_086",
+      "points": [
+        [-875, 140.8],
+        [-866.7, 139.8]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_087",
+      "points": [
+        [-872.6, 160.6],
+        [-863.1, 159.4]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_088",
+      "points": [
+        [-868.1, 189.7],
+        [-858.2, 187.5]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_089",
+      "points": [
+        [-859.1, 222.9],
+        [-849, 219.8]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_090",
+      "points": [
+        [-842.9, 176.2],
+        [-842, 184.5]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_091",
+      "points": [
+        [-845.2, 166.6],
+        [-846.4, 156.4]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_092",
+      "points": [
+        [-775, 121],
+        [-783.2, 121.2]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_093",
+      "points": [
+        [-765.1, 112.3],
+        [-755.3, 112.7]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_094",
+      "points": [
+        [-761.5, 137.8],
+        [-752.2, 135.8]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_095",
+      "points": [
+        [-756.1, 162.6],
+        [-746.3, 160.4]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_096",
+      "points": [
+        [-1081.1, 102.9],
+        [-1081.5, 112]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_097",
+      "points": [
+        [-1048, 102.7],
+        [-1047.5, 114.1]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "drive_house_098",
+      "points": [
+        [-1068.8, 87.1],
+        [-1068.7, 76]
+      ],
+      "width": 3.2,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "fire-camp",
+      "id": "fire_road",
+      "points": [
+        [-400, 103],
+        [-404, 60],
+        [-408, 12],
+        [-410.5, -31],
+        [-407, -80],
+        [-403, -140],
+        [-400, -200],
+        [-397.5, -237.5]
+      ],
+      "width": 5.5,
+      "surface": "gravel",
+      "look": "stony"
+    },
+    {
+      "area": "fire-camp",
+      "id": "turnaround",
+      "points": [
+        [-397.5, -237.5],
+        [-404.2, -240.3],
+        [-407, -247],
+        [-404.2, -253.7],
+        [-397.5, -256.5],
+        [-390.8, -253.7],
+        [-388, -247],
+        [-390.8, -240.3],
+        [-397.5, -237.5]
+      ],
+      "width": 5,
+      "surface": "gravel",
+      "look": "stony"
+    },
+    {
+      "area": "fire-camp",
+      "id": "cabin_yard",
+      "points": [
+        [-441.5, -160.5],
+        [-441.5, -148]
+      ],
+      "width": 12,
+      "surface": "dirt",
+      "look": "yard"
+    },
+    {
+      "area": "fire-camp",
+      "id": "cabin_drive",
+      "points": [
+        [-438, -153],
+        [-425, -152.5],
+        [-404, -150]
+      ],
+      "width": 4.2,
+      "surface": "dirt",
+      "look": "grassy"
+    },
+    {
+      "area": "fire-camp",
+      "id": "lake_road",
+      "points": [
+        [-408.6, -2],
+        [-386, -7],
+        [-362, -3],
+        [-342, -8],
+        [-328, -10]
+      ],
+      "width": 4.5,
+      "surface": "dirt",
+      "smooth": 70,
+      "look": "grassy"
+    },
+    {
+      "area": "fire-camp",
+      "id": "lake_pullout",
+      "points": [
+        [-325, -17],
+        [-325, -3]
+      ],
+      "width": 11,
+      "surface": "dirt",
+      "look": "yard"
     }
   ],
   "zones": [
@@ -158,6 +1964,5412 @@
       },
       "density": 0.02,
       "seed": 602
+    },
+    {
+      "area": "trail",
+      "id": "woodland",
+      "polygon": [
+        [-350, -350],
+        [350, -350],
+        [350, 350],
+        [-350, 350]
+      ],
+      "species": {
+        "pine": 0.55,
+        "oak": 0.38,
+        "rock": 0.07
+      },
+      "density": 0.55,
+      "seed": 300
+    },
+    {
+      "area": "trail",
+      "id": "forest_se",
+      "polygon": [
+        [360, 210],
+        [347.8, 255.9],
+        [313.1, 294.9],
+        [261.2, 320.9],
+        [200, 330],
+        [138.8, 320.9],
+        [86.9, 294.9],
+        [52.2, 255.9],
+        [40, 210],
+        [52.2, 164.1],
+        [86.9, 125.1],
+        [138.8, 99.1],
+        [200, 90],
+        [261.2, 99.1],
+        [313.1, 125.1],
+        [347.8, 164.1]
+      ],
+      "species": {
+        "pine": 0.55,
+        "oak": 0.38,
+        "rock": 0.07
+      },
+      "density": 0.95,
+      "seed": 301
+    },
+    {
+      "area": "trail",
+      "id": "forest_sw",
+      "polygon": [
+        [-60, 260],
+        [-70.7, 286.8],
+        [-101, 309.5],
+        [-146.4, 324.7],
+        [-200, 330],
+        [-253.6, 324.7],
+        [-299, 309.5],
+        [-329.3, 286.8],
+        [-340, 260],
+        [-329.3, 233.2],
+        [-299, 210.5],
+        [-253.6, 195.3],
+        [-200, 190],
+        [-146.4, 195.3],
+        [-101, 210.5],
+        [-70.7, 233.2]
+      ],
+      "species": {
+        "pine": 0.55,
+        "oak": 0.38,
+        "rock": 0.07
+      },
+      "density": 0.85,
+      "seed": 302
+    },
+    {
+      "area": "trail",
+      "id": "forest_ne",
+      "polygon": [
+        [340, -190],
+        [333.9, -132.6],
+        [316.6, -83.9],
+        [290.6, -51.4],
+        [260, -40],
+        [229.4, -51.4],
+        [203.4, -83.9],
+        [186.1, -132.6],
+        [180, -190],
+        [186.1, -247.4],
+        [203.4, -296.1],
+        [229.4, -328.6],
+        [260, -340],
+        [290.6, -328.6],
+        [316.6, -296.1],
+        [333.9, -247.4]
+      ],
+      "species": {
+        "pine": 0.55,
+        "oak": 0.38,
+        "rock": 0.07
+      },
+      "density": 0.85,
+      "seed": 303
+    },
+    {
+      "area": "trail",
+      "id": "forest_nw",
+      "polygon": [
+        [-80, -260],
+        [-89.9, -233.2],
+        [-118.1, -210.5],
+        [-160.3, -195.3],
+        [-210, -190],
+        [-259.7, -195.3],
+        [-301.9, -210.5],
+        [-330.1, -233.2],
+        [-340, -260],
+        [-330.1, -286.8],
+        [-301.9, -309.5],
+        [-259.7, -324.7],
+        [-210, -330],
+        [-160.3, -324.7],
+        [-118.1, -309.5],
+        [-89.9, -286.8]
+      ],
+      "species": {
+        "pine": 0.55,
+        "oak": 0.38,
+        "rock": 0.07
+      },
+      "density": 0.9,
+      "seed": 304
+    },
+    {
+      "area": "trail",
+      "id": "hill_forest",
+      "polygon": [
+        [242, -159],
+        [231.3, -111.2],
+        [201, -70.6],
+        [155.6, -43.5],
+        [102, -34],
+        [48.4, -43.5],
+        [3, -70.6],
+        [-27.3, -111.2],
+        [-38, -159],
+        [-27.3, -206.8],
+        [3, -247.4],
+        [48.4, -274.5],
+        [102, -284],
+        [155.6, -274.5],
+        [201, -247.4],
+        [231.3, -206.8]
+      ],
+      "species": {
+        "pine": 0.6,
+        "oak": 0.34,
+        "rock": 0.06
+      },
+      "density": 0.8,
+      "clearings": 0.3,
+      "seed": 305
+    },
+    {
+      "area": "trail",
+      "id": "beetle_kill",
+      "polygon": [
+        [-39.8, -192.8],
+        [-44.1, -173.7],
+        [-61.7, -156.2],
+        [-89, -143.9],
+        [-120.7, -139.1],
+        [-150.5, -142.8],
+        [-172.4, -154.3],
+        [-182.2, -171.2],
+        [-177.9, -190.3],
+        [-160.3, -207.8],
+        [-133, -220.1],
+        [-101.3, -224.9],
+        [-71.5, -221.2],
+        [-49.6, -209.7]
+      ],
+      "species": {
+        "pine": 0.85,
+        "oak": 0.1,
+        "rock": 0.05
+      },
+      "density": 0.45,
+      "seed": 306
+    },
+    {
+      "area": "trail",
+      "id": "meadow_trailhead",
+      "polygon": [
+        [-30, 10],
+        [60, -10],
+        [150, -50],
+        [215, -10],
+        [190, 60],
+        [100, 110],
+        [-30, 130]
+      ],
+      "species": {
+        "oak": 0.6,
+        "pine": 0.25,
+        "rock": 0.15
+      },
+      "density": 0.07,
+      "seed": 307
+    },
+    {
+      "area": "trail",
+      "id": "meadow_big",
+      "polygon": [
+        [-153, 155],
+        [-158.5, 165.7],
+        [-174.1, 174.8],
+        [-197.4, 180.9],
+        [-225, 183],
+        [-252.6, 180.9],
+        [-275.9, 174.8],
+        [-291.5, 165.7],
+        [-297, 155],
+        [-291.5, 144.3],
+        [-275.9, 135.2],
+        [-252.6, 129.1],
+        [-225, 127],
+        [-197.4, 129.1],
+        [-174.1, 135.2],
+        [-158.5, 144.3]
+      ],
+      "species": {
+        "oak": 0.6,
+        "pine": 0.25,
+        "rock": 0.15
+      },
+      "density": 0.015,
+      "seed": 308
+    },
+    {
+      "area": "trail",
+      "id": "meadow_lookout_view",
+      "polygon": [
+        [-32.1, -46.5],
+        [-45.6, -65],
+        [-56.6, -85],
+        [-64.9, -106.4],
+        [-70.3, -128.6],
+        [-72.8, -151.4],
+        [-72.3, -174.3],
+        [-68.9, -196.9],
+        [-62.4, -218.9],
+        [81.3, -166.5],
+        [85.1, -144.9]
+      ],
+      "species": {
+        "oak": 0.6,
+        "pine": 0.25,
+        "rock": 0.15
+      },
+      "density": 0.12,
+      "seed": 309
+    },
+    {
+      "area": "town",
+      "id": "forest",
+      "polygon": [
+        [-1140, -170],
+        [-640, -170],
+        [-640, 330],
+        [-1140, 330]
+      ],
+      "species": {
+        "pine": 0.55,
+        "oak": 0.38,
+        "rock": 0.07
+      },
+      "density": 0.85,
+      "seed": 500
+    },
+    {
+      "area": "town",
+      "id": "east_woods",
+      "polygon": [
+        [-760, -170],
+        [-640, -170],
+        [-640, 330],
+        [-760, 330]
+      ],
+      "species": {
+        "pine": 0.55,
+        "oak": 0.38,
+        "rock": 0.07
+      },
+      "density": 0.5,
+      "seed": 503
+    },
+    {
+      "area": "town",
+      "id": "town_yards",
+      "polygon": [
+        [-1112, -100],
+        [-860, -125],
+        [-760, -110],
+        [-735, 40],
+        [-735, 232],
+        [-1112, 240]
+      ],
+      "species": {
+        "oak": 0.7,
+        "pine": 0.3
+      },
+      "density": 0.08,
+      "clearings": 0,
+      "seed": 501
+    },
+    {
+      "area": "town",
+      "id": "strip",
+      "polygon": [
+        [-1040, 66],
+        [-760, 66],
+        [-760, 118],
+        [-1040, 118]
+      ],
+      "species": {
+        "oak": 1
+      },
+      "density": 0,
+      "clearings": 0,
+      "seed": 505
+    },
+    {
+      "area": "town",
+      "id": "fire_yard",
+      "polygon": [
+        [-1026, 24],
+        [-924, 24],
+        [-924, 84],
+        [-1026, 84]
+      ],
+      "species": {
+        "oak": 0.6,
+        "pine": 0.25,
+        "rock": 0.15
+      },
+      "density": 0,
+      "clearings": 0,
+      "seed": 506
+    },
+    {
+      "area": "town",
+      "id": "east_fields",
+      "polygon": [
+        [-735, 40],
+        [-640, 40],
+        [-640, 165],
+        [-735, 165]
+      ],
+      "species": {
+        "oak": 0.6,
+        "pine": 0.25,
+        "rock": 0.15
+      },
+      "density": 0,
+      "seed": 504
+    },
+    {
+      "area": "town",
+      "id": "paddock",
+      "polygon": [
+        [-742, -130],
+        [-648, -130],
+        [-648, -38],
+        [-742, -38]
+      ],
+      "species": {
+        "oak": 0.6,
+        "pine": 0.25,
+        "rock": 0.15
+      },
+      "density": 0,
+      "seed": 502
+    },
+    {
+      "area": "fire-camp",
+      "id": "forest",
+      "polygon": [
+        [-700, -280],
+        [-300, -280],
+        [-300, 40],
+        [-700, 40]
+      ],
+      "species": {
+        "pine": 0.55,
+        "oak": 0.38,
+        "rock": 0.07
+      },
+      "density": 0.85,
+      "seed": 400
+    },
+    {
+      "area": "fire-camp",
+      "id": "cabin_clearing",
+      "polygon": [
+        [-427, -153],
+        [-430.4, -143],
+        [-439.8, -135],
+        [-453.4, -130.6],
+        [-468.6, -130.6],
+        [-482.2, -135],
+        [-491.6, -143],
+        [-495, -153],
+        [-491.6, -163],
+        [-482.2, -171],
+        [-468.6, -175.4],
+        [-453.4, -175.4],
+        [-439.8, -171],
+        [-430.4, -163]
+      ],
+      "species": {
+        "oak": 0.6,
+        "pine": 0.25,
+        "rock": 0.15
+      },
+      "density": 0.02,
+      "seed": 401
+    },
+    {
+      "area": "fire-camp",
+      "id": "landing_clearing",
+      "polygon": [
+        [-372, -244],
+        [-375.5, -231],
+        [-385, -221.5],
+        [-398, -218],
+        [-411, -221.5],
+        [-420.5, -231],
+        [-424, -244],
+        [-420.5, -257],
+        [-411, -266.5],
+        [-398, -270],
+        [-385, -266.5],
+        [-375.5, -257]
+      ],
+      "species": {
+        "oak": 0.6,
+        "pine": 0.25,
+        "rock": 0.15
+      },
+      "density": 0.03,
+      "seed": 402
+    },
+    {
+      "area": "fire-camp",
+      "id": "fire_clearing",
+      "polygon": [
+        [-382, -263],
+        [-385.1, -255.4],
+        [-393.1, -250.6],
+        [-402.9, -250.6],
+        [-410.9, -255.4],
+        [-414, -263],
+        [-410.9, -270.6],
+        [-402.9, -275.4],
+        [-393.1, -275.4],
+        [-385.1, -270.6]
+      ],
+      "species": {
+        "oak": 0.6,
+        "pine": 0.25,
+        "rock": 0.15
+      },
+      "density": 0,
+      "seed": 403
+    },
+    {
+      "area": "fire-camp",
+      "id": "west_shore",
+      "polygon": [
+        [-258, -15],
+        [-262, 5.8],
+        [-273.1, 22.5],
+        [-289.1, 31.8],
+        [-306.9, 31.8],
+        [-322.9, 22.5],
+        [-334, 5.8],
+        [-338, -15],
+        [-334, -35.8],
+        [-322.9, -52.5],
+        [-306.9, -61.8],
+        [-289.1, -61.8],
+        [-273.1, -52.5],
+        [-262, -35.8]
+      ],
+      "species": {
+        "oak": 0.6,
+        "pine": 0.25,
+        "rock": 0.15
+      },
+      "density": 0.06,
+      "seed": 404
+    }
+  ],
+  "props": [
+    {
+      "area": "trail",
+      "id": "tower_1",
+      "type": "lookoutTower",
+      "position": [102, 0, -159],
+      "rotationY": 2.686,
+      "scale": 1
+    },
+    {
+      "area": "trail",
+      "id": "trailhead_stop",
+      "type": "model",
+      "position": [159.6, 0, 5.5],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "sign_stop"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trailhead_log_1",
+      "type": "model",
+      "position": [151.7, 0, 4.1],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trailhead_log_2",
+      "type": "model",
+      "position": [149.1, 0, 0.6],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trailhead_log_3",
+      "type": "model",
+      "position": [146.4, 0, -2.9],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trailhead_log_4",
+      "type": "model",
+      "position": [143.8, 0, -6.5],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trailhead_log_5",
+      "type": "model",
+      "position": [141.1, 0, -10],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trailhead_log_6",
+      "type": "model",
+      "position": [138.5, 0, -13.5],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trailhead_log_7",
+      "type": "model",
+      "position": [168.2, 0, -8.3],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trailhead_log_8",
+      "type": "model",
+      "position": [165.5, 0, -11.8],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trailhead_log_9",
+      "type": "model",
+      "position": [162.9, 0, -15.3],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trailhead_log_10",
+      "type": "model",
+      "position": [160.3, 0, -18.8],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trailhead_log_11",
+      "type": "model",
+      "position": [157.6, 0, -22.3],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trailhead_log_12",
+      "type": "model",
+      "position": [155, 0, -25.9],
+      "rotationY": -2.498,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trailhead_log_13",
+      "type": "model",
+      "position": [137.7, 0, -18.1],
+      "rotationY": 2.214,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trailhead_log_14",
+      "type": "model",
+      "position": [141, 0, -20.6],
+      "rotationY": 2.214,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trailhead_log_15",
+      "type": "model",
+      "position": [147.4, 0, -25.4],
+      "rotationY": 2.214,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trailhead_log_16",
+      "type": "model",
+      "position": [150.8, 0, -28],
+      "rotationY": 2.214,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trailhead_bin",
+      "type": "model",
+      "position": [146.1, 0, -26.5],
+      "rotationY": 0.644,
+      "scale": 1,
+      "params": {
+        "model": "trash_bin"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_cab",
+      "type": "lookoutInterior",
+      "position": [102, 0, -159],
+      "rotationY": 2.686,
+      "scale": 1,
+      "params": {
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_desk_1",
+      "type": "model",
+      "position": [100.401, 14, -157.1],
+      "rotationY": 2.686,
+      "scale": 1,
+      "params": {
+        "model": "office_desk",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_chair_2",
+      "type": "model",
+      "position": [100.697, 14, -157.478],
+      "rotationY": 5.828,
+      "scale": 1,
+      "params": {
+        "model": "office_chair",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_lamp_3",
+      "type": "model",
+      "position": [100.82, 14.74, -156.705],
+      "rotationY": 2.686,
+      "scale": 1,
+      "params": {
+        "model": "office_lamp",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_phone_4",
+      "type": "model",
+      "position": [99.939, 14.74, -157.248],
+      "rotationY": 3.036,
+      "scale": 1,
+      "params": {
+        "model": "office_phone",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_papers_5",
+      "type": "model",
+      "position": [100.445, 14.74, -157.145],
+      "rotationY": 2.836,
+      "scale": 1,
+      "params": {
+        "model": "office_papers",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_mug_6",
+      "type": "model",
+      "position": [100.174, 14.74, -157.5],
+      "rotationY": 4.857,
+      "scale": 1,
+      "params": {
+        "model": "office_mug",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_cabinet_7",
+      "type": "model",
+      "position": [98.958, 14, -158.018],
+      "rotationY": 2.686,
+      "scale": 1,
+      "params": {
+        "model": "office_cabinet",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_papers_8",
+      "type": "model",
+      "position": [98.958, 15.33, -158.018],
+      "rotationY": 2.986,
+      "scale": 1,
+      "params": {
+        "model": "office_papers",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_bin_9",
+      "type": "model",
+      "position": [99.288, 14, -157.511],
+      "rotationY": 2.686,
+      "scale": 1,
+      "params": {
+        "model": "office_bin",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_fridge_10",
+      "type": "model",
+      "position": [102.989, 14, -156.155],
+      "rotationY": 4.257,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_fridge",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_counter_11",
+      "type": "model",
+      "position": [103.384, 14, -157.052],
+      "rotationY": 4.257,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_counter",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_stove_12",
+      "type": "model",
+      "position": [103.824, 14, -157.95],
+      "rotationY": 4.257,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_stove",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_sink_13",
+      "type": "model",
+      "position": [104.264, 14, -158.848],
+      "rotationY": 4.257,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_sink",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_board_14",
+      "type": "model",
+      "position": [103.285, 14.9, -157.123],
+      "rotationY": 4.177,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_board",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_knife_15",
+      "type": "model",
+      "position": [103.275, 14.95, -157.239],
+      "rotationY": 3.907,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_knife",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_tomato_16",
+      "type": "model",
+      "position": [103.242, 14.95, -156.944],
+      "rotationY": 4.257,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_tomato",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_carrot_17",
+      "type": "model",
+      "position": [103.437, 14.95, -157.205],
+      "rotationY": 3.757,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_carrot",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_bread_18",
+      "type": "model",
+      "position": [103.548, 14.9, -156.66],
+      "rotationY": 4.007,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_bread",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_pot_19",
+      "type": "model",
+      "position": [103.835, 14.94, -157.7],
+      "rotationY": 4.057,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_pot",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_pan_20",
+      "type": "model",
+      "position": [103.715, 14.94, -158.182],
+      "rotationY": 4.857,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_pan",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_banana_21",
+      "type": "model",
+      "position": [103.706, 14.955, -158.164],
+      "rotationY": 3.857,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_banana",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_mug_22",
+      "type": "model",
+      "position": [104.082, 14.9, -159.294],
+      "rotationY": 1.856,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_mug",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_mug_23",
+      "type": "model",
+      "position": [101.62, 15.04, -156.179],
+      "rotationY": 4.886,
+      "scale": 1,
+      "params": {
+        "model": "office_mug",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_papers_24",
+      "type": "model",
+      "position": [99.456, 15.04, -157.217],
+      "rotationY": 2.786,
+      "scale": 1,
+      "params": {
+        "model": "office_papers",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_crate_25",
+      "type": "model",
+      "position": [104.777, 14, -159.555],
+      "rotationY": 4.207,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_crate",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_apple_26",
+      "type": "model",
+      "position": [104.698, 14.03, -159.46],
+      "rotationY": 4.257,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_apple",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_apple_27",
+      "type": "model",
+      "position": [104.845, 14.03, -159.533],
+      "rotationY": 3.256,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_apple",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_carrot_28",
+      "type": "model",
+      "position": [104.772, 14.04, -159.702],
+      "rotationY": 1.656,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_carrot",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_cooler_29",
+      "type": "model",
+      "position": [104.664, 14, -160.345],
+      "rotationY": 5.828,
+      "scale": 1,
+      "params": {
+        "model": "office_cooler",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_table_30",
+      "type": "model",
+      "position": [102.85, 14, -161.189],
+      "rotationY": 4.257,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_table",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_chair_31",
+      "type": "model",
+      "position": [103.461, 14, -160.89],
+      "rotationY": 4.257,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_chair",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_chair_32",
+      "type": "model",
+      "position": [102.239, 14, -161.489],
+      "rotationY": 1.115,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_chair",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_plate_33",
+      "type": "model",
+      "position": [102.861, 14.76, -160.939],
+      "rotationY": 4.257,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_plate",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_cheese_34",
+      "type": "model",
+      "position": [102.861, 14.81, -160.939],
+      "rotationY": 4.857,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_cheese",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_mug_35",
+      "type": "model",
+      "position": [102.45, 14.76, -160.918],
+      "rotationY": 5.156,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_mug",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_bowl_36",
+      "type": "model",
+      "position": [102.696, 14.76, -161.421],
+      "rotationY": 4.257,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_bowl",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_apple_37",
+      "type": "model",
+      "position": [102.687, 14.79, -161.447],
+      "rotationY": 4.257,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_apple",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_apple_38",
+      "type": "model",
+      "position": [102.71, 14.8, -161.358],
+      "rotationY": -0.024,
+      "scale": 1,
+      "params": {
+        "model": "kitchen_apple",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_plant_39",
+      "type": "model",
+      "position": [105.158, 14, -160.081],
+      "rotationY": 3.086,
+      "scale": 1,
+      "params": {
+        "model": "office_plant",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trail_fence_1_1",
+      "type": "model",
+      "position": [70.8, 0, -241.7],
+      "rotationY": 1.625,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trail_fence_1_2",
+      "type": "model",
+      "position": [74.9, 0, -241.9],
+      "rotationY": 1.619,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trail_fence_1_3",
+      "type": "model",
+      "position": [79, 0, -242.1],
+      "rotationY": 1.636,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trail_fence_1_4",
+      "type": "model",
+      "position": [83, 0, -242.5],
+      "rotationY": 1.676,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trail_fence_1_5",
+      "type": "model",
+      "position": [87.1, 0, -242.9],
+      "rotationY": 1.701,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trail_fence_2_1",
+      "type": "model",
+      "position": [160.2, 0, -222.2],
+      "rotationY": 0.937,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trail_fence_2_2",
+      "type": "model",
+      "position": [163.5, 0, -219.6],
+      "rotationY": 0.882,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trail_fence_2_3",
+      "type": "model",
+      "position": [166.6, 0, -216.7],
+      "rotationY": 0.778,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trail_fence_3_1",
+      "type": "model",
+      "position": [178, 0, -184.2],
+      "rotationY": 0.047,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trail_fence_3_2",
+      "type": "model",
+      "position": [178.2, 0, -180.2],
+      "rotationY": 0.084,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trail_fence_3_3",
+      "type": "model",
+      "position": [178.6, 0, -176.1],
+      "rotationY": 0.101,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trail_fence_4_1",
+      "type": "model",
+      "position": [181.3, 0, -135.9],
+      "rotationY": -0.272,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trail_fence_4_2",
+      "type": "model",
+      "position": [179.9, 0, -131.9],
+      "rotationY": -0.38,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trail_fence_4_3",
+      "type": "model",
+      "position": [178.2, 0, -128],
+      "rotationY": -0.448,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trail_fence_4_4",
+      "type": "model",
+      "position": [176.3, 0, -124.3],
+      "rotationY": -0.503,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trail_fence_4_5",
+      "type": "model",
+      "position": [174.2, 0, -120.7],
+      "rotationY": -0.562,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "trail",
+      "id": "trail_fence_4_6",
+      "type": "model",
+      "position": [171.9, 0, -117.2],
+      "rotationY": -0.577,
+      "scale": 1,
+      "params": {
+        "model": "log_barrier"
+      }
+    },
+    {
+      "area": "town",
+      "id": "fire_station",
+      "type": "structure",
+      "position": [-1040, 0, 71.7],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "role": "fireStation",
+        "footprint": [26, 17],
+        "label": "Fire station"
+      }
+    },
+    {
+      "area": "town",
+      "id": "barn",
+      "type": "model",
+      "position": [-688, 0, -84],
+      "rotationY": 0,
+      "scale": 1.6,
+      "params": {
+        "model": "barn"
+      }
+    },
+    {
+      "area": "town",
+      "id": "trailer",
+      "type": "structure",
+      "position": [-666, 0, -78],
+      "rotationY": -0.35,
+      "scale": 1,
+      "params": {
+        "role": "trailer",
+        "footprint": [9, 2.6],
+        "label": "Trailer"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_01",
+      "type": "model",
+      "position": [-916, 0, 76.6],
+      "rotationY": 0.034,
+      "scale": 1,
+      "params": {
+        "model": "building_A_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_02",
+      "type": "model",
+      "position": [-896.7, 0, 76.1],
+      "rotationY": 0.017,
+      "scale": 1,
+      "params": {
+        "model": "building_A_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_03",
+      "type": "model",
+      "position": [-889.9, 0, 76.7],
+      "rotationY": 0.007,
+      "scale": 1,
+      "params": {
+        "model": "building_B_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_04",
+      "type": "model",
+      "position": [-883.3, 0, 76],
+      "rotationY": -0.002,
+      "scale": 1,
+      "params": {
+        "model": "building_A_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_05",
+      "type": "model",
+      "position": [-875.9, 0, 76.1],
+      "rotationY": -0.016,
+      "scale": 1,
+      "params": {
+        "model": "building_G_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_06",
+      "type": "model",
+      "position": [-868.1, 0, 76.2],
+      "rotationY": -0.032,
+      "scale": 1,
+      "params": {
+        "model": "building_A_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_07",
+      "type": "model",
+      "position": [-858.3, 0, 76.6],
+      "rotationY": -0.048,
+      "scale": 1,
+      "params": {
+        "model": "building_A_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_08",
+      "type": "model",
+      "position": [-852.3, 0, 77],
+      "rotationY": -0.059,
+      "scale": 1,
+      "params": {
+        "model": "building_A_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_09",
+      "type": "model",
+      "position": [-845.7, 0, 78],
+      "rotationY": -0.071,
+      "scale": 1,
+      "params": {
+        "model": "building_B_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_10",
+      "type": "model",
+      "position": [-837.9, 0, 78.6],
+      "rotationY": -0.08,
+      "scale": 1,
+      "params": {
+        "model": "building_B_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_11",
+      "type": "model",
+      "position": [-820, 0, 80.3],
+      "rotationY": -0.1,
+      "scale": 1,
+      "params": {
+        "model": "building_C_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_12",
+      "type": "model",
+      "position": [-813.6, 0, 80.9],
+      "rotationY": -0.105,
+      "scale": 1,
+      "params": {
+        "model": "building_B_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_13",
+      "type": "model",
+      "position": [-801.4, 0, 82.2],
+      "rotationY": -0.111,
+      "scale": 1,
+      "params": {
+        "model": "building_F_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_14",
+      "type": "model",
+      "position": [-793.4, 0, 83.1],
+      "rotationY": -0.112,
+      "scale": 1,
+      "params": {
+        "model": "building_B_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_15",
+      "type": "model",
+      "position": [-786.3, 0, 83.9],
+      "rotationY": -0.111,
+      "scale": 1,
+      "params": {
+        "model": "building_B_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_16",
+      "type": "model",
+      "position": [-778.9, 0, 84.8],
+      "rotationY": -0.108,
+      "scale": 1,
+      "params": {
+        "model": "building_D_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_17",
+      "type": "model",
+      "position": [-772, 0, 84.9],
+      "rotationY": -0.114,
+      "scale": 1,
+      "params": {
+        "model": "building_A_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_18",
+      "type": "model",
+      "position": [-764.5, 0, 85.8],
+      "rotationY": -0.121,
+      "scale": 1,
+      "params": {
+        "model": "building_E_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_19",
+      "type": "model",
+      "position": [-1025.9, 0, 103.5],
+      "rotationY": -3.073,
+      "scale": 1,
+      "params": {
+        "model": "building_B_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_20",
+      "type": "model",
+      "position": [-1018.3, 0, 103],
+      "rotationY": -3.072,
+      "scale": 1,
+      "params": {
+        "model": "building_B_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_21",
+      "type": "model",
+      "position": [-1011.2, 0, 102.5],
+      "rotationY": -3.073,
+      "scale": 1,
+      "params": {
+        "model": "building_B_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_22",
+      "type": "model",
+      "position": [-1003.7, 0, 102],
+      "rotationY": -3.075,
+      "scale": 1,
+      "params": {
+        "model": "building_B_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_23",
+      "type": "model",
+      "position": [-996, 0, 101.5],
+      "rotationY": -3.079,
+      "scale": 1,
+      "params": {
+        "model": "building_B_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_24",
+      "type": "model",
+      "position": [-974, 0, 100.9],
+      "rotationY": -3.097,
+      "scale": 1,
+      "params": {
+        "model": "building_G_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_25",
+      "type": "model",
+      "position": [-965.4, 0, 99.9],
+      "rotationY": -3.096,
+      "scale": 1,
+      "params": {
+        "model": "building_B_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_26",
+      "type": "model",
+      "position": [-958, 0, 99.5],
+      "rotationY": -3.094,
+      "scale": 1,
+      "params": {
+        "model": "building_D_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_27",
+      "type": "model",
+      "position": [-944.1, 0, 98.8],
+      "rotationY": -3.094,
+      "scale": 1,
+      "params": {
+        "model": "building_B_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_28",
+      "type": "model",
+      "position": [-936.9, 0, 98.5],
+      "rotationY": -3.096,
+      "scale": 1,
+      "params": {
+        "model": "building_B_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_29",
+      "type": "model",
+      "position": [-928.5, 0, 98.8],
+      "rotationY": -3.099,
+      "scale": 1,
+      "params": {
+        "model": "building_E_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_30",
+      "type": "model",
+      "position": [-919.3, 0, 98.4],
+      "rotationY": -3.104,
+      "scale": 1,
+      "params": {
+        "model": "building_G_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_31",
+      "type": "model",
+      "position": [-910.1, 0, 98.1],
+      "rotationY": -3.11,
+      "scale": 1,
+      "params": {
+        "model": "building_G_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_32",
+      "type": "model",
+      "position": [-902.1, 0, 97.2],
+      "rotationY": -3.118,
+      "scale": 1,
+      "params": {
+        "model": "building_B_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_33",
+      "type": "model",
+      "position": [-895.4, 0, 97.8],
+      "rotationY": -3.127,
+      "scale": 1,
+      "params": {
+        "model": "building_A_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_34",
+      "type": "model",
+      "position": [-888.8, 0, 97.7],
+      "rotationY": -3.135,
+      "scale": 1,
+      "params": {
+        "model": "building_A_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_35",
+      "type": "model",
+      "position": [-871.5, 0, 97.2],
+      "rotationY": 3.118,
+      "scale": 1,
+      "params": {
+        "model": "building_C_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_36",
+      "type": "model",
+      "position": [-865.2, 0, 97.4],
+      "rotationY": 3.101,
+      "scale": 1,
+      "params": {
+        "model": "building_D_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_37",
+      "type": "model",
+      "position": [-857.7, 0, 97.7],
+      "rotationY": 3.09,
+      "scale": 1,
+      "params": {
+        "model": "building_B_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_38",
+      "type": "model",
+      "position": [-850.5, 0, 98.1],
+      "rotationY": 3.076,
+      "scale": 1,
+      "params": {
+        "model": "building_B_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_39",
+      "type": "model",
+      "position": [-843.2, 0, 98.7],
+      "rotationY": 3.064,
+      "scale": 1,
+      "params": {
+        "model": "building_D_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_40",
+      "type": "model",
+      "position": [-831.7, 0, 99.6],
+      "rotationY": 3.052,
+      "scale": 1,
+      "params": {
+        "model": "building_D_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_41",
+      "type": "model",
+      "position": [-824.3, 0, 100.3],
+      "rotationY": 3.044,
+      "scale": 1,
+      "params": {
+        "model": "building_B_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_42",
+      "type": "model",
+      "position": [-817.6, 0, 101.6],
+      "rotationY": 3.038,
+      "scale": 1,
+      "params": {
+        "model": "building_A_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_43",
+      "type": "model",
+      "position": [-811.1, 0, 101.7],
+      "rotationY": 3.034,
+      "scale": 1,
+      "params": {
+        "model": "building_D_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_44",
+      "type": "model",
+      "position": [-803.5, 0, 102.5],
+      "rotationY": 3.031,
+      "scale": 1,
+      "params": {
+        "model": "building_B_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_45",
+      "type": "model",
+      "position": [-796.2, 0, 103.3],
+      "rotationY": 3.03,
+      "scale": 1,
+      "params": {
+        "model": "building_B_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_46",
+      "type": "model",
+      "position": [-788.6, 0, 104.2],
+      "rotationY": 3.03,
+      "scale": 1,
+      "params": {
+        "model": "building_B_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "store_47",
+      "type": "model",
+      "position": [-781, 0, 105],
+      "rotationY": 3.033,
+      "scale": 1,
+      "params": {
+        "model": "building_B_withoutBase"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_001",
+      "type": "model",
+      "position": [-1092.8, 0, -17.3],
+      "rotationY": 1.514,
+      "scale": 1.173,
+      "params": {
+        "model": "cottage_stone"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_002",
+      "type": "model",
+      "position": [-1078.3, 0, -37.8],
+      "rotationY": 0.364,
+      "scale": 1.177,
+      "params": {
+        "model": "townhouse_blue"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_003",
+      "type": "model",
+      "position": [-1051.4, 0, -34.6],
+      "rotationY": -0.786,
+      "scale": 1.261,
+      "params": {
+        "model": "cottage_stone_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_004",
+      "type": "model",
+      "position": [-1046.5, 0, -7],
+      "rotationY": -1.936,
+      "scale": 1.19,
+      "params": {
+        "model": "cottage_yellow_dormer"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_005",
+      "type": "model",
+      "position": [-1015.9, 0, -44.7],
+      "rotationY": 3.067,
+      "scale": 1.232,
+      "params": {
+        "model": "cottage_green_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_006",
+      "type": "model",
+      "position": [-1037.5, 0, -61.5],
+      "rotationY": 1.917,
+      "scale": 1.145,
+      "params": {
+        "model": "cottage_dormer"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_007",
+      "type": "model",
+      "position": [-1032.2, 0, -88.9],
+      "rotationY": 0.767,
+      "scale": 1.28,
+      "params": {
+        "model": "cottage_yellow_dormer"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_008",
+      "type": "model",
+      "position": [-1004.3, 0, -94],
+      "rotationY": -0.383,
+      "scale": 1.284,
+      "params": {
+        "model": "cottage_stone"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_009",
+      "type": "model",
+      "position": [-1006.1, 0, -3.2],
+      "rotationY": 0.863,
+      "scale": 1.295,
+      "params": {
+        "model": "cottage_stone_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_010",
+      "type": "model",
+      "position": [-979.3, 0, -8.9],
+      "rotationY": -0.287,
+      "scale": 1.284,
+      "params": {
+        "model": "cottage_red"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_011",
+      "type": "model",
+      "position": [-809, 0, -93.5],
+      "rotationY": 1.281,
+      "scale": 1.2,
+      "params": {
+        "model": "cottage_red"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_012",
+      "type": "model",
+      "position": [-787.2, 0, -110.6],
+      "rotationY": 0.131,
+      "scale": 1.169,
+      "params": {
+        "model": "cottage_green_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_013",
+      "type": "model",
+      "position": [-764.2, 0, -98.2],
+      "rotationY": -1.019,
+      "scale": 1.218,
+      "params": {
+        "model": "cottage_dormer"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_014",
+      "type": "model",
+      "position": [-763.3, 0, -71.9],
+      "rotationY": -2.169,
+      "scale": 1.153,
+      "params": {
+        "model": "cottage_red"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_015",
+      "type": "model",
+      "position": [-896.7, 0, -113.4],
+      "rotationY": 1.687,
+      "scale": 1.137,
+      "params": {
+        "model": "cottage_stone"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_016",
+      "type": "model",
+      "position": [-851, 0, -111.5],
+      "rotationY": -1.763,
+      "scale": 1.253,
+      "params": {
+        "model": "cottage_blue"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_017",
+      "type": "model",
+      "position": [-1038.4, 0, 236.3],
+      "rotationY": -2.593,
+      "scale": 1.289,
+      "params": {
+        "model": "cottage_red"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_018",
+      "type": "model",
+      "position": [-1066, 0, 234.5],
+      "rotationY": 2.541,
+      "scale": 1.151,
+      "params": {
+        "model": "cottage_green_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_019",
+      "type": "model",
+      "position": [-1075.3, 0, 209.8],
+      "rotationY": 1.391,
+      "scale": 1.272,
+      "params": {
+        "model": "cottage_green_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_020",
+      "type": "model",
+      "position": [-1057.6, 0, 191.2],
+      "rotationY": 0.241,
+      "scale": 1.148,
+      "params": {
+        "model": "cottage_yellow"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_021",
+      "type": "model",
+      "position": [-918.6, 0, 144],
+      "rotationY": 0.099,
+      "scale": 1.276,
+      "params": {
+        "model": "cottage_teal_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_022",
+      "type": "model",
+      "position": [-893.7, 0, 157.2],
+      "rotationY": -1.051,
+      "scale": 1.246,
+      "params": {
+        "model": "cottage_green_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_023",
+      "type": "model",
+      "position": [-896, 0, 184.6],
+      "rotationY": -2.201,
+      "scale": 1.209,
+      "params": {
+        "model": "cottage_yellow"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_024",
+      "type": "model",
+      "position": [-921.1, 0, 194.2],
+      "rotationY": 2.932,
+      "scale": 1.214,
+      "params": {
+        "model": "cottage_teal_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_025",
+      "type": "model",
+      "position": [-829.6, 0, 255.8],
+      "rotationY": -1.142,
+      "scale": 1.22,
+      "params": {
+        "model": "cottage_blue"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_026",
+      "type": "model",
+      "position": [-832.5, 0, 283.1],
+      "rotationY": -2.292,
+      "scale": 1.195,
+      "params": {
+        "model": "cottage_red"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_027",
+      "type": "model",
+      "position": [-859.8, 0, 291.3],
+      "rotationY": 2.841,
+      "scale": 1.177,
+      "params": {
+        "model": "cottage_green_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_028",
+      "type": "model",
+      "position": [-876.1, 0, 268.9],
+      "rotationY": 1.691,
+      "scale": 1.16,
+      "params": {
+        "model": "cottage_dormer"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_029",
+      "type": "model",
+      "position": [-804.8, 0, 143.6],
+      "rotationY": 0.188,
+      "scale": 1.216,
+      "params": {
+        "model": "townhouse_brick"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_030",
+      "type": "model",
+      "position": [-779.6, 0, 154.8],
+      "rotationY": -0.962,
+      "scale": 1.128,
+      "params": {
+        "model": "cottage_blue"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_031",
+      "type": "model",
+      "position": [-778.6, 0, 181.9],
+      "rotationY": -2.112,
+      "scale": 1.176,
+      "params": {
+        "model": "cottage_green_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_032",
+      "type": "model",
+      "position": [-803, 0, 193.5],
+      "rotationY": 3.021,
+      "scale": 1.139,
+      "params": {
+        "model": "cottage_yellow"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_033",
+      "type": "model",
+      "position": [-726.7, 0, 193.3],
+      "rotationY": -1.138,
+      "scale": 1.241,
+      "params": {
+        "model": "cottage_dormer"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_034",
+      "type": "model",
+      "position": [-730.5, 0, 221],
+      "rotationY": -2.288,
+      "scale": 1.215,
+      "params": {
+        "model": "cottage_teal_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_035",
+      "type": "model",
+      "position": [-757.4, 0, 228.3],
+      "rotationY": 2.845,
+      "scale": 1.242,
+      "params": {
+        "model": "cottage_yellow_dormer"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_036",
+      "type": "model",
+      "position": [-775.3, 0, 207.2],
+      "rotationY": 1.695,
+      "scale": 1.241,
+      "params": {
+        "model": "cottage_teal_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_037",
+      "type": "model",
+      "position": [-1064.2, 0, 58.4],
+      "rotationY": -1.433,
+      "scale": 1.252,
+      "params": {
+        "model": "cottage_yellow"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_038",
+      "type": "model",
+      "position": [-1059.9, 0, 28.9],
+      "rotationY": -1.679,
+      "scale": 1.189,
+      "params": {
+        "model": "cottage_green_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_039",
+      "type": "model",
+      "position": [-1093.1, 0, 76.4],
+      "rotationY": 1.59,
+      "scale": 1.123,
+      "params": {
+        "model": "cottage_stone_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_040",
+      "type": "model",
+      "position": [-1094.4, 0, 46.1],
+      "rotationY": 1.49,
+      "scale": 1.122,
+      "params": {
+        "model": "cottage_stone"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_041",
+      "type": "model",
+      "position": [-1094.3, 0, 16.3],
+      "rotationY": 1.446,
+      "scale": 1.276,
+      "params": {
+        "model": "cottage_teal_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_042",
+      "type": "model",
+      "position": [-890.2, 0, 62.1],
+      "rotationY": -1.576,
+      "scale": 1.257,
+      "params": {
+        "model": "cottage_stone"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_043",
+      "type": "model",
+      "position": [-889, 0, 31.8],
+      "rotationY": -1.393,
+      "scale": 1.239,
+      "params": {
+        "model": "cottage_dormer"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_044",
+      "type": "model",
+      "position": [-897.7, 0, 5.6],
+      "rotationY": -1.268,
+      "scale": 1.192,
+      "params": {
+        "model": "cottage_red"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_045",
+      "type": "model",
+      "position": [-912.6, 0, -29.1],
+      "rotationY": -0.921,
+      "scale": 1.261,
+      "params": {
+        "model": "cottage_teal_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_046",
+      "type": "model",
+      "position": [-934.9, 0, -52.8],
+      "rotationY": -0.757,
+      "scale": 1.286,
+      "params": {
+        "model": "cottage_stone_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_047",
+      "type": "model",
+      "position": [-963.2, 0, -72.1],
+      "rotationY": -0.464,
+      "scale": 1.171,
+      "params": {
+        "model": "cottage_dormer"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_048",
+      "type": "model",
+      "position": [-933.3, 0, 5.8],
+      "rotationY": 1.957,
+      "scale": 1.153,
+      "params": {
+        "model": "cottage_yellow"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_049",
+      "type": "model",
+      "position": [-945.8, 0, -17.5],
+      "rotationY": 2.312,
+      "scale": 1.13,
+      "params": {
+        "model": "cottage_red"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_050",
+      "type": "model",
+      "position": [-968.2, 0, -36.9],
+      "rotationY": 2.558,
+      "scale": 1.202,
+      "params": {
+        "model": "cottage_teal_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_051",
+      "type": "model",
+      "position": [-987.8, 0, -47.5],
+      "rotationY": 2.79,
+      "scale": 1.216,
+      "params": {
+        "model": "cottage_stone"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_052",
+      "type": "model",
+      "position": [-948.2, 0, 2.9],
+      "rotationY": 0.014,
+      "scale": 1.178,
+      "params": {
+        "model": "townhouse_brick"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_053",
+      "type": "model",
+      "position": [-810.1, 0, 67.2],
+      "rotationY": -1.584,
+      "scale": 1.239,
+      "params": {
+        "model": "cottage_dormer"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_054",
+      "type": "model",
+      "position": [-811.5, 0, 38.1],
+      "rotationY": -1.687,
+      "scale": 1.263,
+      "params": {
+        "model": "townhouse_brick"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_055",
+      "type": "model",
+      "position": [-807.6, 0, 7.4],
+      "rotationY": -1.771,
+      "scale": 1.227,
+      "params": {
+        "model": "cottage_yellow"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_056",
+      "type": "model",
+      "position": [-797.7, 0, -19.8],
+      "rotationY": -2.032,
+      "scale": 1.255,
+      "params": {
+        "model": "cottage_yellow_dormer"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_057",
+      "type": "model",
+      "position": [-785.9, 0, -45.6],
+      "rotationY": -2.012,
+      "scale": 1.25,
+      "params": {
+        "model": "cottage_yellow_dormer"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_058",
+      "type": "model",
+      "position": [-844.8, 0, 61.8],
+      "rotationY": 1.637,
+      "scale": 1.178,
+      "params": {
+        "model": "cottage_yellow_dormer"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_059",
+      "type": "model",
+      "position": [-843.4, 0, 26.1],
+      "rotationY": 1.456,
+      "scale": 1.143,
+      "params": {
+        "model": "cottage_blue"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_060",
+      "type": "model",
+      "position": [-840.9, 0, -6.7],
+      "rotationY": 1.318,
+      "scale": 1.23,
+      "params": {
+        "model": "cottage_stone_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_061",
+      "type": "model",
+      "position": [-818.4, 0, -53.5],
+      "rotationY": 1.134,
+      "scale": 1.201,
+      "params": {
+        "model": "cottage_stone_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_062",
+      "type": "model",
+      "position": [-897.3, 0, -37.4],
+      "rotationY": -2.757,
+      "scale": 1.229,
+      "params": {
+        "model": "cottage_blue"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_063",
+      "type": "model",
+      "position": [-875.7, 0, -41.8],
+      "rotationY": -3.108,
+      "scale": 1.245,
+      "params": {
+        "model": "cottage_yellow"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_064",
+      "type": "model",
+      "position": [-854.8, 0, -41.2],
+      "rotationY": 2.844,
+      "scale": 1.264,
+      "params": {
+        "model": "cottage_yellow_dormer"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_065",
+      "type": "model",
+      "position": [-837.1, 0, -28.4],
+      "rotationY": 2.523,
+      "scale": 1.281,
+      "params": {
+        "model": "cottage_yellow_dormer"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_066",
+      "type": "model",
+      "position": [-923.5, 0, -64.5],
+      "rotationY": 0.547,
+      "scale": 1.243,
+      "params": {
+        "model": "cottage_teal_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_067",
+      "type": "model",
+      "position": [-891, 0, -73.5],
+      "rotationY": 0.189,
+      "scale": 1.238,
+      "params": {
+        "model": "cottage_stone"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_068",
+      "type": "model",
+      "position": [-857.4, 0, -76.2],
+      "rotationY": -0.166,
+      "scale": 1.164,
+      "params": {
+        "model": "cottage_yellow_dormer"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_069",
+      "type": "model",
+      "position": [-859.8, 0, -93.4],
+      "rotationY": -1.604,
+      "scale": 1.188,
+      "params": {
+        "model": "cottage_yellow"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_070",
+      "type": "model",
+      "position": [-890.2, 0, -90.7],
+      "rotationY": 1.548,
+      "scale": 1.232,
+      "params": {
+        "model": "cottage_blue"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_071",
+      "type": "model",
+      "position": [-1000.2, 0, 117.8],
+      "rotationY": 1.488,
+      "scale": 1.215,
+      "params": {
+        "model": "cottage_red"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_072",
+      "type": "model",
+      "position": [-1005.2, 0, 147.2],
+      "rotationY": 1.356,
+      "scale": 1.228,
+      "params": {
+        "model": "cottage_blue"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_073",
+      "type": "model",
+      "position": [-1015.7, 0, 171.5],
+      "rotationY": 0.988,
+      "scale": 1.198,
+      "params": {
+        "model": "cottage_yellow"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_074",
+      "type": "model",
+      "position": [-1032.7, 0, 188.6],
+      "rotationY": 0.58,
+      "scale": 1.218,
+      "params": {
+        "model": "cottage_teal_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_075",
+      "type": "model",
+      "position": [-967.1, 0, 117.3],
+      "rotationY": -1.634,
+      "scale": 1.27,
+      "params": {
+        "model": "cottage_stone"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_076",
+      "type": "model",
+      "position": [-971, 0, 148.6],
+      "rotationY": -1.743,
+      "scale": 1.143,
+      "params": {
+        "model": "cottage_green_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_077",
+      "type": "model",
+      "position": [-985, 0, 183.5],
+      "rotationY": -2.079,
+      "scale": 1.226,
+      "params": {
+        "model": "cottage_teal_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_078",
+      "type": "model",
+      "position": [-1008.8, 0, 210.2],
+      "rotationY": -2.493,
+      "scale": 1.147,
+      "params": {
+        "model": "cottage_teal_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_079",
+      "type": "model",
+      "position": [-967.8, 0, 183.7],
+      "rotationY": 2.934,
+      "scale": 1.276,
+      "params": {
+        "model": "cottage_dormer"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_080",
+      "type": "model",
+      "position": [-934.8, 0, 184.9],
+      "rotationY": 3.089,
+      "scale": 1.262,
+      "params": {
+        "model": "cottage_dormer"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_081",
+      "type": "model",
+      "position": [-955.1, 0, 151.2],
+      "rotationY": -0.234,
+      "scale": 1.284,
+      "params": {
+        "model": "cottage_teal_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_082",
+      "type": "model",
+      "position": [-898.2, 0, 111.8],
+      "rotationY": 1.55,
+      "scale": 1.176,
+      "params": {
+        "model": "cottage_green_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_083",
+      "type": "model",
+      "position": [-889.3, 0, 201.6],
+      "rotationY": 1.806,
+      "scale": 1.24,
+      "params": {
+        "model": "cottage_dormer"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_084",
+      "type": "model",
+      "position": [-879.6, 0, 233.6],
+      "rotationY": 1.856,
+      "scale": 1.172,
+      "params": {
+        "model": "townhouse_blue"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_085",
+      "type": "model",
+      "position": [-863, 0, 112.7],
+      "rotationY": -1.591,
+      "scale": 1.145,
+      "params": {
+        "model": "cottage_red"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_086",
+      "type": "model",
+      "position": [-864.3, 0, 137],
+      "rotationY": -1.452,
+      "scale": 1.271,
+      "params": {
+        "model": "cottage_stone_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_087",
+      "type": "model",
+      "position": [-860.1, 0, 161.5],
+      "rotationY": -1.442,
+      "scale": 1.254,
+      "params": {
+        "model": "cottage_stone_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_088",
+      "type": "model",
+      "position": [-855.7, 0, 189.4],
+      "rotationY": -1.355,
+      "scale": 1.219,
+      "params": {
+        "model": "cottage_dormer"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_089",
+      "type": "model",
+      "position": [-847.4, 0, 217.1],
+      "rotationY": -1.281,
+      "scale": 1.167,
+      "params": {
+        "model": "cottage_stone_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_090",
+      "type": "model",
+      "position": [-839.1, 0, 186.4],
+      "rotationY": -3.031,
+      "scale": 1.291,
+      "params": {
+        "model": "cottage_red"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_091",
+      "type": "model",
+      "position": [-844.5, 0, 154.4],
+      "rotationY": 0.117,
+      "scale": 1.128,
+      "params": {
+        "model": "cottage_dormer"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_092",
+      "type": "model",
+      "position": [-785.1, 0, 119],
+      "rotationY": 1.592,
+      "scale": 1.149,
+      "params": {
+        "model": "cottage_yellow"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_093",
+      "type": "model",
+      "position": [-753.5, 0, 115.1],
+      "rotationY": -1.615,
+      "scale": 1.206,
+      "params": {
+        "model": "cottage_blue"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_094",
+      "type": "model",
+      "position": [-749.1, 0, 137.7],
+      "rotationY": -1.355,
+      "scale": 1.247,
+      "params": {
+        "model": "cottage_teal_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_095",
+      "type": "model",
+      "position": [-743.6, 0, 162],
+      "rotationY": -1.35,
+      "scale": 1.148,
+      "params": {
+        "model": "cottage_teal_porch"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_096",
+      "type": "model",
+      "position": [-1083.8, 0, 113.7],
+      "rotationY": 3.092,
+      "scale": 1.168,
+      "params": {
+        "model": "cottage_stone"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_097",
+      "type": "model",
+      "position": [-1049.7, 0, 116.2],
+      "rotationY": -3.095,
+      "scale": 1.206,
+      "params": {
+        "model": "cottage_blue"
+      }
+    },
+    {
+      "area": "town",
+      "id": "house_098",
+      "type": "model",
+      "position": [-1066.4, 0, 74.1],
+      "rotationY": -0.001,
+      "scale": 1.199,
+      "params": {
+        "model": "cottage_blue"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_001",
+      "type": "model",
+      "position": [-1094.4, 0, 99.6],
+      "rotationY": -1.636,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_002",
+      "type": "model",
+      "position": [-1072.1, 0, 100.6],
+      "rotationY": -1.588,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_003",
+      "type": "model",
+      "position": [-1049.8, 0, 100.3],
+      "rotationY": -1.524,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_004",
+      "type": "model",
+      "position": [-1027.7, 0, 99],
+      "rotationY": -1.503,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_005",
+      "type": "model",
+      "position": [-1005.8, 0, 97.4],
+      "rotationY": -1.503,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_006",
+      "type": "model",
+      "position": [-961.9, 0, 95.1],
+      "rotationY": -1.524,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_007",
+      "type": "model",
+      "position": [-940, 0, 94],
+      "rotationY": -1.524,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_008",
+      "type": "model",
+      "position": [-918, 0, 93.1],
+      "rotationY": -1.535,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_009",
+      "type": "model",
+      "position": [-896.2, 0, 92.5],
+      "rotationY": -1.554,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_010",
+      "type": "model",
+      "position": [-852.6, 0, 93.4],
+      "rotationY": -1.633,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_011",
+      "type": "model",
+      "position": [-809.1, 0, 97.2],
+      "rotationY": -1.679,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_012",
+      "type": "model",
+      "position": [-787.2, 0, 99.7],
+      "rotationY": -1.682,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_013",
+      "type": "model",
+      "position": [-743.7, 0, 105],
+      "rotationY": -1.705,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_014",
+      "type": "model",
+      "position": [-721.9, 0, 108],
+      "rotationY": -1.712,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "bush_015",
+      "type": "model",
+      "position": [-1028.7, 0, 99.6],
+      "rotationY": 3.95,
+      "scale": 1,
+      "params": {
+        "model": "bush"
+      }
+    },
+    {
+      "area": "town",
+      "id": "trash_A_016",
+      "type": "model",
+      "position": [-1023.7, 0, 99],
+      "rotationY": 4.193,
+      "scale": 1,
+      "params": {
+        "model": "trash_A"
+      }
+    },
+    {
+      "area": "town",
+      "id": "bush_017",
+      "type": "model",
+      "position": [-1015.7, 0, 98.7],
+      "rotationY": 3.684,
+      "scale": 1,
+      "params": {
+        "model": "bush"
+      }
+    },
+    {
+      "area": "town",
+      "id": "bush_018",
+      "type": "model",
+      "position": [-1010.7, 0, 98.3],
+      "rotationY": 3.972,
+      "scale": 1,
+      "params": {
+        "model": "bush"
+      }
+    },
+    {
+      "area": "town",
+      "id": "trash_A_019",
+      "type": "model",
+      "position": [-1003.7, 0, 97.7],
+      "rotationY": 0.63,
+      "scale": 1,
+      "params": {
+        "model": "trash_A"
+      }
+    },
+    {
+      "area": "town",
+      "id": "bush_021",
+      "type": "model",
+      "position": [-960.9, 0, 95.6],
+      "rotationY": 4.571,
+      "scale": 1,
+      "params": {
+        "model": "bush"
+      }
+    },
+    {
+      "area": "town",
+      "id": "trash_A_026",
+      "type": "model",
+      "position": [-834.8, 0, 95],
+      "rotationY": 5.924,
+      "scale": 1,
+      "params": {
+        "model": "trash_A"
+      }
+    },
+    {
+      "area": "town",
+      "id": "trash_A_028",
+      "type": "model",
+      "position": [-809.1, 0, 97.6],
+      "rotationY": 3.246,
+      "scale": 1,
+      "params": {
+        "model": "trash_A"
+      }
+    },
+    {
+      "area": "town",
+      "id": "trash_A_029",
+      "type": "model",
+      "position": [-789.2, 0, 99.8],
+      "rotationY": 0.918,
+      "scale": 1,
+      "params": {
+        "model": "trash_A"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_030",
+      "type": "model",
+      "position": [-1093.6, 0, 88.5],
+      "rotationY": 1.506,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_031",
+      "type": "model",
+      "position": [-1050.3, 0, 89.2],
+      "rotationY": 1.617,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_032",
+      "type": "model",
+      "position": [-1028.5, 0, 87.9],
+      "rotationY": 1.638,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_033",
+      "type": "model",
+      "position": [-1006.5, 0, 86.4],
+      "rotationY": 1.638,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_034",
+      "type": "model",
+      "position": [-962.5, 0, 84],
+      "rotationY": 1.618,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_035",
+      "type": "model",
+      "position": [-940.5, 0, 82.9],
+      "rotationY": 1.617,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_036",
+      "type": "model",
+      "position": [-918.4, 0, 82],
+      "rotationY": 1.607,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_037",
+      "type": "model",
+      "position": [-896.4, 0, 81.4],
+      "rotationY": 1.588,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_038",
+      "type": "model",
+      "position": [-874.1, 0, 81.4],
+      "rotationY": 1.551,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_039",
+      "type": "model",
+      "position": [-851.9, 0, 82.3],
+      "rotationY": 1.509,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_040",
+      "type": "model",
+      "position": [-807.9, 0, 86.2],
+      "rotationY": 1.462,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_041",
+      "type": "model",
+      "position": [-786, 0, 88.6],
+      "rotationY": 1.46,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_042",
+      "type": "model",
+      "position": [-764.1, 0, 91.1],
+      "rotationY": 1.448,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_043",
+      "type": "model",
+      "position": [-742.2, 0, 94],
+      "rotationY": 1.436,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_044",
+      "type": "model",
+      "position": [-720.3, 0, 97],
+      "rotationY": 1.43,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "bush_045",
+      "type": "model",
+      "position": [-887.3, 0, 80.7],
+      "rotationY": 1.532,
+      "scale": 1,
+      "params": {
+        "model": "bush"
+      }
+    },
+    {
+      "area": "town",
+      "id": "firehydrant_050",
+      "type": "model",
+      "position": [-1073.1, 0, 78],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "model": "firehydrant"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_051",
+      "type": "model",
+      "position": [-1081.5, 0, 69.3],
+      "rotationY": -3.035,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_052",
+      "type": "model",
+      "position": [-1074.6, 0, 31.6],
+      "rotationY": -0.102,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "firehydrant_053",
+      "type": "model",
+      "position": [-901.3, 0, 70],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "model": "firehydrant"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_054",
+      "type": "model",
+      "position": [-909.2, 0, 61.1],
+      "rotationY": 3.136,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_055",
+      "type": "model",
+      "position": [-905.5, 0, 22.7],
+      "rotationY": 0.214,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_056",
+      "type": "model",
+      "position": [-925.2, 0, -10.2],
+      "rotationY": -2.593,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_057",
+      "type": "model",
+      "position": [-944.2, 0, -43.5],
+      "rotationY": 0.814,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_058",
+      "type": "model",
+      "position": [-980.1, 0, -57.5],
+      "rotationY": -1.954,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "firehydrant_059",
+      "type": "model",
+      "position": [-929.3, 0, 12.7],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "model": "firehydrant"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_060",
+      "type": "model",
+      "position": [-936.9, 0, 22],
+      "rotationY": -1.493,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "firehydrant_061",
+      "type": "model",
+      "position": [-824.2, 0, 73],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "model": "firehydrant"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_062",
+      "type": "model",
+      "position": [-831.8, 0, 63.8],
+      "rotationY": -3.103,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_063",
+      "type": "model",
+      "position": [-823.7, 0, 26.3],
+      "rotationY": -0.118,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_064",
+      "type": "model",
+      "position": [-823, 0, -12.5],
+      "rotationY": 2.781,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_065",
+      "type": "model",
+      "position": [-799.9, 0, -44],
+      "rotationY": -0.435,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "firehydrant_066",
+      "type": "model",
+      "position": [-921.4, 0, -38.7],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "model": "firehydrant"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_067",
+      "type": "model",
+      "position": [-918.8, 0, -50.4],
+      "rotationY": 2.147,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_068",
+      "type": "model",
+      "position": [-880.8, 0, -55.9],
+      "rotationY": -1.472,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_069",
+      "type": "model",
+      "position": [-842.6, 0, -57.9],
+      "rotationY": 1.197,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "firehydrant_070",
+      "type": "model",
+      "position": [-870, 0, -77.2],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "model": "firehydrant"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_071",
+      "type": "model",
+      "position": [-878.6, 0, -85.7],
+      "rotationY": -3.071,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "firehydrant_072",
+      "type": "model",
+      "position": [-988.2, 0, 107.7],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "model": "firehydrant"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_073",
+      "type": "model",
+      "position": [-980.5, 0, 116.8],
+      "rotationY": -0.063,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_074",
+      "type": "model",
+      "position": [-1004.6, 0, 190.1],
+      "rotationY": -0.739,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_075",
+      "type": "model",
+      "position": [-1039.8, 0, 205.5],
+      "rotationY": 1.945,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "firehydrant_076",
+      "type": "model",
+      "position": [-976.3, 0, 167],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "model": "firehydrant"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_077",
+      "type": "model",
+      "position": [-965.6, 0, 161.8],
+      "rotationY": 1.337,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "firehydrant_078",
+      "type": "model",
+      "position": [-884.4, 0, 103.8],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "model": "firehydrant"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_079",
+      "type": "model",
+      "position": [-876.7, 0, 113],
+      "rotationY": -0.02,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_080",
+      "type": "model",
+      "position": [-882.4, 0, 151.2],
+      "rotationY": -3.022,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_081",
+      "type": "model",
+      "position": [-869.7, 0, 187.7],
+      "rotationY": 0.194,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_082",
+      "type": "model",
+      "position": [-867.1, 0, 226.1],
+      "rotationY": -2.852,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "firehydrant_083",
+      "type": "model",
+      "position": [-858, 0, 177.6],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "model": "firehydrant"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_084",
+      "type": "model",
+      "position": [-850.2, 0, 168.4],
+      "rotationY": 1.707,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "firehydrant_085",
+      "type": "model",
+      "position": [-774.2, 0, 112.8],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "model": "firehydrant"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_086",
+      "type": "model",
+      "position": [-766.3, 0, 121.8],
+      "rotationY": 0.101,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "streetlight_087",
+      "type": "model",
+      "position": [-765.5, 0, 160.1],
+      "rotationY": -2.927,
+      "scale": 1,
+      "params": {
+        "model": "streetlight"
+      }
+    },
+    {
+      "area": "town",
+      "id": "sign_stop_088",
+      "type": "model",
+      "position": [-1081.6, 0, 80.7],
+      "rotationY": 3.089,
+      "scale": 1,
+      "params": {
+        "model": "sign_stop"
+      }
+    },
+    {
+      "area": "town",
+      "id": "sign_stop_089",
+      "type": "model",
+      "position": [-909.6, 0, 73.2],
+      "rotationY": -3.113,
+      "scale": 1,
+      "params": {
+        "model": "sign_stop"
+      }
+    },
+    {
+      "area": "town",
+      "id": "sign_stop_090",
+      "type": "model",
+      "position": [-832.8, 0, 75.3],
+      "rotationY": 3.047,
+      "scale": 1,
+      "params": {
+        "model": "sign_stop"
+      }
+    },
+    {
+      "area": "town",
+      "id": "sign_stop_091",
+      "type": "model",
+      "position": [-979.9, 0, 104.3],
+      "rotationY": 0.06,
+      "scale": 1,
+      "params": {
+        "model": "sign_stop"
+      }
+    },
+    {
+      "area": "town",
+      "id": "sign_stop_092",
+      "type": "model",
+      "position": [-875.9, 0, 100.9],
+      "rotationY": -0.008,
+      "scale": 1,
+      "params": {
+        "model": "sign_stop"
+      }
+    },
+    {
+      "area": "town",
+      "id": "sign_stop_093",
+      "type": "model",
+      "position": [-765.5, 0, 110.7],
+      "rotationY": -0.126,
+      "scale": 1,
+      "params": {
+        "model": "sign_stop"
+      }
+    },
+    {
+      "area": "town",
+      "id": "sign_speed_25_094",
+      "type": "model",
+      "position": [-1125, 0, 98.3],
+      "rotationY": -1.571,
+      "scale": 1,
+      "params": {
+        "model": "sign_speed_25"
+      }
+    },
+    {
+      "area": "town",
+      "id": "sign_speed_25_095",
+      "type": "model",
+      "position": [-666, 0, 102.3],
+      "rotationY": 1.571,
+      "scale": 1,
+      "params": {
+        "model": "sign_speed_25"
+      }
+    },
+    {
+      "area": "town",
+      "id": "sign_stop_096",
+      "type": "model",
+      "position": [-683.3, 0, 100.7],
+      "rotationY": 3.142,
+      "scale": 1,
+      "params": {
+        "model": "sign_stop"
+      }
+    },
+    {
+      "area": "town",
+      "id": "dumpster_097",
+      "type": "model",
+      "position": [-899.4, 0, 105],
+      "rotationY": 1.59,
+      "scale": 1,
+      "params": {
+        "model": "dumpster"
+      }
+    },
+    {
+      "area": "town",
+      "id": "dumpster_098",
+      "type": "model",
+      "position": [-821.7, 0, 108.4],
+      "rotationY": 1.47,
+      "scale": 1,
+      "params": {
+        "model": "dumpster"
+      }
+    },
+    {
+      "area": "town",
+      "id": "dumpster_099",
+      "type": "model",
+      "position": [-959.3, 0, 107.4],
+      "rotationY": 1.618,
+      "scale": 1,
+      "params": {
+        "model": "dumpster"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_003",
+      "type": "model",
+      "position": [-1054.7, 0.1, -27.7],
+      "rotationY": 2.355,
+      "scale": 1,
+      "params": {
+        "model": "car_sedan"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_007",
+      "type": "model",
+      "position": [-1029.4, 0.1, -82.3],
+      "rotationY": 0.767,
+      "scale": 1,
+      "params": {
+        "model": "car_hatchback"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_009",
+      "type": "model",
+      "position": [-1002.3, 0.1, 3.6],
+      "rotationY": 4.005,
+      "scale": 1,
+      "params": {
+        "model": "car_sedan"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_010",
+      "type": "model",
+      "position": [-978.6, 0.1, -1.7],
+      "rotationY": 2.855,
+      "scale": 1,
+      "params": {
+        "model": "car_stationwagon"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_011",
+      "type": "model",
+      "position": [-803.5, 0.1, -89.4],
+      "rotationY": 1.281,
+      "scale": 1,
+      "params": {
+        "model": "car_stationwagon"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_013",
+      "type": "model",
+      "position": [-768.4, 0.1, -92.8],
+      "rotationY": 2.122,
+      "scale": 1,
+      "params": {
+        "model": "car_stationwagon"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_014",
+      "type": "model",
+      "position": [-769.8, 0.1, -73.7],
+      "rotationY": 0.972,
+      "scale": 1,
+      "params": {
+        "model": "car_hatchback"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_016",
+      "type": "model",
+      "position": [-857, 0.1, -115.2],
+      "rotationY": 1.378,
+      "scale": 1,
+      "params": {
+        "model": "car_sedan"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_019",
+      "type": "model",
+      "position": [-1067.7, 0.1, 208.5],
+      "rotationY": 1.391,
+      "scale": 1,
+      "params": {
+        "model": "car_stationwagon"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_022",
+      "type": "model",
+      "position": [-901.1, 0.1, 158.6],
+      "rotationY": 2.09,
+      "scale": 1,
+      "params": {
+        "model": "car_sedan"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_023",
+      "type": "model",
+      "position": [-902.6, 0.1, 182.7],
+      "rotationY": 0.94,
+      "scale": 1,
+      "params": {
+        "model": "car_sedan"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_030",
+      "type": "model",
+      "position": [-783.5, 0.1, 160],
+      "rotationY": -0.962,
+      "scale": 1,
+      "params": {
+        "model": "car_hatchback"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_031",
+      "type": "model",
+      "position": [-785.7, 0.1, 180.2],
+      "rotationY": 1.029,
+      "scale": 1,
+      "params": {
+        "model": "car_stationwagon"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_036",
+      "type": "model",
+      "position": [-767.9, 0.1, 208.7],
+      "rotationY": 4.836,
+      "scale": 1,
+      "params": {
+        "model": "car_sedan"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_037",
+      "type": "model",
+      "position": [-1071.1, 0.1, 56.8],
+      "rotationY": 1.709,
+      "scale": 1,
+      "params": {
+        "model": "car_hatchback"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_038",
+      "type": "model",
+      "position": [-1067, 0.1, 30.4],
+      "rotationY": 1.462,
+      "scale": 1,
+      "params": {
+        "model": "car_stationwagon"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_039",
+      "type": "model",
+      "position": [-1086.4, 0.1, 78.4],
+      "rotationY": 1.59,
+      "scale": 1,
+      "params": {
+        "model": "car_sedan"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_040",
+      "type": "model",
+      "position": [-1088.1, 0.1, 44.5],
+      "rotationY": 1.49,
+      "scale": 1,
+      "params": {
+        "model": "car_sedan"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_043",
+      "type": "model",
+      "position": [-895, 0.1, 35.3],
+      "rotationY": 1.749,
+      "scale": 1,
+      "params": {
+        "model": "car_hatchback"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_048",
+      "type": "model",
+      "position": [-928.3, 0.1, 1.4],
+      "rotationY": 1.957,
+      "scale": 1,
+      "params": {
+        "model": "car_hatchback"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_050",
+      "type": "model",
+      "position": [-962.4, 0.1, -41.4],
+      "rotationY": 2.558,
+      "scale": 1,
+      "params": {
+        "model": "car_sedan"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_053",
+      "type": "model",
+      "position": [-816.6, 0.1, 64.6],
+      "rotationY": 1.558,
+      "scale": 1,
+      "params": {
+        "model": "car_hatchback"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_054",
+      "type": "model",
+      "position": [-818.1, 0.1, 38.4],
+      "rotationY": 1.454,
+      "scale": 1,
+      "params": {
+        "model": "car_stationwagon"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_055",
+      "type": "model",
+      "position": [-814.5, 0.1, 8.5],
+      "rotationY": -1.771,
+      "scale": 1,
+      "params": {
+        "model": "car_stationwagon"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_056",
+      "type": "model",
+      "position": [-802.5, 0.1, -24.9],
+      "rotationY": -2.032,
+      "scale": 1,
+      "params": {
+        "model": "car_stationwagon"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_057",
+      "type": "model",
+      "position": [-790.8, 0.1, -50.7],
+      "rotationY": 1.13,
+      "scale": 1,
+      "params": {
+        "model": "car_hatchback"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_059",
+      "type": "model",
+      "position": [-837.5, 0.1, 28.9],
+      "rotationY": 1.456,
+      "scale": 1,
+      "params": {
+        "model": "car_sedan"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_062",
+      "type": "model",
+      "position": [-902, 0.1, -42.6],
+      "rotationY": 0.384,
+      "scale": 1,
+      "params": {
+        "model": "car_sedan"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_066",
+      "type": "model",
+      "position": [-921.9, 0.1, -57.1],
+      "rotationY": 3.688,
+      "scale": 1,
+      "params": {
+        "model": "car_stationwagon"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_068",
+      "type": "model",
+      "position": [-860.6, 0.1, -70.3],
+      "rotationY": -0.166,
+      "scale": 1,
+      "params": {
+        "model": "car_sedan"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_070",
+      "type": "model",
+      "position": [-883.6, 0.1, -93],
+      "rotationY": 1.548,
+      "scale": 1,
+      "params": {
+        "model": "car_sedan"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_071",
+      "type": "model",
+      "position": [-993.5, 0.1, 116],
+      "rotationY": 4.63,
+      "scale": 1,
+      "params": {
+        "model": "car_sedan"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_078",
+      "type": "model",
+      "position": [-1011.2, 0.1, 203.5],
+      "rotationY": 0.649,
+      "scale": 1,
+      "params": {
+        "model": "car_stationwagon"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_081",
+      "type": "model",
+      "position": [-959.4, 0.1, 157.6],
+      "rotationY": -0.234,
+      "scale": 1,
+      "params": {
+        "model": "car_stationwagon"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_082",
+      "type": "model",
+      "position": [-891.4, 0.1, 114.2],
+      "rotationY": 4.692,
+      "scale": 1,
+      "params": {
+        "model": "car_sedan"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_083",
+      "type": "model",
+      "position": [-883.5, 0.1, 197.7],
+      "rotationY": 4.947,
+      "scale": 1,
+      "params": {
+        "model": "car_hatchback"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_087",
+      "type": "model",
+      "position": [-867.5, 0.1, 159.9],
+      "rotationY": -1.442,
+      "scale": 1,
+      "params": {
+        "model": "car_sedan"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_089",
+      "type": "model",
+      "position": [-853.3, 0.1, 221.1],
+      "rotationY": 1.861,
+      "scale": 1,
+      "params": {
+        "model": "car_sedan"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_090",
+      "type": "model",
+      "position": [-842.5, 0.1, 180],
+      "rotationY": -3.031,
+      "scale": 1,
+      "params": {
+        "model": "car_sedan"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_091",
+      "type": "model",
+      "position": [-845.8, 0.1, 160.9],
+      "rotationY": 3.259,
+      "scale": 1,
+      "params": {
+        "model": "car_stationwagon"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_092",
+      "type": "model",
+      "position": [-778.8, 0.1, 121.1],
+      "rotationY": 4.733,
+      "scale": 1,
+      "params": {
+        "model": "car_sedan"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_095",
+      "type": "model",
+      "position": [-750.7, 0.1, 161.4],
+      "rotationY": -1.35,
+      "scale": 1,
+      "params": {
+        "model": "car_hatchback"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_house_096",
+      "type": "model",
+      "position": [-1081.3, 0.1, 107.5],
+      "rotationY": 6.234,
+      "scale": 1,
+      "params": {
+        "model": "car_hatchback"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_main_19",
+      "type": "model",
+      "position": [-993.9, 0.1, 95],
+      "rotationY": 1.632,
+      "scale": 1,
+      "params": {
+        "model": "car_hatchback"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_main_21",
+      "type": "model",
+      "position": [-955, 0.1, 93],
+      "rotationY": 1.619,
+      "scale": 1,
+      "params": {
+        "model": "car_stationwagon"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_main_22",
+      "type": "model",
+      "position": [-932.1, 0.1, 91.9],
+      "rotationY": 1.615,
+      "scale": 1,
+      "params": {
+        "model": "car_stationwagon"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_main_23",
+      "type": "model",
+      "position": [-867.4, 0.1, 91],
+      "rotationY": 1.539,
+      "scale": 1,
+      "params": {
+        "model": "car_hatchback"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_main_24",
+      "type": "model",
+      "position": [-854.5, 0.1, 91.5],
+      "rotationY": 1.512,
+      "scale": 1,
+      "params": {
+        "model": "car_hatchback"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_main_26",
+      "type": "model",
+      "position": [-816.8, 0.1, 94.7],
+      "rotationY": 1.467,
+      "scale": 1,
+      "params": {
+        "model": "car_hatchback"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_main_45",
+      "type": "model",
+      "position": [-849, 0.1, 84.2],
+      "rotationY": 4.647,
+      "scale": 1,
+      "params": {
+        "model": "car_sedan"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_main_46",
+      "type": "model",
+      "position": [-812, 0.1, 87.5],
+      "rotationY": 4.606,
+      "scale": 1,
+      "params": {
+        "model": "car_hatchback"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_main_47",
+      "type": "model",
+      "position": [-789.1, 0.1, 90],
+      "rotationY": 4.601,
+      "scale": 1,
+      "params": {
+        "model": "car_sedan"
+      }
+    },
+    {
+      "area": "town",
+      "id": "car_main_48",
+      "type": "model",
+      "position": [-778.2, 0.1, 91.2],
+      "rotationY": 4.603,
+      "scale": 1,
+      "params": {
+        "model": "car_sedan"
+      }
+    },
+    {
+      "area": "fire-camp",
+      "id": "cabin",
+      "type": "model",
+      "position": [-452, 0, -154],
+      "rotationY": 1.571,
+      "scale": 1,
+      "params": {
+        "model": "log_cabin"
+      }
+    },
+    {
+      "area": "fire-camp",
+      "id": "landing_cabin",
+      "type": "model",
+      "position": [-417, 0, -240],
+      "rotationY": 1.571,
+      "scale": 1,
+      "params": {
+        "model": "log_cabin"
+      }
+    },
+    {
+      "area": "fire-camp",
+      "id": "fire_road_stop",
+      "type": "model",
+      "position": [-404.6, 0, 96],
+      "rotationY": 3.142,
+      "scale": 1,
+      "params": {
+        "model": "sign_stop"
+      }
+    },
+    {
+      "area": "fire-camp",
+      "id": "fire_road_rough",
+      "type": "model",
+      "position": [-396.2, 0, 86],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "model": "sign_rough_road"
+      }
+    }
+  ],
+  "dressing": {
+    "areas": [
+      {
+        "area": "trail",
+        "id": "summit",
+        "center": [102, -159],
+        "radius": 42,
+        "seed": 31,
+        "clearVegetation": true,
+        "layers": [
+          {
+            "models": {
+              "oak": 1
+            },
+            "clusters": 5,
+            "perCluster": [1, 2],
+            "spread": 8,
+            "scale": [0.5, 0.7],
+            "spacing": 11,
+            "ring": [0.6, 1]
+          },
+          {
+            "models": {
+              "broadleaf": 1
+            },
+            "clusters": 4,
+            "perCluster": [1, 2],
+            "spread": 6,
+            "scale": [0.7, 1],
+            "spacing": 6,
+            "ring": [0.5, 1]
+          },
+          {
+            "models": {
+              "pine": 1
+            },
+            "clusters": 3,
+            "perCluster": [1, 2],
+            "spread": 7,
+            "scale": [1.3, 1.6],
+            "spacing": 8,
+            "ring": [0.75, 1]
+          },
+          {
+            "models": {
+              "granite": 1
+            },
+            "clusters": 6,
+            "perCluster": [2, 4],
+            "spread": 4,
+            "scale": [0.9, 2.2],
+            "spacing": 2.6,
+            "sink": 0.3,
+            "tilt": 0.2,
+            "ring": [0.35, 1]
+          },
+          {
+            "models": {
+              "chaparral": 4,
+              "bushFlowering": 1
+            },
+            "clusters": 22,
+            "perCluster": [3, 6],
+            "spread": 5,
+            "scale": [0.9, 1.5],
+            "spacing": 1.5,
+            "ring": [0.35, 1]
+          },
+          {
+            "models": {
+              "grassWispy": 3,
+              "grassTall": 1
+            },
+            "clusters": 75,
+            "perCluster": [4, 9],
+            "spread": 3,
+            "scale": [0.45, 0.75],
+            "pathMargin": 0.1
+          },
+          {
+            "models": {
+              "poppy": 3,
+              "wildflower": 2
+            },
+            "clusters": 40,
+            "perCluster": [5, 12],
+            "spread": 2.5,
+            "scale": [0.3, 0.46],
+            "pathMargin": 0.2
+          },
+          {
+            "models": {
+              "groundcover": 1
+            },
+            "clusters": 12,
+            "perCluster": [2, 5],
+            "spread": 2,
+            "scale": [0.6, 1]
+          },
+          {
+            "models": {
+              "pebble": 1
+            },
+            "clusters": 20,
+            "perCluster": [2, 5],
+            "spread": 1.5,
+            "scale": [0.8, 1.8],
+            "pathMargin": -0.3
+          }
+        ]
+      },
+      {
+        "area": "trail",
+        "id": "summit_core",
+        "center": [102, -159],
+        "radius": 18,
+        "seed": 33,
+        "layers": [
+          {
+            "models": {
+              "granite": 1
+            },
+            "clusters": 3,
+            "perCluster": [1, 3],
+            "spread": 3,
+            "scale": [0.7, 1.4],
+            "spacing": 2.5,
+            "sink": 0.3,
+            "tilt": 0.2,
+            "ring": [0.6, 1]
+          },
+          {
+            "models": {
+              "chaparral": 3,
+              "bushFlowering": 2
+            },
+            "clusters": 7,
+            "perCluster": [2, 4],
+            "spread": 3,
+            "scale": [0.8, 1.3],
+            "spacing": 1.4,
+            "ring": [0.55, 1]
+          },
+          {
+            "models": {
+              "grassWispy": 3,
+              "grassTall": 1
+            },
+            "clusters": 50,
+            "perCluster": [4, 9],
+            "spread": 2.5,
+            "scale": [0.45, 0.75],
+            "pathMargin": 0.1
+          },
+          {
+            "models": {
+              "poppy": 3,
+              "wildflower": 2
+            },
+            "clusters": 28,
+            "perCluster": [5, 12],
+            "spread": 2.2,
+            "scale": [0.3, 0.46],
+            "pathMargin": 0.2
+          }
+        ]
+      },
+      {
+        "area": "trail",
+        "id": "lakeside",
+        "center": [-60, 60],
+        "radius": 80,
+        "seed": 35,
+        "layers": [
+          {
+            "models": {
+              "oak": 1
+            },
+            "clusters": 4,
+            "perCluster": [1, 1],
+            "spread": 4,
+            "scale": [0.5, 0.7],
+            "spacing": 22,
+            "ring": [0.55, 1]
+          },
+          {
+            "models": {
+              "broadleaf": 1
+            },
+            "clusters": 5,
+            "perCluster": [1, 3],
+            "spread": 6,
+            "scale": [0.7, 1],
+            "spacing": 7,
+            "ring": [0.5, 1]
+          },
+          {
+            "models": {
+              "granite": 1
+            },
+            "clusters": 6,
+            "perCluster": [1, 3],
+            "spread": 3,
+            "scale": [0.8, 1.8],
+            "spacing": 2.5,
+            "sink": 0.3,
+            "tilt": 0.2
+          },
+          {
+            "models": {
+              "chaparral": 3,
+              "bushFlowering": 1
+            },
+            "clusters": 14,
+            "perCluster": [2, 4],
+            "spread": 4,
+            "scale": [0.9, 1.4],
+            "spacing": 1.5
+          },
+          {
+            "models": {
+              "grassWispy": 3,
+              "grassTall": 2
+            },
+            "clusters": 110,
+            "perCluster": [3, 8],
+            "spread": 3,
+            "scale": [0.45, 0.75],
+            "pathMargin": 0.1
+          },
+          {
+            "models": {
+              "poppy": 2,
+              "wildflower": 2
+            },
+            "clusters": 45,
+            "perCluster": [4, 10],
+            "spread": 2.5,
+            "scale": [0.3, 0.46],
+            "pathMargin": 0.2
+          },
+          {
+            "models": {
+              "groundcover": 1
+            },
+            "clusters": 16,
+            "perCluster": [2, 5],
+            "spread": 2,
+            "scale": [0.6, 1]
+          }
+        ]
+      },
+      {
+        "area": "trail",
+        "id": "beetle_snags",
+        "center": [-111, -182],
+        "radius": 60,
+        "seed": 61,
+        "layers": [
+          {
+            "models": {
+              "snag": 1
+            },
+            "clusters": 14,
+            "perCluster": [1, 3],
+            "spread": 10,
+            "scale": [0.9, 1.3],
+            "spacing": 6
+          },
+          {
+            "models": {
+              "grassWispy": 3,
+              "grassTall": 1
+            },
+            "clusters": 30,
+            "perCluster": [3, 7],
+            "spread": 3,
+            "scale": [0.45, 0.75],
+            "pathMargin": 0.1
+          }
+        ]
+      },
+      {
+        "area": "fire-camp",
+        "id": "lakeside_west",
+        "center": [-285, -15],
+        "radius": 70,
+        "seed": 35,
+        "layers": [
+          {
+            "models": {
+              "oak": 1
+            },
+            "clusters": 4,
+            "perCluster": [1, 1],
+            "spread": 4,
+            "scale": [0.5, 0.7],
+            "spacing": 22,
+            "ring": [0.55, 1]
+          },
+          {
+            "models": {
+              "broadleaf": 1
+            },
+            "clusters": 5,
+            "perCluster": [1, 3],
+            "spread": 6,
+            "scale": [0.7, 1],
+            "spacing": 7,
+            "ring": [0.5, 1]
+          },
+          {
+            "models": {
+              "granite": 1
+            },
+            "clusters": 6,
+            "perCluster": [1, 3],
+            "spread": 3,
+            "scale": [0.8, 1.8],
+            "spacing": 2.5,
+            "sink": 0.3,
+            "tilt": 0.2
+          },
+          {
+            "models": {
+              "chaparral": 3,
+              "bushFlowering": 1
+            },
+            "clusters": 14,
+            "perCluster": [2, 4],
+            "spread": 4,
+            "scale": [0.9, 1.4],
+            "spacing": 1.5
+          },
+          {
+            "models": {
+              "grassWispy": 3,
+              "grassTall": 2
+            },
+            "clusters": 110,
+            "perCluster": [3, 8],
+            "spread": 3,
+            "scale": [0.45, 0.75],
+            "pathMargin": 0.1
+          },
+          {
+            "models": {
+              "poppy": 2,
+              "wildflower": 2
+            },
+            "clusters": 45,
+            "perCluster": [4, 10],
+            "spread": 2.5,
+            "scale": [0.3, 0.46],
+            "pathMargin": 0.2
+          },
+          {
+            "models": {
+              "groundcover": 1
+            },
+            "clusters": 16,
+            "perCluster": [2, 5],
+            "spread": 2,
+            "scale": [0.6, 1]
+          }
+        ]
+      }
+    ],
+    "paths": [
+      {
+        "area": "trail",
+        "id": "summit_steps",
+        "path": "trail_main",
+        "seed": 41,
+        "from": 0.95,
+        "to": 1,
+        "spacing": 1.25,
+        "offset": [0, 0.5],
+        "sides": "center",
+        "models": {
+          "steppingStone": 1
+        },
+        "scale": [0.85, 1.2],
+        "sink": 0.02,
+        "jitter": 0.15
+      },
+      {
+        "area": "trail",
+        "id": "trail_flowers",
+        "path": "trail_main",
+        "seed": 42,
+        "from": 0,
+        "to": 1,
+        "spacing": 3.5,
+        "offset": [1.6, 3.2],
+        "chance": 0.55,
+        "models": {
+          "poppy": 3,
+          "wildflower": 2
+        },
+        "scale": [0.3, 0.46],
+        "pathMargin": -0.6
+      },
+      {
+        "area": "trail",
+        "id": "trail_pebbles",
+        "path": "trail_main",
+        "seed": 43,
+        "from": 0.5,
+        "to": 1,
+        "spacing": 2,
+        "offset": [1.1, 1.9],
+        "chance": 0.45,
+        "models": {
+          "pebble": 1
+        },
+        "scale": [0.8, 1.6],
+        "pathMargin": -0.8
+      },
+      {
+        "area": "trail",
+        "id": "shore_reeds",
+        "path": "@lake",
+        "seed": 44,
+        "from": 0,
+        "to": 1,
+        "spacing": 1.4,
+        "offset": [0.6, 4],
+        "chance": 0.8,
+        "models": {
+          "grassTall": 3,
+          "groundcover": 1
+        },
+        "scale": [0.55, 0.9],
+        "pathMargin": 0.3
+      },
+      {
+        "area": "trail",
+        "id": "shore_stones",
+        "path": "@lake",
+        "seed": 45,
+        "from": 0,
+        "to": 1,
+        "spacing": 3.5,
+        "offset": [0.2, 2.5],
+        "chance": 0.45,
+        "models": {
+          "pebble": 3,
+          "granite": 1
+        },
+        "scale": [0.6, 1.4],
+        "sink": 0.15,
+        "pathMargin": 0.3
+      },
+      {
+        "area": "town",
+        "id": "cedar_ct_trees",
+        "path": "cedar_ct",
+        "seed": 90,
+        "from": 0.08,
+        "to": 1,
+        "spacing": 16,
+        "offset": [6.05, 7.25],
+        "sides": "both",
+        "chance": 0.6,
+        "models": {
+          "broadleaf": 3,
+          "oak": 1
+        },
+        "scale": [0.7, 1],
+        "pathMargin": 0.8
+      },
+      {
+        "area": "town",
+        "id": "elm_st_trees",
+        "path": "elm_st",
+        "seed": 91,
+        "from": 0.08,
+        "to": 1,
+        "spacing": 16,
+        "offset": [6.05, 7.25],
+        "sides": "both",
+        "chance": 0.6,
+        "models": {
+          "broadleaf": 3,
+          "oak": 1
+        },
+        "scale": [0.7, 1],
+        "pathMargin": 0.8
+      },
+      {
+        "area": "town",
+        "id": "elm_ct_trees",
+        "path": "elm_ct",
+        "seed": 92,
+        "from": 0.08,
+        "to": 1,
+        "spacing": 16,
+        "offset": [6.05, 7.25],
+        "sides": "both",
+        "chance": 0.6,
+        "models": {
+          "broadleaf": 3,
+          "oak": 1
+        },
+        "scale": [0.7, 1],
+        "pathMargin": 0.8
+      },
+      {
+        "area": "town",
+        "id": "maple_st_trees",
+        "path": "maple_st",
+        "seed": 93,
+        "from": 0.08,
+        "to": 1,
+        "spacing": 16,
+        "offset": [6.05, 7.25],
+        "sides": "both",
+        "chance": 0.6,
+        "models": {
+          "broadleaf": 3,
+          "oak": 1
+        },
+        "scale": [0.7, 1],
+        "pathMargin": 0.8
+      },
+      {
+        "area": "town",
+        "id": "birch_ln_trees",
+        "path": "birch_ln",
+        "seed": 94,
+        "from": 0.08,
+        "to": 1,
+        "spacing": 16,
+        "offset": [6.05, 7.25],
+        "sides": "both",
+        "chance": 0.6,
+        "models": {
+          "broadleaf": 3,
+          "oak": 1
+        },
+        "scale": [0.7, 1],
+        "pathMargin": 0.8
+      },
+      {
+        "area": "town",
+        "id": "aspen_ct_trees",
+        "path": "aspen_ct",
+        "seed": 95,
+        "from": 0.08,
+        "to": 1,
+        "spacing": 16,
+        "offset": [6.05, 7.25],
+        "sides": "both",
+        "chance": 0.6,
+        "models": {
+          "broadleaf": 3,
+          "oak": 1
+        },
+        "scale": [0.7, 1],
+        "pathMargin": 0.8
+      },
+      {
+        "area": "town",
+        "id": "oak_st_trees",
+        "path": "oak_st",
+        "seed": 96,
+        "from": 0.08,
+        "to": 1,
+        "spacing": 16,
+        "offset": [6.05, 7.25],
+        "sides": "both",
+        "chance": 0.6,
+        "models": {
+          "broadleaf": 3,
+          "oak": 1
+        },
+        "scale": [0.7, 1],
+        "pathMargin": 0.8
+      },
+      {
+        "area": "town",
+        "id": "oak_ct_trees",
+        "path": "oak_ct",
+        "seed": 97,
+        "from": 0.08,
+        "to": 1,
+        "spacing": 16,
+        "offset": [6.05, 7.25],
+        "sides": "both",
+        "chance": 0.6,
+        "models": {
+          "broadleaf": 3,
+          "oak": 1
+        },
+        "scale": [0.7, 1],
+        "pathMargin": 0.8
+      },
+      {
+        "area": "town",
+        "id": "pine_st_trees",
+        "path": "pine_st",
+        "seed": 98,
+        "from": 0.08,
+        "to": 1,
+        "spacing": 16,
+        "offset": [6.05, 7.25],
+        "sides": "both",
+        "chance": 0.6,
+        "models": {
+          "broadleaf": 3,
+          "oak": 1
+        },
+        "scale": [0.7, 1],
+        "pathMargin": 0.8
+      },
+      {
+        "area": "town",
+        "id": "pine_ct_trees",
+        "path": "pine_ct",
+        "seed": 99,
+        "from": 0.08,
+        "to": 1,
+        "spacing": 16,
+        "offset": [6.05, 7.25],
+        "sides": "both",
+        "chance": 0.6,
+        "models": {
+          "broadleaf": 3,
+          "oak": 1
+        },
+        "scale": [0.7, 1],
+        "pathMargin": 0.8
+      },
+      {
+        "area": "town",
+        "id": "willow_ct_trees",
+        "path": "willow_ct",
+        "seed": 100,
+        "from": 0.08,
+        "to": 1,
+        "spacing": 16,
+        "offset": [6.05, 7.25],
+        "sides": "both",
+        "chance": 0.6,
+        "models": {
+          "broadleaf": 3,
+          "oak": 1
+        },
+        "scale": [0.7, 1],
+        "pathMargin": 0.8
+      },
+      {
+        "area": "town",
+        "id": "farm_road_verge",
+        "path": "farm_road",
+        "seed": 84,
+        "from": 0,
+        "to": 1,
+        "spacing": 1.6,
+        "offset": [2.2, 3.6],
+        "sides": "both",
+        "chance": 0.5,
+        "models": {
+          "grassWispy": 3,
+          "grassTall": 1
+        },
+        "scale": [0.45, 0.75],
+        "pathMargin": 0.2
+      },
+      {
+        "area": "fire-camp",
+        "id": "shore_reeds",
+        "path": "@lake",
+        "seed": 44,
+        "from": 0,
+        "to": 1,
+        "spacing": 1.4,
+        "offset": [0.6, 4],
+        "chance": 0.8,
+        "models": {
+          "grassTall": 3,
+          "groundcover": 1
+        },
+        "scale": [0.55, 0.9],
+        "pathMargin": 0.3
+      },
+      {
+        "area": "fire-camp",
+        "id": "shore_stones",
+        "path": "@lake",
+        "seed": 45,
+        "from": 0,
+        "to": 1,
+        "spacing": 3.5,
+        "offset": [0.2, 2.5],
+        "chance": 0.45,
+        "models": {
+          "pebble": 3,
+          "granite": 1
+        },
+        "scale": [0.6, 1.4],
+        "sink": 0.15,
+        "pathMargin": 0.3
+      }
+    ]
+  },
+  "markers": [
+    {
+      "area": "trail",
+      "id": "spawn",
+      "kind": "playerSpawn",
+      "position": [147.4, 0, -16.3],
+      "rotationY": 0.308
+    },
+    {
+      "area": "trail",
+      "id": "tower_top",
+      "kind": "arrival",
+      "position": [100.379, 14, -163.692],
+      "rotationY": 2.686
+    },
+    {
+      "area": "trail",
+      "id": "tower_base",
+      "kind": "arrival",
+      "position": [101.165, 0, -165.25],
+      "rotationY": 5.828
+    },
+    {
+      "area": "town",
+      "id": "spawn",
+      "kind": "playerSpawn",
+      "position": [-880, 0, 90.9],
+      "rotationY": 1.577
+    },
+    {
+      "area": "town",
+      "id": "engine_station",
+      "kind": "vehicleSpot",
+      "position": [-1021, 0, 73],
+      "rotationY": -3.142
+    },
+    {
+      "area": "fire-camp",
+      "id": "spawn",
+      "kind": "playerSpawn",
+      "position": [-392, 0, 100],
+      "rotationY": 0.291
+    },
+    {
+      "area": "fire-camp",
+      "id": "engine_landing",
+      "kind": "vehicleSpot",
+      "position": [-388, 0, -247],
+      "rotationY": 0
+    },
+    {
+      "area": "fire-camp",
+      "id": "engine_lake",
+      "kind": "vehicleSpot",
+      "position": [-287, 0, -18],
+      "rotationY": 1.571
+    }
+  ],
+  "triggers": [
+    {
+      "area": "trail",
+      "id": "tower_climb",
+      "shape": "sphere",
+      "position": [99.845, 1, -162.556],
+      "size": [2.5],
+      "tags": ["interact", "goto:tower_top", "prompt:Climb up"]
+    },
+    {
+      "area": "trail",
+      "id": "tower_descend",
+      "shape": "sphere",
+      "position": [100.918, 14.6, -163.428],
+      "size": [2],
+      "tags": ["interact", "goto:tower_base", "prompt:Climb down"]
+    },
+    {
+      "area": "fire-camp",
+      "id": "fire_site",
+      "shape": "sphere",
+      "position": [-398, 1, -263],
+      "size": [14],
+      "tags": ["fireSite"]
     }
   ]
 }

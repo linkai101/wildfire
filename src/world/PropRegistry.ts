@@ -46,9 +46,7 @@ export interface PropDef {
   /**
    * Points (prop-local x, z, before scale) that must stand on the ground, such
    * as a tower's footings: the prop is set at the lowest ground under them, so
-   * none hangs in the air (the footings reach down to hide the rest). Distant
-   * copies keep their true height and get `params.footingDepth`, how far their
-   * footings must reach down to the coarse ground drawn under them.
+   * none hangs in the air (the footings reach down to hide the rest).
    */
   footings?(params: Record<string, unknown>): [number, number][];
   /** See-through parts (window glass) in prop-local space: World draws them with a glass material, without shadows. */

@@ -1,12 +1,16 @@
 /**
- * Top-down map of the playable area only (north = -Z up, east = +X right).
- * Used by the game's debug tools (?debug=1, then M).
+ * Top-down map around the viewer (north = -Z up, east = +X right), the
+ * viewer always in the middle. Used by the game's debug tools (?debug=1,
+ * then M).
  *
- * Three layers, drawn every visible frame:
+ * The walkable world (WorldFields.walkable) and `minimap.margin` around it
+ * are baked once into two images, and each frame draws the window of
+ * `minimap.viewSpan` metres around the viewer from them:
  *  - ground: ground colour, hillshade, contours and the lake, baked from the
- *    same fields the terrain uses (progressively, a few ms per frame)
+ *    same fields the terrain uses (progressively, a few ms per frame, rows
+ *    nearest the viewer first)
  *  - trees and rocks: dots at every vegetation instance (redrawn on rebuild)
- *  - the bounds, the viewer's arrow and view wedge
+ * Over them: the bounds (dashed), the viewer's arrow and view wedge, and a scale bar.
  */
 import { config } from '../config';
 import { hexToSrgb, linearChannelToSrgb, type RGB } from '../art/color';
@@ -18,7 +22,6 @@ import { smoothstep } from '../world/noise';
 export interface MapSource {
   readonly sampler: HeightSampler;
   readonly fields: WorldFields;
-  readonly level: { terrain: { size: number; center?: [number, number] } };
   readonly vegetation: { forEachInstance(fn: (x: number, z: number, rock: boolean) => void): void };
 }
 
@@ -45,15 +48,16 @@ export class Minimap {
   private groundImg: ImageData;
   private trees: HTMLCanvasElement;
   private heights: Float32Array;
-  private bakeRow = 0;
+  /** Rows still to bake, nearest the viewer first (set on the first frame). */
+  private rows: number[] | null = null;
   private baked = false;
   private treesDirty = true;
-  private size: number;
-  private half: number;
-  /** Centre of the mapped square (the playable area). */
-  private cx = 0;
-  private cz = 0;
-  private res: number;
+  /** The baked region's north-west corner (m), size in pixels, and metres per pixel. */
+  private x0: number;
+  private z0: number;
+  private w: number;
+  private h: number;
+  private cell: number;
   private px = 0;
 
   constructor(private src: MapSource) {
@@ -64,11 +68,13 @@ export class Minimap {
       document.head.appendChild(style);
     }
     const m = config.minimap;
-    this.size = src.level.terrain.size;
-    this.half = this.size / 2;
-    [this.cx, this.cz] = src.level.terrain.center ?? [0, 0];
-    this.res = m.resolution;
-    this.heights = new Float32Array(this.res * this.res);
+    const r = src.fields.walkable;
+    this.cell = m.metresPerPixel;
+    this.x0 = r.minX - m.margin;
+    this.z0 = r.minZ - m.margin;
+    this.w = Math.ceil((r.maxX + m.margin - this.x0) / this.cell);
+    this.h = Math.ceil((r.maxZ + m.margin - this.z0) / this.cell);
+    this.heights = new Float32Array(this.w * this.h);
 
     this.el = document.createElement('div');
     this.el.className = 'minimap';
@@ -78,10 +84,13 @@ export class Minimap {
     this.canvas = document.createElement('canvas');
     this.ctx = this.canvas.getContext('2d')!;
     this.ground = document.createElement('canvas');
-    this.ground.width = this.ground.height = this.res;
+    this.ground.width = this.w;
+    this.ground.height = this.h;
     this.groundCtx = this.ground.getContext('2d')!;
-    this.groundImg = this.groundCtx.createImageData(this.res, this.res);
+    this.groundImg = this.groundCtx.createImageData(this.w, this.h);
     this.trees = document.createElement('canvas');
+    this.trees.width = this.w * m.treeScale;
+    this.trees.height = this.h * m.treeScale;
     this.resize();
     this.el.append(this.canvas);
     document.body.appendChild(this.el);
@@ -104,28 +113,31 @@ export class Minimap {
     this.treesDirty = true;
   }
 
-  /** Draw a frame (no-op while hidden). */
-  update(view: MapView | null): void {
+  /** Draw a frame around the viewer (no-op while hidden). */
+  update(view: MapView): void {
     if (this.el.hidden) return;
+    const m = config.minimap;
     this.resize();
-    if (!this.baked) this.bakeSome();
+    if (!this.baked) this.bakeSome(view);
     if (this.treesDirty) this.drawTrees();
     const ctx = this.ctx;
     const S = this.px;
+    const k = S / m.viewSpan;
+    const dpr = S / m.size;
     ctx.imageSmoothingEnabled = true;
-    ctx.clearRect(0, 0, S, S);
-    ctx.drawImage(this.ground, 0, 0, S, S);
-    ctx.drawImage(this.trees, 0, 0);
-    const k = S / this.size;
-    const dpr = S / config.minimap.size;
-    this.drawPlayArea(k, dpr);
-    if (view) this.drawViewer(view, k, dpr);
+    ctx.fillStyle = m.offMapColor;
+    ctx.fillRect(0, 0, S, S);
+    // The window around the viewer, in baked pixels (drawImage clips what falls off the image).
+    const sw = m.viewSpan / this.cell;
+    const sx = (view.x - this.x0) / this.cell - sw / 2;
+    const sz = (view.z - this.z0) / this.cell - sw / 2;
+    ctx.drawImage(this.ground, sx, sz, sw, sw, 0, 0, S, S);
+    const t = m.treeScale;
+    ctx.drawImage(this.trees, sx * t, sz * t, sw * t, sw * t, 0, 0, S, S);
+    const toMap = (x: number, z: number): [number, number] => [(x - view.x) * k + S / 2, (z - view.z) * k + S / 2];
+    this.drawBounds(toMap, dpr);
+    this.drawViewer(view, k, dpr);
     this.drawScale(k, dpr);
-  }
-
-  /** Map pixel (device) for a world point. */
-  private toMap(x: number, z: number, k: number): [number, number] {
-    return [(x - this.cx + this.half) * k, (z - this.cz + this.half) * k];
   }
 
   private resize(): void {
@@ -135,29 +147,29 @@ export class Minimap {
     this.px = px;
     this.canvas.width = this.canvas.height = px;
     this.canvas.style.width = this.canvas.style.height = `${m.size}px`;
-    this.trees.width = this.trees.height = px;
-    this.treesDirty = true;
   }
 
-  /** Bake ground rows until this frame's budget is spent. */
-  private bakeSome(): void {
+  /** Bake ground rows, nearest the viewer first, until this frame's budget is spent. */
+  private bakeSome(view: MapView): void {
     const m = config.minimap;
     const { sampler: s, fields } = this.src;
-    const N = this.res;
-    const cell = this.size / N;
+    const W = this.w;
+    const cell = this.cell;
+    const here = (view.z - this.z0) / cell;
+    const rows = (this.rows ??= Array.from({ length: this.h }, (_, j) => j).sort((a, b) => Math.abs(b - here) - Math.abs(a - here)));
     const data = this.groundImg.data;
     const L = normalize(m.light);
     const water = hexToSrgb(m.waterColor);
     const nrm: [number, number, number] = [0, 1, 0];
     const col: RGB = [0, 0, 0];
     const t0 = performance.now();
-    while (this.bakeRow < N && performance.now() - t0 < m.bakeBudgetMs) {
-      const j = this.bakeRow++;
-      const z = this.cz - this.half + (j + 0.5) * cell;
-      for (let i = 0; i < N; i++) {
-        const x = this.cx - this.half + (i + 0.5) * cell;
+    while (rows.length && performance.now() - t0 < m.bakeBudgetMs) {
+      const j = rows.pop()!;
+      const z = this.z0 + (j + 0.5) * cell;
+      for (let i = 0; i < W; i++) {
+        const x = this.x0 + (i + 0.5) * cell;
         const h = s.height(x, z);
-        this.heights[j * N + i] = h;
+        this.heights[j * W + i] = h;
         s.normal(x, z, cell, nrm);
         fields.groundColor(x, z, h, nrm[1], col);
         // Hillshade relative to flat ground, so level areas keep their true colour.
@@ -175,14 +187,14 @@ export class Minimap {
           g += (water[1] * deep - g) * w;
           b += (water[2] * deep - b) * w;
         }
-        const o = (j * N + i) * 4;
+        const o = (j * W + i) * 4;
         data[o] = r * 255;
         data[o + 1] = g * 255;
         data[o + 2] = b * 255;
         data[o + 3] = 255;
       }
     }
-    if (this.bakeRow >= N) {
+    if (!rows.length) {
       this.drawContours();
       this.baked = true;
     }
@@ -192,18 +204,18 @@ export class Minimap {
   /** Darken pixels where the height crosses a contour step (above water). */
   private drawContours(): void {
     const m = config.minimap;
-    const N = this.res;
+    const W = this.w;
     const H = this.heights;
     const data = this.groundImg.data;
     const wl = this.src.sampler.waterLevel ?? -Infinity;
     const k = 1 - m.contourStrength;
-    for (let j = 0; j < N - 1; j++) {
-      for (let i = 0; i < N - 1; i++) {
-        const h = H[j * N + i];
+    for (let j = 0; j < this.h - 1; j++) {
+      for (let i = 0; i < W - 1; i++) {
+        const h = H[j * W + i];
         if (h < wl) continue;
         const c = Math.floor(h / m.contourStep);
-        if (c === Math.floor(H[j * N + i + 1] / m.contourStep) && c === Math.floor(H[(j + 1) * N + i] / m.contourStep)) continue;
-        const o = (j * N + i) * 4;
+        if (c === Math.floor(H[j * W + i + 1] / m.contourStep) && c === Math.floor(H[(j + 1) * W + i] / m.contourStep)) continue;
+        const o = (j * W + i) * 4;
         data[o] *= k;
         data[o + 1] *= k;
         data[o + 2] *= k;
@@ -215,17 +227,19 @@ export class Minimap {
     this.treesDirty = false;
     const m = config.minimap;
     const ctx = this.trees.getContext('2d')!;
-    const S = this.px;
-    const k = S / this.size;
-    const r = Math.max(0.6, (m.treeDot * S) / this.res);
-    ctx.clearRect(0, 0, S, S);
+    const k = m.treeScale / this.cell;
+    const r = m.treeDot * m.treeScale;
+    const [W, H] = [this.trees.width, this.trees.height];
+    ctx.clearRect(0, 0, W, H);
     const draw = (rock: boolean) => {
       ctx.fillStyle = rock ? m.rockColor : m.treeColor;
       ctx.globalAlpha = rock ? 0.8 : 0.7;
       ctx.beginPath();
       this.src.vegetation.forEachInstance((x, z, isRock) => {
-        if (isRock !== rock || Math.abs(x - this.cx) > this.half || Math.abs(z - this.cz) > this.half) return;
-        const [u, v] = this.toMap(x, z, k);
+        if (isRock !== rock) return;
+        const u = (x - this.x0) * k;
+        const v = (z - this.z0) * k;
+        if (u < -r || v < -r || u > W + r || v > H + r) return;
         ctx.moveTo(u + r, v);
         ctx.arc(u, v, r, 0, Math.PI * 2);
       });
@@ -236,14 +250,12 @@ export class Minimap {
     ctx.globalAlpha = 1;
   }
 
+  /** The viewer, in the middle: arrow and view wedge. */
   private drawViewer(view: MapView, k: number, dpr: number): void {
     const m = config.minimap;
     const ctx = this.ctx;
-    const S = this.px;
-    // Keep the arrow on the map edge when the viewer is outside (free fly).
-    const [u0, v0] = this.toMap(view.x, view.z, k);
-    const u = Math.min(S - 2 * dpr, Math.max(2 * dpr, u0));
-    const v = Math.min(S - 2 * dpr, Math.max(2 * dpr, v0));
+    const u = this.px / 2;
+    const v = this.px / 2;
     const len = Math.hypot(view.fx, view.fz) || 1;
     const fx = view.fx / len;
     const fz = view.fz / len;
@@ -265,18 +277,17 @@ export class Minimap {
     ctx.fill();
   }
 
-  /** 100 m scale bar, bottom left. */
-  /** The play area's edge, dashed (the rest of the square is seen but not walked). */
-  private drawPlayArea(k: number, dpr: number): void {
-    const area = this.src.fields.playArea;
+  /** The bounds' edge (the barrier, or an activity's), dashed. */
+  private drawBounds(toMap: (x: number, z: number) => [number, number], dpr: number): void {
+    const area = this.src.fields.bounds;
     const ctx = this.ctx;
     ctx.save();
-    ctx.strokeStyle = config.minimap.playAreaColor;
+    ctx.strokeStyle = config.minimap.boundsColor;
     ctx.lineWidth = 1.5 * dpr;
     ctx.setLineDash([5 * dpr, 4 * dpr]);
     ctx.beginPath();
     area.forEach(([x, z], i) => {
-      const [mx, my] = this.toMap(x, z, k);
+      const [mx, my] = toMap(x, z);
       if (i === 0) ctx.moveTo(mx, my);
       else ctx.lineTo(mx, my);
     });
@@ -285,6 +296,7 @@ export class Minimap {
     ctx.restore();
   }
 
+  /** 100 m scale bar, bottom left, and north. */
   private drawScale(k: number, dpr: number): void {
     const ctx = this.ctx;
     const S = this.px;

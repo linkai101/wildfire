@@ -173,7 +173,7 @@ describe('FireDirector', () => {
     const events: { type: keyof FireEvents; payload: unknown }[] = [];
     const d = new FireDirector(
       {
-        mapRect: { minX: -100, minZ: -100, maxX: 100, maxZ: 100 },
+        nearRect: { minX: -100, minZ: -100, maxX: 100, maxZ: 100 },
         worldRect: { minX: -1000, minZ: -1000, maxX: 1000, maxZ: 1000 },
         margin: 20,
         farCell: 12,
@@ -225,7 +225,7 @@ describe('FireDirector', () => {
     // The game's own spot fire and debug tool settings: the edge noise carries cells past the radius.
     const f = config.fire;
     const d = new FireDirector({
-      mapRect: { minX: -100, minZ: -100, maxX: 100, maxZ: 100 },
+      nearRect: { minX: -100, minZ: -100, maxX: 100, maxZ: 100 },
       worldRect: { minX: -1000, minZ: -1000, maxX: 1000, maxZ: 1000 },
       margin: f.margin,
       farCell: f.farCell,

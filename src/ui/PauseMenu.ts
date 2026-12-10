@@ -3,23 +3,51 @@
  * pushes the `menu` input context; closing pops it (always balanced).
  *  - Title: the game's name in the middle of the view and "Click to begin".
  *    A click captures the mouse and plays.
- *  - Pause (Esc, or losing the pointer): a card with the basic controls, the
- *    map picker, graphics quality (render scale), volume and mouse sensitivity,
+ *  - Pause (Esc, or losing the pointer): a card with the basic controls,
+ *    graphics quality (src/core/quality.ts), volume and mouse sensitivity,
  *    and Resume, which captures the mouse and plays.
- * Settings persist in localStorage. Picking another map calls `onMap` (the
- * game reloads on it).
+ * Settings persist in localStorage; `applySavedSettings` puts them in the
+ * config before the world is built.
  */
 import { config } from '../config';
+import { applyQuality, matchesQuality, resolveQuality, type QualityLevel } from '../core/quality';
 import type { Input } from '../core/Input';
 import type { ContextToken } from '../core/InputContexts';
-import type { WorldMapEntry } from '../world/worldDef';
 
 const KEY = 'wildfire.settings.v1';
 
 interface Settings {
   volume: number;
   sensitivity: number;
-  renderScale: number;
+  /** A graphics level id (older saves have a renderScale instead). */
+  quality: string;
+}
+
+/** The graphics level in use (set by applySavedSettings and the menu), and the player's own (saved; differs under ?quality=). */
+let currentQuality: QualityLevel | null = null;
+let savedQuality: string = config.graphicsDefault;
+
+function readSettings(): Partial<Settings> & { renderScale?: unknown } {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') as unknown;
+    return s && typeof s === 'object' ? s : {};
+  } catch {
+    return {}; // ignore corrupt settings
+  }
+}
+
+/**
+ * Put the saved settings in the config: volume, sensitivity and the graphics
+ * level (`quality`, from ?quality=, overrides the saved one without saving it).
+ * Call before the stage is built, so the world is built once, at that level.
+ */
+export function applySavedSettings(qualityParam: string | null): void {
+  const s = readSettings();
+  if (typeof s.volume === 'number') config.audio.master = s.volume;
+  if (typeof s.sensitivity === 'number') config.look.sensitivity = s.sensitivity;
+  savedQuality = resolveQuality(config.graphicsQuality, config.graphicsDefault, s).id;
+  currentQuality = resolveQuality(config.graphicsQuality, config.graphicsDefault, s, qualityParam);
+  applyQuality(config, currentQuality.settings);
 }
 
 /** The controls the card lists: [keys, what they do]. */
@@ -41,16 +69,10 @@ export class PauseMenu {
   private token: ContextToken | null = null;
   onResume: () => void = () => {};
   onVolume: (v: number) => void = () => {};
-  onMap: (id: string) => void = () => {};
-  /** The render scale changed (config.render.renderScale is already set). */
-  onRenderScale: () => void = () => {};
+  /** The graphics level changed (its values are already in the config). */
+  onQuality: () => void = () => {};
 
-  constructor(
-    private input: Input,
-    maps: WorldMapEntry[],
-    currentMap: string,
-  ) {
-    this.load();
+  constructor(private input: Input) {
     this.root = document.createElement('div');
     this.root.className = 'pause-menu';
     this.root.innerHTML = `
@@ -84,9 +106,8 @@ export class PauseMenu {
       <div class="card">
         <h1>Paused</h1>
         <div class="controls">${CONTROLS.map(([keys, what]) => `<span class="keys">${keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span><span>${what}</span>`).join('')}</div>
-        ${maps.length > 1 ? `<label>Map <select data-map>${maps.map((m) => `<option value="${m.id}">${m.name}</option>`).join('')}</select></label>` : ''}
         ${config.audio.enabled ? '<label>Volume <input data-k="volume" type="range" min="0" max="1" step="0.01"></label>' : ''}
-        <label>Graphics <select data-quality>${config.graphicsQuality.map((q) => `<option value="${q.renderScale}">${q.name}</option>`).join('')}</select></label>
+        <label>Graphics <select data-quality>${config.graphicsQuality.map((q) => `<option value="${q.id}">${q.name}</option>`).join('')}</select></label>
         <label>Mouse sensitivity <input data-k="sensitivity" type="range" min="0.0006" max="0.006" step="0.0001"></label>
         <button>Resume</button>
       </div>`;
@@ -97,23 +118,22 @@ export class PauseMenu {
     this.root.addEventListener('click', () => {
       if (this.state === 'title') this.close();
     });
-    const pick = this.root.querySelector<HTMLSelectElement>('select[data-map]');
-    if (pick) {
-      pick.value = currentMap;
-      pick.addEventListener('change', () => this.onMap(pick.value));
-    }
     this.quality = this.root.querySelector<HTMLSelectElement>('select[data-quality]')!;
-    // Shown (not pickable) while the render scale is none of the levels (set in the debug panel).
+    // Shown (not pickable) once the debug panel moves a value off the level.
     this.custom = document.createElement('option');
     this.custom.value = 'custom';
     this.custom.disabled = true;
     this.quality.append(this.custom);
     this.refresh();
     this.quality.addEventListener('change', () => {
-      config.render.renderScale = Number(this.quality.value);
+      const level = config.graphicsQuality.find((q) => q.id === this.quality.value);
+      if (!level) return;
+      currentQuality = level;
+      savedQuality = level.id;
+      applyQuality(config, level.settings);
       this.save();
       this.refresh();
-      this.onRenderScale();
+      this.onQuality();
     });
     this.root.querySelectorAll<HTMLInputElement>('input').forEach((el) => {
       const k = el.dataset.k as keyof Settings;
@@ -128,11 +148,10 @@ export class PauseMenu {
 
   /** Re-read the settings shown (the debug panel can change the render scale). */
   refresh(): void {
-    const scale = config.render.renderScale;
-    const level = config.graphicsQuality.find((q) => q.renderScale === scale);
+    const level = currentQuality && matchesQuality(config, currentQuality.settings) ? currentQuality : null;
     this.custom.hidden = !!level;
-    this.custom.textContent = `Custom (${Math.round(scale * 100)}%)`;
-    this.quality.value = level ? String(level.renderScale) : 'custom';
+    this.custom.textContent = `Custom (${Math.round(config.render.renderScale * 100)}%)`;
+    this.quality.value = level ? level.id : 'custom';
   }
 
   get isOpen(): boolean {
@@ -167,19 +186,7 @@ export class PauseMenu {
   }
 
   private settings(): Settings {
-    return { volume: config.audio.master, sensitivity: config.look.sensitivity, renderScale: config.render.renderScale };
-  }
-
-  private load(): void {
-    try {
-      const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Settings> | null;
-      if (!s) return;
-      if (typeof s.volume === 'number') config.audio.master = s.volume;
-      if (typeof s.sensitivity === 'number') config.look.sensitivity = s.sensitivity;
-      if (typeof s.renderScale === 'number' && config.graphicsQuality.some((q) => q.renderScale === s.renderScale)) config.render.renderScale = s.renderScale;
-    } catch {
-      /* ignore corrupt settings */
-    }
+    return { volume: config.audio.master, sensitivity: config.look.sensitivity, quality: savedQuality };
   }
 
   private save(): void {

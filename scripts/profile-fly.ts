@@ -1,10 +1,11 @@
 /**
- * Fly-through profiler: opens a map headless, flies the free camera along a
+ * Fly-through profiler: opens the game headless, flies the free camera over an area (--map) along a
  * straight line at debug fast-fly speed and reports frame times plus the time
  * spent in each world system's per-frame update (worst frame and total).
  *
  *   node scripts/profile-fly.ts                       town, 108 m/s, 30 m up
  *   node scripts/profile-fly.ts --map trail --speed 18 --height 4 --seconds 8
+ *   node scripts/profile-fly.ts --quality low         at a graphics level (default high)
  */
 import { readFileSync } from 'node:fs';
 import { createServer } from 'vite';
@@ -20,9 +21,11 @@ const map = arg('map', 'town');
 const speed = Number(arg('speed', '108'));
 const height = Number(arg('height', '30'));
 const seconds = Number(arg('seconds', '8'));
-const level = JSON.parse(readFileSync(`${root}src/data/maps/${map}.json`, 'utf8'));
-const [cx, cz] = level.terrain.center as [number, number];
-const half = level.terrain.size / 2 - 20;
+const quality = arg('quality', 'high');
+const area = (JSON.parse(readFileSync(`${root}src/data/world.json`, 'utf8')).areas as { id: string; center?: [number, number]; size: number }[]).find((a) => a.id === map);
+if (!area) throw new Error(`No area "${map}" in src/data/world.json`);
+const [cx, cz] = area.center ?? [0, 0];
+const half = area.size / 2 - 20;
 
 const server = await createServer({ root, server: { port: 5198, strictPort: false }, logLevel: 'error' });
 await server.listen();
@@ -31,9 +34,16 @@ const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gp
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 try {
-  await page.goto(`${url}?map=${map}&debug=1`);
+  await page.goto(`${url}?debug=1&quality=${quality}`);
   await page.waitForFunction(() => (window as unknown as { __gameReady?: boolean }).__gameReady === true, null, { timeout: 120_000 });
-  await page.waitForTimeout(1500);
+  // Start over the area, and let what is around the camera stream in first.
+  await page.evaluate(({ x, z, height }) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const g = (window as any).__game;
+    g.menu?.close?.();
+    g.rig.setFreePose(x, g.world.sampler.height(x, z) + height, z, Math.PI / 2, -0.15);
+  }, { x: cx - half, z: cz - half * 0.35, height });
+  await page.waitForTimeout(3000);
   const report = await page.evaluate(
     async ({ cx, cz, half, speed, height, seconds }) => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -52,6 +62,8 @@ try {
           return r;
         };
       };
+      wrap('terrain', w.terrain, 'update');
+      wrap('terrainReceive', w.terrain, 'receive');
       wrap('vegetation', w.vegetation, 'update');
       wrap('dressing', w.dressing, 'update');
       wrap('grass', w.grass, 'update');
@@ -89,6 +101,7 @@ try {
         p95: pct(0.95),
         p99: pct(0.99),
         max: sorted[sorted.length - 1],
+        worstAt: (frames.slice(0, frames.indexOf(sorted[sorted.length - 1])).reduce((a, b) => a + b, 0) / 1000),
         over33: frames.filter((f) => f > 33).length,
         timers,
       };
@@ -97,7 +110,7 @@ try {
   );
   const f = (v: number) => v.toFixed(1).padStart(7);
   console.log(`${map}: ${report.frames} frames at ${speed} m/s, ${height} m up`);
-  console.log(`frame ms  mean ${f(report.mean)}  p50 ${f(report.p50)}  p95 ${f(report.p95)}  p99 ${f(report.p99)}  max ${f(report.max)}  frames >33 ms: ${report.over33}`);
+  console.log(`frame ms  mean ${f(report.mean)}  p50 ${f(report.p50)}  p95 ${f(report.p95)}  p99 ${f(report.p99)}  max ${f(report.max)}  frames >33 ms: ${report.over33}  (worst at ${f(report.worstAt)} s)`);
   for (const [k, t] of Object.entries(report.timers)) console.log(`  ${k.padEnd(18)} total ${f(t.total)} ms   worst frame ${f(t.max)} ms   per frame ${f(t.total / report.frames)}`);
 } finally {
   await browser.close();

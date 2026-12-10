@@ -1,19 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import worldData from '../src/data/world.json';
 import { config } from '../src/config';
 import { HeightSampler } from '../src/world/HeightSampler';
 import { inRect, playableRect, rectDistance, type Level } from '../src/world/levelTypes';
 import { validateLevel } from '../src/world/levelValidate';
 import { Terrain } from '../src/world/Terrain';
-import { composeWorld, mapUrl, mergeGround, requestedMap, validateWorld, type WorldDef } from '../src/world/worldDef';
+import { siteArea, validateWorld, worldSite } from '../src/world/worldDef';
 import { playAreaOf, pointInPolygon } from '../src/world/playArea';
 import { LakeShape } from '../src/world/lakeShape';
-import { townModels } from '../src/world/town/townManifest';
 
-const files = import.meta.glob('../src/data/maps/*.json', { eager: true, import: 'default' }) as Record<string, Level>;
-const maps: Record<string, Level> = {};
-for (const [p, l] of Object.entries(files)) maps[p.split('/').pop()!.replace('.json', '')] = l;
-const world = worldData as unknown as WorldDef;
+import { maps, world, worldDoc } from './worldData';
+import { areaOf, joinWorld, splitWorld, validateWorldDoc, worldLevel } from '../src/world/worldDoc';
 
 /** A minimal level for unit tests: `size` metres square around `center`. */
 function lvl(center: [number, number], size: number, paths: Level['paths'] = []): Level {
@@ -52,18 +48,6 @@ describe('validateWorld', () => {
     expect(errs).toMatch(/lower-case/);
     expect(errs).toMatch(/needs a name/);
     expect(errs).toMatch(/world.start/);
-  });
-  it('an in-game map pick holds until ?map= changes', () => {
-    expect(requestedMap(null, null)).toBe(null);
-    expect(requestedMap('town', null)).toBe('town');
-    expect(requestedMap(null, { map: 'fire-camp', from: null })).toBe('fire-camp');
-    expect(requestedMap('town', { map: 'fire-camp', from: 'town' })).toBe('fire-camp');
-    expect(requestedMap('trail', { map: 'fire-camp', from: 'town' })).toBe('trail');
-  });
-
-  it('mapUrl sets ?map= and keeps the other parameters', () => {
-    expect(mapUrl('http://x/?debug=1&map=a', 'b')).toBe('http://x/?debug=1&map=b');
-    expect(mapUrl('http://x/', 'town')).toBe('http://x/?map=town');
   });
 });
 
@@ -112,12 +96,13 @@ describe('smoothed path profiles', () => {
 });
 
 describe('the maps', () => {
-  it('every listed map has a valid file and world.json validates', () => {
+  it('every listed map has a valid level and world.json validates', () => {
+    expect(validateWorldDoc(worldDoc)).toEqual([]);
     for (const m of world.maps) {
       expect(maps[m.id], m.id).toBeDefined();
       expect(validateLevel(maps[m.id]), m.id).toEqual([]);
     }
-    expect(validateWorld(worldData, maps)).toEqual([]);
+    expect(validateWorld(world, maps)).toEqual([]);
   });
 
   it('each map is a whole number of terrain chunks, with a player spawn inside its play area', () => {
@@ -163,80 +148,87 @@ describe('the maps', () => {
   });
 });
 
-describe('composing the world', () => {
-  const patch = (id: number) => ({ kind: 'raise', center: [id, 0], radius: 1, amount: 1 }) as unknown as Level['terrain']['patches'][number];
-  const a = { ...lvl([0, 0], 100), terrain: { seed: 1, size: 100, center: [0, 0], patches: [patch(1)] } } as unknown as Level;
-  const b = {
-    ...lvl([300, 0], 100),
-    terrain: { seed: 1, size: 100, center: [300, 0], patches: [patch(2)] },
-    props: [
-      { id: 'in_b', type: 'rock', position: [300, 0, 0], rotationY: 0, scale: 1 },
-      { id: 'in_a', type: 'rock', position: [10, 0, 0], rotationY: 0, scale: 1 },
-      { id: 'kit_b', type: 'kit', position: [310, 0, 0], rotationY: 0, scale: 1 },
-      { id: 'house_b', type: 'model', position: [320, 0, 0], rotationY: 0, scale: 1, params: { model: 'cottage_red' } },
-      { id: 'car_b', type: 'model', position: [321, 0, 0], rotationY: 0, scale: 1, params: { model: 'car_sedan' } },
-      { id: 'lamp_b', type: 'model', position: [322, 0, 0], rotationY: 0, scale: 1, params: { model: 'streetlight' } },
-      { id: 'stop_b', type: 'model', position: [323, 0, 0], rotationY: 0, scale: 1, params: { model: 'sign_stop' } },
-      { id: 'woodpile_b', type: 'structure', position: [324, 0, 0], rotationY: 0, scale: 1, params: { role: 'woodpile', detail: true } },
-    ],
-  } as unknown as Level;
-  const w = { version: 1, maps: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], start: 'a', patches: [patch(0)], paths: [], zones: [] } as unknown as WorldDef;
+describe('the whole world', () => {
+  const site = worldSite(world, maps, { basinMargin: config.height.basinMargin });
+  const whole = worldLevel(worldDoc, site.span);
 
-  it('lays the ground in world order: shared patches, then each map in turn', () => {
-    const ctx = composeWorld(w, { a, b }, 'b', { basinMargin: 10 });
-    const order = mergeGround(b, ctx).terrain.patches.map((p) => p.center[0]);
-    expect(order).toEqual([0, 1, 2]);
-    expect(mergeGround(a, composeWorld(w, { a, b }, 'a', { basinMargin: 10 })).terrain.patches.map((p) => p.center[0])).toEqual([0, 1, 2]);
+  it('is one level in world order: shared ground first, then each area in turn', () => {
+    expect(whole.terrain.patches).toMatchObject([...world.patches, ...world.maps.flatMap((m) => maps[m.id]!.terrain.patches)]);
+    expect(whole.paths.map((p) => p.id)).toEqual([...world.paths, ...world.maps.flatMap((m) => maps[m.id]!.paths)].map((p) => p.id));
+    expect(whole.props.length).toBe(world.maps.reduce((n, m) => n + maps[m.id]!.props.length, 0));
+    expect(whole.terrain.lake).toEqual(maps.trail!.terrain.lake);
   });
 
-  it('the basin covers every map, and scenery leaves out kit models, small details and anything inside the active map', () => {
-    const ctx = composeWorld(w, { a, b }, 'a', { basinMargin: 10 });
-    expect(ctx.basin).toEqual({ minX: -60, minZ: -60, maxX: 360, maxZ: 60 });
-    // Buildings show from afar; cars, street furniture, signs and props marked `detail` do not.
-    expect(ctx.props.map((p) => p.id)).toEqual(['in_b', 'house_b']);
+  it('every area has its own spawn, tagged with the area', () => {
+    for (const m of world.maps) expect(whole.markers.filter((k) => k.kind === 'playerSpawn' && areaOf(k) === m.id), m.id).toHaveLength(1);
   });
 
-  it('scenery stands in the active square outside its play area, not inside it', () => {
-    const small = { ...a, terrain: { ...a.terrain, playArea: [[-50, -50], [0, -50], [0, 50], [-50, 50]] } } as unknown as Level;
-    const ctx = composeWorld(w, { a: small, b }, 'a', { basinMargin: 10 });
-    expect(ctx.props.map((p) => p.id)).toEqual(['in_b', 'in_a', 'house_b']);
-  });
-
-  it("the town seen from the other maps is its buildings: no cars or street furniture", () => {
-    for (const id of ['trail', 'fire-camp']) {
-      const ctx = composeWorld(world, maps, id, { basinMargin: config.height.basinMargin });
-      const models = ctx.props.filter((p) => p.type === 'model').map((p) => String(p.params?.model));
-      expect(models.length, id).toBeGreaterThan(50);
-      for (const m of models) expect(['house', 'store', 'civic'], `${m} in ${id}`).toContain(townModels[m].kind);
+  it('the site holds every square and play area; the span and basin cover them all', () => {
+    expect(site.areas.map((a) => a.id)).toEqual(world.maps.map((m) => m.id));
+    for (const a of site.areas) {
+      expect(a.square).toEqual(playableRect(maps[a.id]!));
+      expect(a.playArea).toEqual(playAreaOf(maps[a.id]!));
+      for (const [x, z] of [[a.square.minX, a.square.minZ], [a.square.maxX, a.square.maxZ]] as const) expect(inRect(site.span, x, z)).toBe(true);
     }
+    expect(site.basin.minX).toBe(site.span.minX - config.height.basinMargin);
+    expect(() => siteArea(site, 'nowhere')).toThrow(/trail/);
   });
 
-  it('terrain chunks and the outer grid line up with every map square', () => {
+  it('terrain chunks lie on the world grid and reach past every square by at least the apron', () => {
     const wc = config.world;
     expect(wc.chunkSize % wc.outerRes).toBe(0);
-    for (const m of world.maps) {
-      const r = playableRect(maps[m.id]);
-      const e = Terrain.extentOf(r);
-      for (const d of [r.minX - e.minX, e.maxX - r.maxX, r.minZ - e.minZ, e.maxZ - r.maxZ]) {
-        expect(d % wc.chunkSize, m.id).toBe(0);
-        expect(d, m.id).toBeGreaterThanOrEqual(wc.apron);
-      }
+    expect(wc.chunkSize % wc.nearRes).toBe(0);
+    const e = Terrain.extentOf(site.areas.map((a) => a.square));
+    for (const v of [e.minX, e.maxX, e.minZ, e.maxZ]) expect(Math.abs(v % wc.chunkSize)).toBe(0);
+    for (const a of site.areas) {
+      const r = a.square;
+      for (const d of [r.minX - e.minX, e.maxX - r.maxX, r.minZ - e.minZ, e.maxZ - r.maxZ]) expect(d, a.id).toBeGreaterThanOrEqual(wc.apron);
     }
   });
 });
 
 describe('the lookout tower', () => {
-  it('stands on level ground in its own map, and in every map that sees it', async () => {
+  it('stands on level ground in the whole world', async () => {
     const { propTypes, footingsOf } = await import('../src/world/PropRegistry');
     const def = propTypes.lookoutTower;
-    for (const id of Object.keys(maps)) {
-      const ctx = composeWorld(world, maps, id, { basinMargin: config.height.basinMargin });
-      const s = new HeightSampler(mergeGround(maps[id], ctx), config.height, ctx.basin);
-      const towers = [...maps[id].props, ...ctx.props].filter((p) => p.type === 'lookoutTower');
-      for (const t of towers) {
-        const hs = footingsOf(def, t.params ?? {}, [t.position[0], t.position[2]], t.rotationY, t.scale).map(([x, z]) => s.height(x, z));
-        expect(Math.max(...hs) - Math.min(...hs), `${t.id} in ${id}`).toBeLessThan(0.05);
-      }
+    const site = worldSite(world, maps, { basinMargin: config.height.basinMargin });
+    const s = new HeightSampler(worldLevel(worldDoc, site.span), config.height, site.basin);
+    const towers = worldDoc.props.filter((p) => p.type === 'lookoutTower');
+    expect(towers.length).toBeGreaterThan(0);
+    for (const t of towers) {
+      const hs = footingsOf(def, t.params ?? {}, [t.position[0], t.position[2]], t.rotationY, t.scale).map(([x, z]) => s.height(x, z));
+      expect(Math.max(...hs) - Math.min(...hs), t.id).toBeLessThan(0.05);
     }
+  });
+});
+
+describe('the world document', () => {
+  it('splits into one level per area and joins back to the same document', () => {
+    const { world: w, maps: m } = splitWorld(worldDoc);
+    expect(Object.keys(m)).toEqual(worldDoc.areas.map((a) => a.id));
+    expect(JSON.stringify(joinWorld(w, m))).toBe(JSON.stringify(worldDoc));
+  });
+
+  it('keeps world order: shared entities first, then each area in turn', () => {
+    const order = ['', ...worldDoc.areas.map((a) => a.id)];
+    for (const list of [worldDoc.patches, worldDoc.paths, worldDoc.zones, worldDoc.props, worldDoc.markers]) {
+      const ranks = list.map((e) => order.indexOf(e.area ?? ''));
+      expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+    }
+  });
+
+  it('refuses areas that disagree on what the world shares, and a second lake', () => {
+    expect(() => joinWorld(world, { ...maps, town: { ...maps.town!, biome: 'pineMeadow' } })).toThrow(/biome/);
+    expect(() => joinWorld(world, { ...maps, town: { ...maps.town!, terrain: { ...maps.town!.terrain, lake: maps.trail!.terrain.lake } } })).toThrow(/lake/);
+  });
+
+  it('reports untagged or wrongly tagged entities', () => {
+    const doc = structuredClone(worldDoc);
+    delete doc.props[0]!.area;
+    doc.markers[0]!.area = 'nowhere';
+    const errs = validateWorldDoc(doc).join('\n');
+    expect(errs).toMatch(/props\[0\].*needs an area/);
+    expect(errs).toMatch(/markers\[0\].*no area "nowhere"/);
+    expect(validateWorldDoc({ ...worldDoc, version: 1 }).join()).toMatch(/version must be 2/);
   });
 });

@@ -8,7 +8,7 @@ import type { BiomeDef } from '../art/palette';
 import { hexToLinear, type RGB } from '../art/color';
 import type { HeightSampler } from './HeightSampler';
 import type { LevelZone, Rect, Vec2 } from './levelTypes';
-import { inRect } from './levelTypes';
+import { inRect, rectPolygon } from './levelTypes';
 import { Noise2D, clamp, lerp, smoothstep } from './noise';
 import { config } from '../config';
 import { habitatAt, type Habitat, type HabitatInputs, type HabitatRules } from './habitat';
@@ -25,19 +25,34 @@ export class WorldFields {
   private colorNoise: Noise2D;
   private zoneBoxes: Rect[];
 
+  /** The areas' squares (unzoned ground in them is open) and play areas (the finest detail) (worldDef.WorldSite). */
+  readonly squares: Rect[];
+  readonly playAreas: Vec2[][];
+  /** The walkable world: the barrier's rectangle. Grass, ground cover and the near terrain reach all of it. */
+  readonly walkable: Rect;
   /**
-   * Wherever a zone lies, it sets the forest, in the map's square or out of it.
-   * `playable` is the map's square, `playArea` the polygon the player walks inside it.
+   * Where the player may walk now: the barrier (`walkable`), unless an
+   * activity sets other bounds (World.setBounds). Detail does not follow it.
+   */
+  bounds: Vec2[];
+
+  /**
+   * Wherever a zone lies, it sets the forest, in an area's square or out of it.
+   * `site` gives every area's square and play area and the walkable world; `bounds` defaults to the walkable world.
    */
   constructor(
     readonly sampler: HeightSampler,
     readonly zones: LevelZone[],
     readonly biome: BiomeDef,
     readonly veg: Config['vegetation'],
-    readonly playable: Rect,
+    site: { squares: Rect[]; playAreas: Vec2[][]; walkable: Rect },
     seed: number,
-    readonly playArea: Vec2[] = [[playable.minX, playable.minZ], [playable.maxX, playable.minZ], [playable.maxX, playable.maxZ], [playable.minX, playable.maxZ]],
+    bounds?: Vec2[],
   ) {
+    this.squares = site.squares;
+    this.playAreas = site.playAreas;
+    this.walkable = site.walkable;
+    this.bounds = bounds ?? rectPolygon(site.walkable);
     this.pal = Object.fromEntries(
       Object.entries(biome.palette).map(([k, v]) => [k, hexToLinear(v)]),
     ) as LinearPalette;
@@ -51,13 +66,30 @@ export class WorldFields {
     }));
   }
 
+  /** Inside some area's square (built in detail; unzoned ground there is open). */
   isPlayable(x: number, z: number): boolean {
-    return inRect(this.playable, x, z);
+    for (const r of this.squares) if (inRect(r, x, z)) return true;
+    return false;
   }
 
-  /** Distance from the play area (0 inside it). */
+  /** Inside the walkable world (the barrier's rectangle). */
+  isWalkable(x: number, z: number): boolean {
+    return inRect(this.walkable, x, z);
+  }
+
+  /** Distance from the nearest area's play area (0 inside one): how much detail a place gets. */
   playDistance(x: number, z: number): number {
-    return polygonDistance(this.playArea, x, z);
+    let d = Infinity;
+    for (const a of this.playAreas) {
+      d = Math.min(d, polygonDistance(a, x, z));
+      if (d === 0) break;
+    }
+    return d;
+  }
+
+  /** Distance from the current bounds (0 inside them). */
+  boundsDistance(x: number, z: number): number {
+    return polygonDistance(this.bounds, x, z);
   }
 
   /** The zone that owns this point (last listed wins), if any. */

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dressArea, dressPath, type DressingEnv } from '../src/world/dressing';
 import { kitModels, kitSets, resolveModels, styleKey } from '../src/world/kit/manifest';
 import type { DressingArea, Level, PathDressing, Vec2 } from '../src/world/levelTypes';
+import { maps } from './worldData';
 
 const always: DressingEnv = { accept: () => true };
 
@@ -79,8 +80,8 @@ describe('dressing', () => {
     for (const i of left) expect(i.z).toBeGreaterThan(0);
   });
 
-  const mapFiles = Object.entries(import.meta.glob('../src/data/maps/*.json', { eager: true, import: 'default' }));
-  /** The world's lake is held by one map; every map's ground has it (worldDef.composeWorld). */
+  const mapFiles = Object.entries(maps);
+  /** The world's lake is held by one area; the whole world's ground has it (worldDoc.worldLevel). */
   const worldHasLake = mapFiles.some(([, l]) => !!(l as Level).terrain.lake);
   it.each(mapFiles)('dressing in %s names real paths and models', (_file, data) => {
     const l = data as Level;
