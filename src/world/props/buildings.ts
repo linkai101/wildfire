@@ -111,9 +111,10 @@ export function buildLookoutGlass(): BufferGeometry {
   return b.build();
 }
 
-/** The cab's lights in tower space: the desk lamp. */
+/** The cab's lights in tower space: the desk lamp, when it is on. */
 export function lookoutLights(): PropLight[] {
   const l = config.buildings.lookout.interior.lamp;
+  if (!l.on) return [];
   return [{ pos: [l.at[0], config.buildings.lookout.deckHeight + l.y, l.at[1]], color: l.color, intensity: l.intensity, radius: l.radius, bulb: l.bulb, halo: l.halo }];
 }
 

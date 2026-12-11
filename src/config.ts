@@ -496,7 +496,6 @@ export const config = {
           { model: 'office_lamp', at: [0.05, -2.58], turn: 0, y: 0.74 },
           { model: 'office_phone', at: [1.08, -2.48], turn: 0.35, y: 0.74 },
           { model: 'office_papers', at: [0.58, -2.35], turn: 0.15, y: 0.74 },
-          { model: 'office_mug', at: [0.98, -2.15], turn: Math.PI / 2 + 0.6, y: 0.74 },
           // Taller than the sill, so clear of its ledge.
           { model: 'office_cabinet', at: [2.3, -2.22], turn: 0 },
           { model: 'office_papers', at: [2.3, -2.22], turn: 0.3, y: 1.33 },
@@ -510,22 +509,14 @@ export const config = {
           { model: 'kitchen_sink', at: [-2.1, 0.86], turn: Math.PI / 2 },
           { model: 'kitchen_board', at: [-1.98, -1.12], turn: Math.PI / 2 - 0.08, y: 0.9 },
           { model: 'kitchen_knife', at: [-1.92, -1.02], turn: Math.PI / 2 - 0.35, y: 0.95 },
-          { model: 'kitchen_tomato', at: [-2.02, -1.3], turn: Math.PI / 2, y: 0.95 },
-          { model: 'kitchen_carrot', at: [-2.08, -0.98], turn: Math.PI / 2 - 0.5, y: 0.95 },
-          { model: 'kitchen_bread', at: [-2.42, -1.42], turn: Math.PI / 2 - 0.25, y: 0.9 },
           { model: 'kitchen_pot', at: [-2.22, -0.36], turn: Math.PI / 2 - 0.2, y: 0.94 },
           { model: 'kitchen_pan', at: [-1.9, 0.02], turn: Math.PI / 2 + 0.6, y: 0.94 },
           // Something is frying.
           { model: 'kitchen_banana', at: [-1.9, 0.0], turn: Math.PI / 2 - 0.4, y: 0.955 },
-          { model: 'kitchen_mug', at: [-1.74, 1.18], turn: -0.83, y: 0.9 },
-          // Odds on the back window sill, over the desk.
-          { model: 'office_mug', at: [-0.9, -2.7], turn: 2.2, y: 1.04 },
+          // Papers on the back window sill, over the desk.
           { model: 'office_papers', at: [1.5, -2.72], turn: 0.1, y: 1.04 },
-          // A crate of produce on the floor past the sink.
+          // An empty crate on the floor past the sink.
           { model: 'kitchen_crate', at: [-2.25, 1.72], turn: Math.PI / 2 - 0.05 },
-          { model: 'kitchen_apple', at: [-2.22, 1.6], turn: Math.PI / 2, y: 0.03 },
-          { model: 'kitchen_apple', at: [-2.32, 1.73], turn: 0.57, y: 0.03 },
-          { model: 'kitchen_carrot', at: [-2.18, 1.85], turn: -1.03, y: 0.04 },
           // The water cooler in the front left corner beside the plant, facing in (clear of the sill ledge).
           { model: 'office_cooler', at: [-1.8, 2.38], turn: Math.PI },
           // The table along the front wall between the cooler and the open door, flush against it,
@@ -534,19 +525,16 @@ export const config = {
           { model: 'kitchen_chair', at: [-0.48, 2.34], turn: Math.PI / 2 },
           { model: 'kitchen_chair', at: [0.88, 2.34], turn: -Math.PI / 2 },
           { model: 'kitchen_plate', at: [0.08, 2.12], turn: Math.PI / 2, y: 0.76 },
-          { model: 'kitchen_cheese', at: [0.08, 2.12], turn: Math.PI / 2 + 0.6, y: 0.81 },
-          { model: 'kitchen_mug', at: [0.44, 1.92], turn: 2.47, y: 0.76 },
           { model: 'kitchen_bowl', at: [0.44, 2.48], turn: Math.PI / 2, y: 0.76 },
-          { model: 'kitchen_apple', at: [0.46, 2.5], turn: Math.PI / 2, y: 0.79 },
-          { model: 'kitchen_apple', at: [0.4, 2.43], turn: -2.71, y: 0.8 },
           { model: 'office_plant', at: [-2.36, 2.36], turn: 0.4 },
         ] as { model: string; at: [number, number]; turn: number; y?: number }[],
         /**
          * The desk lamp's light (a local light in the stylised material, see
          * art.localLights) and its glowing bulb: cab-space centre, height
-         * above the floor, colour, strength, reach (m), bulb and halo radius (m).
+         * above the floor, colour, strength, reach (m), bulb and halo radius (m). `on: false`: the lamp is off
+         * (no light, no glow).
          */
-        lamp: { at: [0.34, -2.58] as [number, number], y: 1.02, color: '#FFC27A', intensity: 1.0, radius: 2.0, bulb: 0.035, halo: 0.22 },
+        lamp: { on: false, at: [0.34, -2.58] as [number, number], y: 1.02, color: '#FFC27A', intensity: 1.0, radius: 2.0, bulb: 0.035, halo: 0.22 },
       },
     },
   },

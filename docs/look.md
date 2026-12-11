@@ -25,7 +25,7 @@ The look aims at the feel of Firewatch (painterly, nearly textureless, golden ho
   - camera-facing silhouette cards
   - normal flattening with distance
   - dithered LOD crossfade bands
-  - up to `LOCAL_LIGHTS` (4) small local lights, such as the cab's desk lamp: set by `World` from props' `lights`, a smooth falloff to their reach, no shadows (`uLocalPos`, `uLocalColor`)
+  - up to `LOCAL_LIGHTS` (4) small local lights, such as the cab's desk lamp when it is on: set by `World` from props' `lights`, a smooth falloff to their reach, no shadows (`uLocalPos`, `uLocalColor`)
   - see-through surfaces (`opacity`), such as window glass: drawn after the opaque world without writing depth
 - **`src/art/glsl.ts`**: the sky gradient function, shared by the sky dome and the fog, so distant geometry dissolves into exactly the sky behind it. It adds exp² distance fog, valley height fog and a haze that desaturates and lightens far geometry. A horizon fade (`render.horizonFadeStart`/`horizonFadeEnd`, metres from the camera) dissolves the edge of the terrain and the outer forest fully into the sky, so the end of the world is never visible.
 - **`src/art/Sky.ts`**: 4-stop gradient, sun glow and disc, painted cumulus lit from the sun side, and stars.

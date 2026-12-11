@@ -55,8 +55,6 @@ export function applySavedSettings(qualityParam: string | null): void {
 const CONTROLS: [string[], string][] = [
   [['W', 'A', 'S', 'D'], 'Walk'],
   [['Shift'], 'Hurry'],
-  [['Space'], 'Radio: continue'],
-  [['1', '2', '3'], 'Radio: answer'],
 ];
 
 /** A scene in the menu's list. */
