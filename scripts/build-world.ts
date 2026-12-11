@@ -336,9 +336,9 @@ function trailMap() {
   });
   const dressing = {
     areas: [
-      areaTemplate('summit', TOWER),
-      areaTemplate('summit_core', TOWER),
-      { ...areaTemplate('lakeside', [-60, 60]), radius: 80 },
+      offTheTrail(areaTemplate('summit', TOWER)),
+      offTheTrail(areaTemplate('summit_core', TOWER)),
+      offTheTrail({ ...areaTemplate('lakeside', [-60, 60]), radius: 80 }),
       {
         id: 'beetle_snags', center: BEETLE.center, radius: 60, seed: 61,
         layers: [
@@ -517,7 +517,7 @@ function fireCamp() {
     { id: 'lake_gauge', type: 'lakeGauge', position: [LAKE_GAUGE.at[0], 0, LAKE_GAUGE.at[1]], rotationY: r3(-Math.PI / 2), scale: 1, params: { height: LAKE_GAUGE.height, stain: LAKE_GAUGE.stain } },
   ];
   const dressing = {
-    areas: [{ ...areaTemplate('lakeside', [-285, -15]), id: 'lakeside_west', radius: 70 }],
+    areas: [offTheTrail({ ...areaTemplate('lakeside', [-285, -15]), id: 'lakeside_west', radius: 70 })],
     // The whole shoreline; only the stretch near the play area is dressed (config.world.detailMargin).
     paths: [pathTemplate('shore_reeds'), pathTemplate('shore_stones'), ...LAKEBED],
   };
@@ -1070,6 +1070,13 @@ const original = JSON.parse(readFileSync(`${root}src/data/backups/level-original
 function areaTemplate(id: string, center: Vec2) {
   const a = original.dressing.areas.find((x: { id: string }) => x.id === id);
   return { ...a, center };
+}
+/**
+ * Only an item's centre is kept off a path (its layer's `pathMargin` past the edge): big granite overhangs the
+ * walking line (or roadway) by its own size, and the walk climbs it. Granite layers keep clear by more than its size.
+ */
+function offTheTrail<T extends { layers?: { models: Record<string, number>; pathMargin?: number }[] }>(a: T): T {
+  return { ...a, layers: a.layers?.map((l) => (l.models.granite ? { ...l, pathMargin: Math.max(l.pathMargin ?? 0.5, 2.4) } : l)) };
 }
 function pathTemplate(id: string) {
   return original.dressing.paths.find((x: { id: string }) => x.id === id);

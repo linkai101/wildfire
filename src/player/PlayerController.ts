@@ -124,7 +124,8 @@ export class PlayerController {
     const own = active && !this.guide;
     const move = own ? this.input.moveAxis() : { x: 0, y: 0 };
     const desired = this.walkStep(dt, move, active);
-    this.controller.computeColliderMovement(this.collider, desired, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, PLAYER_GROUPS);
+    this.move(desired);
+    if (this.caughtOnGround(desired)) this.move({ x: desired.x, y: Math.max(0, desired.y), z: desired.z });
     const m = this.controller.computedMovement();
     const wasGrounded = this.grounded;
     const fallSpeed = -this.vy;
@@ -203,6 +204,29 @@ export class PlayerController {
       dy = terrain ? s.height(this.curr.x + hx, this.curr.z + hz) - s.height(this.curr.x, this.curr.z) - p.groundStick : 0;
     }
     return { x: hx, y: dy, z: hz };
+  }
+
+  private move(d: { x: number; y: number; z: number }): void {
+    this.controller.computeColliderMovement(this.collider, d, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, PLAYER_GROUPS);
+  }
+
+  /**
+   * Rapier's controller now and then all but stops a step that presses down onto the ground (a catch on the
+   * terrain's triangles, nothing in the way): the last move gave much less than asked while touching only the
+   * ground. The step is then taken again without the press (snap-to-ground keeps the player on the ground).
+   */
+  private caughtOnGround(d: { x: number; y: number; z: number }): boolean {
+    const p = config.player;
+    const want = Math.hypot(d.x, d.z);
+    if (d.y >= 0 || want < 1e-4) return false;
+    const m = this.controller.computedMovement();
+    if (Math.hypot(m.x, m.z) >= want * p.catchShare) return false;
+    const n = this.controller.numComputedCollisions();
+    for (let i = 0; i < n; i++) {
+      const c = this.controller.computedCollision(i);
+      if (!c || c.normal1.y < p.catchGroundNormal) return false;
+    }
+    return n > 0;
   }
 
   private advanceStride(moved: number): void {

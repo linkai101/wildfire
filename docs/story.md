@@ -37,7 +37,7 @@ Marker and path ids must be unique across the whole world (tested), since scenes
 A scene is a JSON file in `src/data/scenes/` (every file there is loaded; `ORDER` in `src/story/scenes/index.ts` gives the campaign order), and made in the scene editor ([below](#the-scene-editor)) or by hand. It is checked as it loads (`validateScene`; the tests also check it against the world's paths) and saved through `formatScene`, so diffs stay small (a test checks every file is formatted).
 
 - **`id`, `title`, `kind`** (`mission` or `scene`; not edited in the editor for now).
-- **`path`** (optional): a level path the legs follow, and **`pace`**: the guided walking pace, 0.5 to 5 m/s (`config.story.guide.minPace`, `maxPace`; the player's own walk is 2.6, a sprint 5.3).
+- **`path`** (optional): a level path the legs follow, and **`pace`**: the guided walking pace, 0.5 to 5 m/s (`config.story.guide.minPace`, `maxPace`; the player's own walk is 2.4, a sprint 4.8).
 - **`waypoints`**: the player goes through them in order, starting at the first. The last is the end, and only the last.
 
 **A waypoint** is `{ at: [x, z], type, talk?, wait?, look?, bounds?, hint? }`. Its `type` says how the player goes on to the next:
@@ -122,7 +122,7 @@ Through `SceneContext`: read the player, the ground, paths and markers; queue ra
 
 **The lot.** Dani starts in the trailhead lot (waypoint 1, free), held inside it (its bounds: inside the curbs, not up the drive, with a short tongue onto the trail at its far end). Hank's intro comes in after 2.5 s ("It's boots from here"). Hank's lot lines, each once, only while the radio is quiet: still in the lot after 15 s ("We don't have all day"), and close to the lot's edge for 4 s, away from the trail ("Trail's the other way"). Once the intro is done, a hint shows the way: motes drift from the middle of the lot onto the trail, to a beacon at waypoint 2, 6 m along it; if the player is facing away, the edge pointer turns them round. Reaching it (within 3 m), the bounds go back to the barrier, the hint goes, and the hike begins.
 
-**The hike.** Dani is walked along `trail_main` at the scene's pace (2.6 m/s, the player's own walk), from waypoint to waypoint. The conversations start at waypoints, in order, a back-and-forth exchange all at one waypoint (queued one after another). A waypoint that waits holds the walk there only while the radio still talks; the two cuts (the script's transitions) fade as soon as it is quiet, the walk going on meanwhile:
+**The hike.** Dani is walked along `trail_main` at the scene's pace (2.4 m/s, the player's own walk), from waypoint to waypoint. The conversations start at waypoints, in order, a back-and-forth exchange all at one waypoint (queued one after another). A waypoint that waits holds the walk there only while the radio still talks; the two cuts (the script's transitions) fade as soon as it is quiet, the walk going on meanwhile:
 
 | Metres | What | Where |
 | --- | --- | --- |

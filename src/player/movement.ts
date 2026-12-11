@@ -99,3 +99,26 @@ export function landingDip(impactSpeed: number, feel: Config['feel']): number {
   if (impactSpeed < feel.landingMinSpeed) return 0;
   return Math.min(feel.landingDipMax, (impactSpeed - feel.landingMinSpeed * 0.5) * feel.landingDipPerSpeed);
 }
+
+type BobCfg = Pick<Config['feel'], 'bobVertical' | 'bobLateral' | 'bobSprintVertical' | 'bobSprintLateral' | 'bobWalkCusp' | 'bobSprintCusp' | 'bobPitchDeg'>;
+
+/**
+ * Head-bob offsets for a stride phase (π per footstep; a footstep lands at each multiple of π), the speed (m/s),
+ * how far into a sprint (0 to 1), and the walk speed. `y` is up (m), `x` to the right (m), `sway` the side-to-side
+ * share (-1 to 1, times the amount) for the step roll, `pitch` the nod (radians, + up). Slower than a walk it fades with speed; a sprint does not
+ * grow it (the steps come faster instead): the vertical stays near the walk's and the sway narrows.
+ */
+export function headBob(phase: number, speed: number, sprintT: number, walkSpeed: number, cfg: BobCfg): { y: number; x: number; sway: number; pitch: number } {
+  const fade = Math.min(1, Math.max(0, speed / walkSpeed));
+  const t = Math.min(1, Math.max(0, sprintT));
+  const vAmp = cfg.bobVertical * fade * (1 + (cfg.bobSprintVertical - 1) * t);
+  const sAmp = fade * (1 + (cfg.bobSprintLateral - 1) * t);
+  // Lowest as a foot lands (phase kπ), highest mid-step: crisp vaulting arcs at a walk, rounder at a run.
+  const arc = Math.abs(Math.sin(phase)) * 2 - 1;
+  const wave = -Math.cos(2 * phase);
+  const cusp = cfg.bobWalkCusp + (cfg.bobSprintCusp - cfg.bobWalkCusp) * t;
+  const sway = Math.sin(phase) * sAmp;
+  const shape = arc * cusp + wave * (1 - cusp);
+  const nod = ((cfg.bobPitchDeg * Math.PI) / 180) * (vAmp / cfg.bobVertical || 0) * shape;
+  return { y: vAmp * shape, x: cfg.bobLateral * sway, sway, pitch: nod };
+}

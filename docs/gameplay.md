@@ -20,20 +20,22 @@ On-screen text in play is the interact prompt (`interact.prompt: false` hides it
 ## Movement and physics
 
 - **`src/physics/PhysicsWorld.ts`** sets up Rapier:
-  - a heightfield built from `HeightSampler` (the terrain mesh uses the same triangle diagonal)
+  - a heightfield built from `HeightSampler`, with the same 2 m grid and triangles as the near terrain mesh. Rapier splits each cell along the other diagonal from the mesh, so `buildHeightfield` lays the grid out a quarter turn round and the collider is turned back. Otherwise the collider sits up to several centimeters above the drawn ground in hollows, and the walk climbs it.
   - boundary walls
   - invisible blockers over lake water deeper than `physics.lakeWadeDepth` (one box per run of deep cells, so the lake can be any shape)
   - static prop colliders (rocks, buildings, and the whole lookout tower: see [Lookout tower](maps.md#lookout-tower))
 - **Streamed colliders:** trees and scattered rocks get colliders only within `physics.streamRadius` of the player.
 - **The loop:** simulation runs at a fixed 60 Hz, and the camera is interpolated between steps.
 - **`src/player/PlayerController.ts`** is a kinematic capsule driven by Rapier's character controller (autostep, snap-to-ground, slope limits).
+  - **Pace:** a walk is a steady hiking pace (`player.walkSpeed`, 2.4 m/s), and Shift hurries to a jog (`sprintSpeed`, 4.8 m/s). The player takes under half a second to get going and to stop (`accelTime`, `decelTime`), and the hurry ramps in over a few strides (`sprintRampTime`).
+  - **Catches:** now and then Rapier's controller all but stops a step that presses down onto the ground, with nothing in the way: a catch on the heightfield's edges. A step that gives less than `player.catchShare` of the move, while touching only the ground (every contact normal at least `catchGroundNormal` up), is taken again without the press. Without this, the step's velocity drops to nothing and the walk stalls for a moment.
   - Its speed responds to direction (strafing and walking backwards are slower) and to the slope underfoot. Uphill speed falls off exponentially with grade (`player.uphillSlowdown`, floored at `minSlopeFactor`), so steep climbs are slower but never a crawl.
   - Sprint ramp-up and acceleration are quicker uphill (`player.uphillRampBoost`).
   - **Ground following ("friction"):** when grounded, each step moves along the terrain (the vertical part is the ground's own rise or fall) rather than falling under gravity. Standing still on a slope holds position, and walking across a slope does not drift downhill. All of this is the terrain's: with the feet more than `player.structureClearance` above it (on a deck, the lookout's catwalk or cab) the floor counts as level, so the hill under a structure neither slows the player nor lifts them (`onTerrain` in `src/player/movement.ts`). There the step is not pressed down into the floor either (`groundStick` is the terrain's only): pressing into a flat floor makes Rapier's controller catch now and then, a stutter in the walk; snap-to-ground keeps the player on it.
   - It emits `footstep` events on the stride and a `player:landed` event.
   - The maths is in `src/player/movement.ts`, which is pure and tested.
 - **`src/player/CameraRig.ts`** has player, free and cinematic modes, with blended switches. The player mode adds:
-  - stride-locked head-bob
+  - head-bob locked to the footsteps (`headBob` in `src/player/movement.ts`, pure and tested; `config.feel`). Each step covers `strideWalk` (1 m, about 2.4 steps a second) up to `strideSprint` (1.55 m, about 3.1 a second). The head is lowest as each foot lands, with a slight nod down (`bobPitchDeg`), and sways toward the foot it stands on. The vertical motion is a vaulting arc, crisp at a walk (`bobWalkCusp`) and rounder hurrying (`bobSprintCusp`). Hurrying does not make the bob bigger, because the faster steps already make it livelier: the vertical stays near the walk's (`bobSprintVertical`) and the sway narrows (`bobSprintLateral`). Below a walk the bob fades out with speed.
   - breathing
   - strafe and step roll
   - a sprint FOV kick

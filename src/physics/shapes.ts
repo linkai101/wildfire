@@ -20,34 +20,45 @@ export interface PropCollision {
 }
 
 export interface HeightfieldData {
-  /** Cells along Z (rows) and X (columns). */
+  /** Cells along the collider's local Z (rows) and X (columns). */
   nrows: number;
   ncols: number;
   /** (nrows+1) x (ncols+1) heights, column-major: index = row + col * (nrows + 1). */
   heights: Float32Array;
-  /** Total extent along X, height scale, extent along Z. */
+  /** Total extent along local X, height scale, extent along local Z. */
   scale: { x: number; y: number; z: number };
+  /** The collider's rotation (a quaternion): place it with this at `center`. */
+  rotation: { x: number; y: number; z: number; w: number };
 }
 
 /**
  * Sample the HeightSampler on a regular grid centred on `center` (place the
- * collider there). Uses the same vertex spacing as the near terrain mesh so
- * mesh and collider agree.
+ * collider there, turned by `rotation`). Same vertex spacing and triangles as
+ * the near terrain mesh, so mesh and collider agree. Rapier splits each cell
+ * along its local (x+, z-) diagonal, the mesh along world (x+, z+): the grid
+ * is laid out a quarter turn round, local x along world -z and local z along
+ * world x, and the collider turned back, which puts Rapier's diagonal on the
+ * mesh's.
  */
 export function buildHeightfield(sampler: Pick<HeightSampler, 'height'>, size: number | [number, number], res: number, center: [number, number] = [0, 0]): HeightfieldData {
-  // A square, or [x, z] sizes: rows run along z, columns along x.
+  // A square, or [x, z] sizes (world).
   const [sx, sz] = typeof size === 'number' ? [size, size] : size;
   const nx = Math.round(sx / res);
   const nz = Math.round(sz / res);
-  const heights = new Float32Array((nz + 1) * (nx + 1));
-  for (let col = 0; col <= nx; col++) {
-    const x = center[0] - sx / 2 + col * res;
-    for (let row = 0; row <= nz; row++) {
-      const z = center[1] - sz / 2 + row * res;
-      heights[row + col * (nz + 1)] = sampler.height(x, z);
+  // Local rows run along world x, local columns along world -z.
+  const nrows = nx;
+  const ncols = nz;
+  const heights = new Float32Array((nrows + 1) * (ncols + 1));
+  for (let col = 0; col <= ncols; col++) {
+    const z = center[1] + sz / 2 - col * res;
+    for (let row = 0; row <= nrows; row++) {
+      const x = center[0] - sx / 2 + row * res;
+      heights[row + col * (nrows + 1)] = sampler.height(x, z);
     }
   }
-  return { nrows: nz, ncols: nx, heights, scale: { x: sx, y: 1, z: sz } };
+  // A quarter turn about +Y: local (x, z) -> world (z, -x).
+  const q = Math.SQRT1_2;
+  return { nrows, ncols, heights, scale: { x: sz, y: 1, z: sx }, rotation: { x: 0, y: q, z: 0, w: q } };
 }
 
 /** Transform local shapes by a prop's position, Y rotation and uniform scale. */

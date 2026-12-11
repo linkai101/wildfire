@@ -12,7 +12,9 @@ import { Euler, Matrix4, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { config } from '../config';
 import type { Input } from '../core/Input';
 import type { PlayerController } from './PlayerController';
-import { approach, landingDip } from './movement';
+import { approach, headBob, landingDip } from './movement';
+
+const NO_BOB = { y: 0, x: 0, sway: 0, pitch: 0 };
 
 export type CameraMode = 'player' | 'free' | 'vehicle' | 'cinematic';
 
@@ -185,12 +187,11 @@ export class CameraRig {
     out.pos.lerpVectors(p.prev, p.curr, alpha);
     out.pos.y += p.eyeOffset;
 
-    // Head-bob scales with real speed; nothing when standing still.
+    // Head-bob locked to the footsteps; fading out below a walk, nothing standing still.
     const walk = config.player.walkSpeed;
-    const amp = f.headBob && p.grounded ? Math.min(f.bobSpeedCap, p.speed / walk) * (1 + (f.bobSprintScale - 1) * p.sprintT) : 0;
-    const phase = p.stridePhase;
-    const bobY = f.bobVertical * amp * (Math.abs(Math.sin(phase)) * 2 - 1);
-    const bobX = f.bobLateral * amp * Math.sin(phase);
+    const bob = f.headBob && p.grounded ? headBob(p.stridePhase, p.speed, p.sprintT, walk, f) : NO_BOB;
+    const bobY = bob.y;
+    const bobX = bob.x;
 
     // Landing dip: critically damped spring back to zero.
     const k = f.landingSpring;
@@ -202,10 +203,10 @@ export class CameraRig {
     const breath = Math.sin(this.time * Math.PI * 2 * f.breathRate) * f.breathPitchDeg * DEG * still;
 
     // Roll: lean into strafes, tiny sway per step.
-    const rollTarget = (-p.lateral / walk) * f.strafeRollDeg * DEG + Math.sin(phase) * f.stepRollDeg * DEG * amp;
+    const rollTarget = (-p.lateral / walk) * f.strafeRollDeg * DEG + bob.sway * f.stepRollDeg * DEG;
     this.roll += (rollTarget - this.roll) * approach(dt, 0.15);
 
-    _e.set(p.pitch + breath, p.yaw, this.roll, 'YXZ');
+    _e.set(p.pitch + breath + bob.pitch, p.yaw, this.roll, 'YXZ');
     out.quat.setFromEuler(_e);
     _right.set(1, 0, 0).applyQuaternion(out.quat);
     out.pos.addScaledVector(_right, bobX);

@@ -6524,7 +6524,8 @@
             "spacing": 2.6,
             "sink": 0.3,
             "tilt": 0.2,
-            "ring": [0.35, 1]
+            "ring": [0.35, 1],
+            "pathMargin": 2.4
           },
           {
             "models": {
@@ -6599,7 +6600,8 @@
             "spacing": 2.5,
             "sink": 0.3,
             "tilt": 0.2,
-            "ring": [0.6, 1]
+            "ring": [0.6, 1],
+            "pathMargin": 2.4
           },
           {
             "models": {
@@ -6676,7 +6678,8 @@
             "scale": [0.8, 1.8],
             "spacing": 2.5,
             "sink": 0.3,
-            "tilt": 0.2
+            "tilt": 0.2,
+            "pathMargin": 2.4
           },
           {
             "models": {
@@ -6791,7 +6794,8 @@
             "scale": [0.8, 1.8],
             "spacing": 2.5,
             "sink": 0.3,
-            "tilt": 0.2
+            "tilt": 0.2,
+            "pathMargin": 2.4
           },
           {
             "models": {

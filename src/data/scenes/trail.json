@@ -3,7 +3,7 @@
   "title": "The Trail",
   "kind": "mission",
   "path": "trail_main",
-  "pace": 2.6,
+  "pace": 2.4,
   "waypoints": [
     {
       "at": [153.8, -9.6],

@@ -812,21 +812,22 @@ export const config = {
   },
 
   /**
-   * Player movement. Tuned for a slow, deliberate hiker: a walk is an easy
-   * stroll, the sprint is a jog you would not keep up for long. Accel/decel
-   * are exponential time constants: ~0.12 s gives weight without lag.
+   * Player movement. Tuned for a slow, deliberate hiker: a walk is a steady
+   * hiking pace, the hurry a jog you would not keep up for long. Accel/decel
+   * are exponential time constants: ~0.15 s is a body getting going (under
+   * half a second to full pace) and settling to a stop, with weight but no lag.
    * Going uphill costs speed, going downhill gives a little back.
    */
   player: {
-    walkSpeed: 2.6,
-    sprintSpeed: 5.3,
+    walkSpeed: 2.4,
+    sprintSpeed: 4.8,
     /** Multipliers when walking backwards or purely sideways. */
     backwardFactor: 0.65,
     strafeFactor: 0.85,
-    accelTime: 0.12,
-    decelTime: 0.1,
-    /** Time to reach sprint speed from walk (sprint ramps in, it does not snap). */
-    sprintRampTime: 0.45,
+    accelTime: 0.15,
+    decelTime: 0.12,
+    /** Time constant from walk to sprint speed and back (sprint ramps in over a few strides, it does not snap). */
+    sprintRampTime: 0.55,
     /** Uphill speed x exp(-grade x uphillSlowdown); downhill gains downhillSpeedup per unit grade; clamped. */
     uphillSlowdown: 0.8,
     downhillSpeedup: 0.2,
@@ -843,6 +844,12 @@ export const config = {
      * player on it instead.
      */
     groundStick: 0.002,
+    /**
+     * A catch: a step that gives less than `catchShare` of the asked-for move while touching only the ground
+     * (every contact's normal at least `catchGroundNormal` up) is taken again without pressing down.
+     */
+    catchShare: 0.8,
+    catchGroundNormal: 0.7,
     /**
      * Feet more than this (m) above the terrain stand on a structure (a deck,
      * the lookout's catwalk and cab, a floor): there the terrain under it
@@ -900,15 +907,27 @@ export const config = {
   /** Camera feel: subtle, always. Set amounts to 0 or headBob=false to disable. */
   feel: {
     headBob: true,
-    /** Vertical and side bob amplitude (metres) at walk speed. */
-    bobVertical: 0.021,
-    bobLateral: 0.015,
-    /** Bob grows with speed (up to bobSpeedCap x the walk amount); sprint multiplies on top. */
-    bobSpeedCap: 1.6,
-    bobSprintScale: 1.12,
-    /** Distance covered per footstep. */
-    strideWalk: 0.72,
-    strideSprint: 1.05,
+    /**
+     * Head-bob (src/player/movement.ts headBob), locked to the footsteps: the head is lowest as each foot lands
+     * and sways toward the foot it stands on, one side per step. Amplitudes (metres) at a walk; slower than a walk
+     * it fades out with speed. Hurrying, the steps come faster, so the bob is not made bigger: the vertical stays
+     * about the walk's and the sway narrows (the feet land under the body), these times the walk amounts.
+     */
+    bobVertical: 0.022,
+    bobLateral: 0.014,
+    bobSprintVertical: 1,
+    bobSprintLateral: 0.6,
+    /**
+     * The vertical bob is a vaulting arc, sharp at the bottom where the foot lands (0 a smooth wave, 1 bouncing
+     * arcs): crisp at a walk, rounder hurrying (the knees soak up the landing).
+     */
+    bobWalkCusp: 0.85,
+    bobSprintCusp: 0.4,
+    /** A slight nod (degrees) down as each foot lands. */
+    bobPitchDeg: 0.15,
+    /** Distance covered per footstep (m): a walk at about 2.4 steps a second, a hurry at about 3.1. */
+    strideWalk: 1,
+    strideSprint: 1.55,
     /** Slight camera roll (degrees) into strafes and with each step. */
     strafeRollDeg: 0.55,
     stepRollDeg: 0.15,
@@ -921,7 +940,7 @@ export const config = {
     landingMinSpeed: 2.5,
     landingSpring: 9,
     /** Extra FOV at full sprint, and how fast it follows. */
-    sprintFovKick: 4,
+    sprintFovKick: 3,
     fovSmoothing: 0.25,
     /** Seconds to blend between camera modes. */
     modeBlend: 0.6,

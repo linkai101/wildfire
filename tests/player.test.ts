@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { config } from '../src/config';
 import { ContextStack, actionsForCode, defaultBindings } from '../src/core/InputContexts';
-import { approach, directionFactor, landingDip, onTerrain, slopeFactor, smoothVelocity, targetVelocity, uphillRampScale } from '../src/player/movement';
+import { approach, directionFactor, headBob, landingDip, onTerrain, slopeFactor, smoothVelocity, targetVelocity, uphillRampScale } from '../src/player/movement';
 
 const cfg = config.player;
 
@@ -82,6 +82,61 @@ describe('movement', () => {
   it('landing dip is zero below threshold and capped above', () => {
     expect(landingDip(config.feel.landingMinSpeed - 0.1, config.feel)).toBe(0);
     expect(landingDip(100, config.feel)).toBe(config.feel.landingDipMax);
+  });
+});
+
+describe('head-bob', () => {
+  const f = config.feel;
+  const walk = cfg.walkSpeed;
+  const range = (speed: number, sprintT: number) => {
+    let lo = Infinity, hi = -Infinity, side = 0;
+    for (let i = 0; i <= 400; i++) {
+      const b = headBob((i / 400) * 2 * Math.PI, speed, sprintT, walk, f);
+      lo = Math.min(lo, b.y);
+      hi = Math.max(hi, b.y);
+      side = Math.max(side, Math.abs(b.x));
+    }
+    return { v: hi - lo, side };
+  };
+
+  it('is lowest as a foot lands and highest mid-step, swaying toward one side per step', () => {
+    for (const t of [0, 1]) {
+      expect(headBob(0, walk, t, walk, f).y).toBeCloseTo(-f.bobVertical * (1 + (f.bobSprintVertical - 1) * t));
+      expect(headBob(Math.PI, walk, t, walk, f).y).toBeCloseTo(headBob(0, walk, t, walk, f).y);
+      expect(headBob(Math.PI / 2, walk, t, walk, f).y).toBeGreaterThan(0);
+    }
+    expect(headBob(Math.PI / 2, walk, 0, walk, f).x).toBeCloseTo(f.bobLateral);
+    expect(headBob((3 * Math.PI) / 2, walk, 0, walk, f).x).toBeCloseTo(-f.bobLateral);
+    // A slight nod down as the foot lands, up mid-step.
+    expect(headBob(0, walk, 0, walk, f).pitch).toBeCloseTo((-f.bobPitchDeg * Math.PI) / 180);
+    expect(headBob(Math.PI / 2, walk, 0, walk, f).pitch).toBeGreaterThan(0);
+  });
+
+  it('fades out below a walk and is nothing standing still', () => {
+    const still = headBob(1.2, 0, 0, walk, f);
+    expect(Math.abs(still.y)).toBe(0);
+    expect(Math.abs(still.x)).toBe(0);
+    expect(Math.abs(still.pitch)).toBe(0);
+    expect(range(walk / 2, 0).v).toBeCloseTo(range(walk, 0).v / 2);
+  });
+
+  it('does not grow when hurrying: the vertical stays near the walk, the sway narrows', () => {
+    const w = range(walk, 0);
+    const r = range(cfg.sprintSpeed, 1);
+    expect(r.v).toBeLessThanOrEqual(w.v * 1.001);
+    expect(r.v).toBeGreaterThan(w.v * 0.8);
+    expect(r.side).toBeLessThan(w.side * 0.75);
+    // A few centimetres at most, either way: a game camera, not a real head.
+    expect(w.v).toBeLessThan(0.05);
+  });
+
+  it('steps at a natural cadence: about two steps a second walking, under three hurrying', () => {
+    const walkHz = walk / f.strideWalk;
+    const runHz = cfg.sprintSpeed / f.strideSprint;
+    expect(walkHz).toBeGreaterThan(1.8);
+    expect(walkHz).toBeLessThan(2.5);
+    expect(runHz).toBeGreaterThan(walkHz);
+    expect(runHz).toBeLessThan(3.2);
   });
 });
 

@@ -101,10 +101,10 @@ export class PhysicsWorld {
     const t = this.terrain;
     if (!t || minX < t.minX || minZ < t.minZ || minX + sx > t.maxX || minZ + sz > t.maxZ) {
       if (t) this.world.removeCollider(t.collider, false);
-      // Terrain heightfield: same spacing, grid and diagonal as the near terrain mesh.
+      // Terrain heightfield: same spacing, grid and diagonal as the near terrain mesh (laid out turned: see buildHeightfield).
       const hf = buildHeightfield(world.sampler, [sx, sz], w.nearRes, [cx, cz]);
       const collider = this.world.createCollider(
-        RAPIER.ColliderDesc.heightfield(hf.nrows, hf.ncols, hf.heights, hf.scale).setTranslation(cx, 0, cz).setCollisionGroups(WORLD_GROUPS).setFriction(config.physics.groundFriction),
+        RAPIER.ColliderDesc.heightfield(hf.nrows, hf.ncols, hf.heights, hf.scale).setTranslation(cx, 0, cz).setRotation(hf.rotation).setCollisionGroups(WORLD_GROUPS).setFriction(config.physics.groundFriction),
       );
       this.terrainHandle = collider.handle;
       this.terrain = { collider, minX, minZ, maxX: minX + sx, maxZ: minZ + sz };
