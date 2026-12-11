@@ -14,6 +14,7 @@ import {
   footprintOf, storeysOf, wallHeightOf, type TownBuildingKind,
 } from './props/buildings';
 import { buildRock } from './props/rocks';
+import { buildDock, buildLakeGauge, dockSize, gaugeSize } from './props/lakeside';
 import { cabFurnitureCollision, lookoutCollision, lookoutLayout } from './props/lookoutLayout';
 import { buildPlaceholder, placeholderSpec, placeholderTop } from './props/placeholders';
 import { townModel } from './town/TownModels';
@@ -189,6 +190,26 @@ export const propTypes: Record<string, PropDef> = {
         for (let i = 0; i < posts; i++) shapes.push({ kind: 'box', center: [(i / (posts - 1) - 0.5) * (w - 0.3), s.sidewalkHeight + ph / 2, d / 2 + sw - 0.47], half: [0.08, ph / 2, 0.08] });
       }
       return { surface: 'paved', shapes };
+    },
+  },
+  // Left high and dry by the lake's drop.
+  dock: {
+    build: (_pal, p) => buildDock(p),
+    clearRadius: (p) => dockSize(p).length / 2 + 1,
+    castShadow: true,
+    // The deck to walk on (the piles are thin).
+    collision: (_geo, p) => {
+      const d = dockSize(p);
+      return { surface: 'wood', shapes: [{ kind: 'box', center: [0, d.deck - 0.06, d.length / 2], half: [d.width / 2, 0.06, d.length / 2] }] };
+    },
+  },
+  lakeGauge: {
+    build: (_pal, p) => buildLakeGauge(p),
+    clearRadius: 1,
+    castShadow: true,
+    collision: (_geo, p) => {
+      const h = gaugeSize(p).height;
+      return { surface: 'wood', shapes: [{ kind: 'box', center: [0, h / 2, 0], half: [0.08, h / 2, 0.08] }] };
     },
   },
   streetLamp: {

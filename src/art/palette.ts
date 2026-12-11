@@ -40,6 +40,9 @@ export interface Palette {
   /** Wet mud at the waterline, and the damp green band behind it. */
   mudWet: string;
   shoreGreen: string;
+  /** The dried lakebed's cracked mud, and the bleached ring just under the old high-water line. */
+  mudDry: string;
+  lakeRing: string;
 }
 
 export interface BiomeDef {
@@ -95,6 +98,8 @@ const pineMeadowPalette: Palette = {
   trampled: '#B39A62',
   mudWet: '#5A4A36',
   shoreGreen: '#6E8C3A',
+  mudDry: '#977E62',
+  lakeRing: '#DDD2BC',
 };
 
 export const biomes: Record<'pineMeadow' | 'californiaFoothills', BiomeDef> = {

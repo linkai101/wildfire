@@ -112,6 +112,7 @@ export class GroundCover {
         if (1 - _n[1] > gc.maxSlope) continue;
         const hab = f.habitat(x, z, h, _hab);
         const kind: HabitatName = pickHabitat(hab, r());
+        if (kind !== 'shore' && r() < s.lakebed(x, z) * gc.lakebedBare) continue;
         const rule = gc.habitats[kind];
         const clump = this.clumps.noise(x / gc.clumpScale, z / gc.clumpScale) * 0.5 + 0.5;
         if (r() > rule.density * (1 - gc.clumping + 2 * gc.clumping * clump)) continue;

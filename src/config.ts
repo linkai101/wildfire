@@ -140,8 +140,18 @@ export const config = {
     lakeShoreFade: 0.6,
     /** Rise per metre of the lake shore (keeps the shore gentle). */
     shoreSlope: 0.08,
-    /** Water sits this far below the lowest point of the lake rim. */
+    /** The old high-water line sits this far below the lowest point of the lake rim (the authored outline is that old shore). */
     lakeFreeboard: 0.4,
+    /**
+     * The lake has dropped (years of drought): the water now sits `lakeDrawdown` m under the old line, and a dried
+     * bed `lakeExposed` m wide runs from the old shore down to it. At the old line a small cut bank (`lakeScarp` m
+     * high over `lakeScarpWidth` m) shows where the waves used to reach; `lakeBedRipple` m of noise roughs up the bed.
+     */
+    lakeDrawdown: 3.2,
+    lakeExposed: 26,
+    lakeScarp: 0.55,
+    lakeScarpWidth: 2.5,
+    lakeBedRipple: 0.18,
     /** Extra width over which trails blend back into natural ground. */
     pathBlend: 7,
     /** Bank blend beside roads with a smoothed profile (`smooth`), which cut and fill more (m). */
@@ -254,11 +264,19 @@ export const config = {
     underRoadInset: 1.5,
     shoreWet: 0.85,
     shoreGreen: 0.6,
+    /**
+     * The dried lakebed (see height.lakeDrawdown): the bleached ring reaches `ringDepth` m under the old line (and
+     * `ringAbove` over it); fainter rings, where the water stood in earlier summers, every `ringSpacing` m down, at
+     * `ringFaint`; the cracked mud's mottle; and how far over the water the mud stays damp and dark (m).
+     */
+    lakebed: { ring: 0.95, ringDepth: 0.7, ringAbove: 0.15, ringSpacing: 0.7, ringFaint: 0.4, mottle: 0.3, damp: 0.8 },
   },
 
   /** Kit ground cover near the player (GroundCover.ts), chosen per spot by habitat. Live. */
   groundCover: {
     enabled: true,
+    /** Out on the dried lakebed, this share of plants (but the reeds at the water) is left out. */
+    lakebedBare: 0.9,
     /** Radius around the camera, and the dithered fade width at its edge. */
     radius: 40,
     fade: 10,
@@ -295,6 +313,8 @@ export const config = {
 
   grass: {
     enabled: true,
+    /** Out on the dried lakebed, this share of tufts is left out (a few weeds come up in the mud). */
+    lakebedBare: 0.94,
     /** Radius around the camera that holds grass tufts, and one candidate tuft per cell (m). */
     radius: 55,
     cell: 0.48,
@@ -376,6 +396,20 @@ export const config = {
       parapet: 0.9,
     },
     streetLamp: { height: 4.2, post: '#2C3632', glass: '#F6E2AE' },
+    /**
+     * What the lake's drop left high and dry (src/world/props/lakeside.ts): weathered wood, the old water's stain.
+     * The dock: length, width, deck height over its origin on the old shore, how far its piles reach under it,
+     * plank width, gap and thickness, the share of planks gone, pile size and spacing, and how far under the deck
+     * the stain line runs. The staff gauge: post height and the stain's height over its base (set per gauge), post
+     * and board sizes, where the board starts, a tick every `tick` m.
+     */
+    lakeside: {
+      wood: '#9C9282',
+      woodDark: '#6E665C',
+      stain: '#5E5E44',
+      dock: { length: 16, width: 2.2, deck: 0.45, pileDepth: 2.6, plank: 0.24, gap: 0.03, thick: 0.05, missing: 0.06, pile: 0.18, pileSpacing: 2.6, stainBelowDeck: 0.25 },
+      gauge: { height: 2.6, stain: 1.6, post: 0.12, boardWidth: 0.16, boardThick: 0.025, from: 0.2, tick: 0.1, tickHeight: 0.035, board: '#ECE8DC', ink: '#26262C', red: '#B04430', stainAmount: 0.55 },
+    },
     /**
      * Fire lookout tower (src/world/props/lookoutLayout.ts; mesh and colliders
      * both read that layout). A tapered timber frame of braced bays; inside it

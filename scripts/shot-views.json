@@ -168,12 +168,22 @@
  {
   "map": "fire-camp",
   "id": "lake_pullout",
-  "cam": [ -324, 1.65, -11, -1.577 ]
+  "cam": [ -292, 1.65, -12, -1.586 ]
  },
  {
   "map": "fire-camp",
   "id": "west_shore",
-  "cam": [ -292, 1.65, -24, -1.766 ]
+  "cam": [ -300, 1.65, -26, -1.825 ]
+ },
+ {
+  "map": "fire-camp",
+  "id": "lake_dock",
+  "cam": [ -289, 1.65, -4, -1.153 ]
+ },
+ {
+  "map": "fire-camp",
+  "id": "lake_gauge",
+  "cam": [ -271.5, 1.65, -12.2, -1.296 ]
  },
  {
   "map": "fire-camp",
@@ -204,7 +214,7 @@
  {
   "map": "fire-camp",
   "id": "engine_lake",
-  "cam": [ -296, 1.65, -27, -2.356 ],
+  "cam": [ -273, 1.65, -36, -2.122 ],
   "engine": "engine_lake"
  },
  {

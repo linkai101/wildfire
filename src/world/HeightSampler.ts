@@ -5,6 +5,8 @@
  * Layers, in order: rolling hills + valley walls (noise) -> authored patches
  * -> trails flattened along their splines (roads with `smooth` follow an
  * evened-out long profile) -> lake basin carved to below the water line.
+ * The lake has dropped: the authored outline is its old shore (the high-water
+ * line), and a dried bed runs from it down to the water.
  *
  * The valley walls rise beyond the valley floor: the world's maps
  * (worldDef.ts) or, for a lone level, its own square, plus `basinMargin`.
@@ -129,7 +131,11 @@ export class HeightSampler {
   readonly noise: Noise2D;
   readonly detail: Noise2D;
   readonly waterLevel: number | null;
+  /** Where the water used to stand (the old shore, at the authored outline): `lakeDrawdown` m over the water. */
+  readonly highWater: number | null;
   readonly lake: LakeShape | null;
+  /** How far in from the old shore the water starts now (m). */
+  readonly exposed: number;
   private patches: Patch[];
   private paths: PreparedPath[];
   private patchCentreHeights: number[];
@@ -158,7 +164,21 @@ export class HeightSampler {
     this.patches.forEach((p, i) => this.patchCentreHeights.push(this.patchedHeight(p.center[0], p.center[1], i)));
     this.pads = this.patches.flatMap((p, i) => (p.kind === 'flatten' && p.overPaths ? [i] : []));
     this.paths = level.paths.map((p) => this.preparePath(p));
-    this.waterLevel = this.lake ? this.computeWaterLevel() : null;
+    this.highWater = this.lake ? this.computeHighWater() : null;
+    this.waterLevel = this.highWater === null ? null : this.highWater - cfg.lakeDrawdown;
+    this.exposed = this.lake ? Math.min(cfg.lakeExposed, this.lake.innerReach * 0.5) : 0;
+  }
+
+  /** Signed distance to the water's edge now (m, negative in the water); about the old shore's, moved in by the dried bed. */
+  shoreDistance(x: number, z: number): number {
+    return this.lake ? this.lake.distance(x, z) + this.exposed : Infinity;
+  }
+
+  /** How far (0..1) a point is out on the dried lakebed: 0 off it, 1 past the old shore's cut bank and above the water. */
+  lakebed(x: number, z: number): number {
+    if (!this.lake) return 0;
+    const d = -this.lake.distance(x, z);
+    return d <= 0 ? 0 : smoothstep(0, this.cfg.lakeScarpWidth, d) * (1 - smoothstep(this.exposed - 1, this.exposed + 1, d));
   }
 
   private preparePath(path: LevelPath): PreparedPath {
@@ -403,7 +423,7 @@ export class HeightSampler {
     return this.pads.length ? this.padded(x, z, h) : h;
   }
 
-  private computeWaterLevel(): number {
+  private computeHighWater(): number {
     let lowest = Infinity;
     for (const [x, z] of this.lake!.loop) lowest = Math.min(lowest, this.pathedHeight(x, z));
     return lowest - this.cfg.lakeFreeboard;
@@ -415,16 +435,25 @@ export class HeightSampler {
     if (this.lake && this.waterLevel !== null) {
       const sd = this.lake.distance(x, z);
       if (sd < this.cfg.lakeShoreReach) {
-        const wl = this.waterLevel;
-        // Basin deepening toward the middle (by distance from the shore, so
-        // coves and points keep their shape); gentle shore rising outside.
+        const c = this.cfg, wl = this.waterLevel, hw = this.highWater!, e = this.exposed;
+        // Inside the old shore: a cut bank where the waves used to reach, the dried bed falling from it to the
+        // water, then the basin deepening toward the middle (by distance from the shore, so coves and points
+        // keep their shape). Outside: the old shore rising gently.
         let target: number;
-        if (sd < 0) {
-          const t = clamp(-sd / this.lake.innerReach, 0, 1);
+        const d = -sd;
+        if (d > e) {
+          const t = clamp((d - e) / Math.max(1, this.lake.innerReach - e), 0, 1);
           const wobble = this.detail.noise(x / 18, z / 18) * 0.35;
-          target = wl - this.cfg.lakeShelf * Math.min(1, -sd / 3) - this.cfg.lakeDepth * (1 - (1 - t) * (1 - t)) + wobble * t;
+          target = wl - c.lakeShelf * Math.min(1, (d - e) / 3) - c.lakeDepth * (1 - (1 - t) * (1 - t)) + wobble * t;
+        } else if (d > 0) {
+          const bank = c.lakeScarp * smoothstep(0, c.lakeScarpWidth, d);
+          const u = clamp((d - c.lakeScarpWidth * 0.5) / (e - c.lakeScarpWidth * 0.5), 0, 1);
+          // A little steeper near the water, where it drew down fastest.
+          const fall = (c.lakeDrawdown - c.lakeScarp) * (0.85 * u + 0.15 * u * u);
+          const rough = this.detail.noise(x / 7, z / 7) * c.lakeBedRipple * Math.sin(Math.PI * u);
+          target = hw - bank - fall + rough;
         } else {
-          target = wl + sd * this.cfg.shoreSlope;
+          target = hw + sd * c.shoreSlope;
         }
         // Fade the clamp out toward the edge of its reach, so ground that is
         // higher than the shore slope there does not end in a step.

@@ -232,3 +232,80 @@ describe('the world document', () => {
     expect(validateWorldDoc({ ...worldDoc, version: 1 }).join()).toMatch(/version must be 2/);
   });
 });
+
+describe('the lake, dropped in the drought', () => {
+  const site = worldSite(world, maps, { basinMargin: config.height.basinMargin });
+  const s = new HeightSampler(worldLevel(worldDoc, site.span), config.height, site.basin);
+  const lake = s.lake!;
+  const c = config.height;
+  const prop = (id: string) => worldDoc.props.find((p) => p.id === id)!;
+  const path = (id: string) => worldDoc.paths.find((p) => p.id === id)!;
+
+  it('stands lakeDrawdown m under its old line, a dried bed running from the old shore down to it', () => {
+    expect(s.highWater! - s.waterLevel!).toBeCloseTo(c.lakeDrawdown, 6);
+    expect(s.exposed).toBe(c.lakeExposed);
+    // Across the bed, all round: the old shore at the old line, falling to the water at the bed's foot.
+    const n = lake.loop.length;
+    for (let i = 0; i < n; i += Math.floor(n / 24)) {
+      const [ax, az] = lake.loop[i], [bx, bz] = lake.loop[(i + 1) % n];
+      const len = Math.hypot(bx - ax, bz - az);
+      // Inward normal: whichever side is the water.
+      let nx = -(bz - az) / len, nz = (bx - ax) / len;
+      if (lake.distance(ax + nx * 2, az + nz * 2) > 0) [nx, nz] = [-nx, -nz];
+      const at = (d: number) => s.height(ax + nx * d, az + nz * d);
+      expect(at(0), `old shore ${i}`).toBeLessThan(s.highWater! + 0.3);
+      expect(at(c.lakeScarpWidth + 1), `under the bank ${i}`).toBeLessThan(s.highWater! - c.lakeScarp * 0.6);
+      expect(at(c.lakeExposed * 0.5), `the bed ${i}`).toBeGreaterThan(s.waterLevel!);
+      expect(at(c.lakeExposed + 4), `the water ${i}`).toBeLessThan(s.waterLevel!);
+      expect(s.lakebed(ax + nx * c.lakeExposed * 0.5, az + nz * c.lakeExposed * 0.5)).toBeCloseTo(1, 3);
+      expect(s.shoreDistance(ax + nx * c.lakeExposed, az + nz * c.lakeExposed)).toBeCloseTo(0, 0);
+    }
+    expect(s.lakebed(lake.center[0], lake.center[1])).toBe(0);
+  });
+
+  it('brings the lake road down to a pull-out on the old shore, the old dock running on from it over the bed', () => {
+    const pull = path('lake_pullout');
+    const [px, pz] = [pull.points[0][0], (pull.points[0][1] + pull.points[1][1]) / 2];
+    // Its lake-side edge at the old shore, just above the old line.
+    expect(lake.distance(px + pull.width / 2, pz)).toBeGreaterThan(0);
+    expect(lake.distance(px + pull.width / 2, pz)).toBeLessThan(6);
+    const road = path('lake_road');
+    const end = road.points.at(-1)!;
+    expect(Math.abs(end[0] - px)).toBeLessThan(pull.width / 2);
+    // The dock starts at the pad's lake-side edge, on its line.
+    const dock = prop('lake_dock');
+    expect(Math.abs(dock.position[0] - (px + pull.width / 2))).toBeLessThan(0.5);
+    expect(Math.abs(dock.position[2] - pz)).toBeLessThan(1);
+    expect(worldDoc.paths.some((p) => p.id === 'lake_track')).toBe(false);
+  });
+
+  it('parks the engine down on the bed where its suction reaches the water', async () => {
+    const { draftSite } = await import('../src/vehicles/waterSources');
+    const { fireEngineLayout } = await import('../src/vehicles/fireEngineLayout');
+    const spot = worldDoc.markers.find((m) => m.id === 'engine_lake')!;
+    const port = fireEngineLayout(config.vehicles.fireEngine).ports.find((p) => p.suction)!;
+    // Markers face -Z at rotation 0, the model +Z (Vehicles.placeAtSpot).
+    const [lx, ly, lz] = port.pos, t = (spot.rotationY ?? 0) + Math.PI;
+    const x = spot.position[0] + lx * Math.cos(t) + lz * Math.sin(t), z = spot.position[2] - lx * Math.sin(t) + lz * Math.cos(t);
+    const site = draftSite([x, s.height(x, z) + ly, z], { level: s.waterLevel, depthAt: (a, b) => s.waterDepth(a, b) }, config.vehicles.water);
+    expect(site).not.toBeNull();
+    expect(s.lakebed(spot.position[0], spot.position[2])).toBeGreaterThan(0.5);
+  });
+
+  it('leaves the dock high and dry, and stains the gauge up to the old line', () => {
+    const dock = prop('lake_dock');
+    const len = Number(dock.params!.length);
+    const [ox, oz, t] = [dock.position[0], dock.position[2], dock.rotationY];
+    expect(Math.abs(lake.distance(ox, oz))).toBeLessThan(4); // on the old shore, at the pull-out's edge
+    const ex = ox + Math.sin(t) * len, ez = oz + Math.cos(t) * len;
+    expect(s.lakebed(ex, ez)).toBeGreaterThan(0.5);
+    expect(s.waterDepth(ex, ez)).toBeLessThan(-0.5);
+    // Its piles reach down to the bed all the way out (the deck level with the old shore).
+    const deck = s.height(ox, oz) + config.buildings.lakeside.dock.deck;
+    for (let d = 0; d <= len; d += 1) expect(deck - Number(dock.params!.pileDepth), `${d} m out`).toBeLessThan(s.height(ox + Math.sin(t) * d, oz + Math.cos(t) * d));
+    const g = prop('lake_gauge');
+    const base = s.height(g.position[0], g.position[2]);
+    expect(Math.abs(base + Number(g.params!.stain) - s.highWater!)).toBeLessThan(0.15);
+    expect(s.waterDepth(g.position[0], g.position[2])).toBeLessThan(0);
+  });
+});

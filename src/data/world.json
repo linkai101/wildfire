@@ -228,6 +228,13 @@
       "center": [-392, -277],
       "radius": 28,
       "amount": 6
+    },
+    {
+      "area": "fire-camp",
+      "kind": "raise",
+      "center": [-312, -13],
+      "radius": 65,
+      "amount": -8
     }
   ],
   "paths": [
@@ -1897,7 +1904,9 @@
         [-386, -7],
         [-362, -3],
         [-342, -8],
-        [-328, -10]
+        [-322, -11],
+        [-305, -13],
+        [-293.5, -14]
       ],
       "width": 4.5,
       "surface": "dirt",
@@ -1908,8 +1917,8 @@
       "area": "fire-camp",
       "id": "lake_pullout",
       "points": [
-        [-325, -17],
-        [-325, -3]
+        [-291, -24],
+        [-291, -6]
       ],
       "width": 11,
       "surface": "dirt",
@@ -2445,20 +2454,20 @@
       "area": "fire-camp",
       "id": "west_shore",
       "polygon": [
-        [-258, -15],
-        [-262, 5.8],
-        [-273.1, 22.5],
-        [-289.1, 31.8],
-        [-306.9, 31.8],
-        [-322.9, 22.5],
-        [-334, 5.8],
-        [-338, -15],
-        [-334, -35.8],
-        [-322.9, -52.5],
-        [-306.9, -61.8],
-        [-289.1, -61.8],
-        [-273.1, -52.5],
-        [-262, -35.8]
+        [-260, -15],
+        [-264, 5.8],
+        [-275.1, 22.5],
+        [-291.1, 31.8],
+        [-308.9, 31.8],
+        [-324.9, 22.5],
+        [-336, 5.8],
+        [-340, -15],
+        [-336, -35.8],
+        [-324.9, -52.5],
+        [-308.9, -61.8],
+        [-291.1, -61.8],
+        [-275.1, -52.5],
+        [-264, -35.8]
       ],
       "species": {
         "oak": 0.6,
@@ -2869,7 +2878,7 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_pan_18",
+      "id": "tower_1_pan_16",
       "type": "model",
       "position": [103.715, 14.94, -158.182],
       "rotationY": 4.857,
@@ -2881,7 +2890,7 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_banana_19",
+      "id": "tower_1_banana_17",
       "type": "model",
       "position": [103.706, 14.955, -158.164],
       "rotationY": 3.857,
@@ -2893,7 +2902,7 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_papers_20",
+      "id": "tower_1_papers_18",
       "type": "model",
       "position": [99.456, 15.04, -157.217],
       "rotationY": 2.786,
@@ -2929,7 +2938,7 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_table_24",
+      "id": "tower_1_table_21",
       "type": "model",
       "position": [102.85, 14, -161.189],
       "rotationY": 4.257,
@@ -2941,7 +2950,7 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_chair_25",
+      "id": "tower_1_chair_22",
       "type": "model",
       "position": [103.461, 14, -160.89],
       "rotationY": 4.257,
@@ -2953,7 +2962,7 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_chair_26",
+      "id": "tower_1_chair_23",
       "type": "model",
       "position": [102.239, 14, -161.489],
       "rotationY": 1.115,
@@ -2965,7 +2974,7 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_plate_27",
+      "id": "tower_1_plate_24",
       "type": "model",
       "position": [102.861, 14.76, -160.939],
       "rotationY": 4.257,
@@ -2989,7 +2998,7 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_plant_30",
+      "id": "tower_1_plant_26",
       "type": "model",
       "position": [105.158, 14, -160.081],
       "rotationY": 3.086,
@@ -6434,6 +6443,31 @@
       "params": {
         "model": "sign_rough_road"
       }
+    },
+    {
+      "area": "fire-camp",
+      "id": "lake_dock",
+      "type": "dock",
+      "position": [-285.3, 0, -15],
+      "rotationY": 1.571,
+      "scale": 1,
+      "params": {
+        "length": 18,
+        "pileDepth": 3,
+        "seed": 7
+      }
+    },
+    {
+      "area": "fire-camp",
+      "id": "lake_gauge",
+      "type": "lakeGauge",
+      "position": [-267.6, 0, -13.3],
+      "rotationY": -1.571,
+      "scale": 1,
+      "params": {
+        "height": 2.8,
+        "stain": 1.85
+      }
     }
   ],
   "dressing": {
@@ -6891,6 +6925,57 @@
         "pathMargin": 0.3
       },
       {
+        "area": "trail",
+        "id": "lakebed_snags",
+        "path": "@lake",
+        "seed": 71,
+        "from": 0,
+        "to": 1,
+        "spacing": 16,
+        "offset": [-22, -5],
+        "chance": 0.55,
+        "models": {
+          "snag": 1
+        },
+        "scale": [0.4, 0.65],
+        "sink": 0.5,
+        "pathMargin": 1.5
+      },
+      {
+        "area": "trail",
+        "id": "lakebed_stones",
+        "path": "@lake",
+        "seed": 72,
+        "from": 0,
+        "to": 1,
+        "spacing": 4,
+        "offset": [-24, -2],
+        "chance": 0.6,
+        "models": {
+          "pebble": 3,
+          "granite": 1
+        },
+        "scale": [0.6, 1.5],
+        "sink": 0.15,
+        "pathMargin": 0.5
+      },
+      {
+        "area": "trail",
+        "id": "lakebed_weeds",
+        "path": "@lake",
+        "seed": 73,
+        "from": 0,
+        "to": 1,
+        "spacing": 2.2,
+        "offset": [-20, -3],
+        "chance": 0.35,
+        "models": {
+          "grassWispy": 1
+        },
+        "scale": [0.35, 0.6],
+        "pathMargin": 0.3
+      },
+      {
         "area": "town",
         "id": "cedar_ct_trees",
         "path": "cedar_ct",
@@ -7140,6 +7225,57 @@
         "scale": [0.6, 1.4],
         "sink": 0.15,
         "pathMargin": 0.3
+      },
+      {
+        "area": "fire-camp",
+        "id": "lakebed_snags",
+        "path": "@lake",
+        "seed": 71,
+        "from": 0,
+        "to": 1,
+        "spacing": 16,
+        "offset": [-22, -5],
+        "chance": 0.55,
+        "models": {
+          "snag": 1
+        },
+        "scale": [0.4, 0.65],
+        "sink": 0.5,
+        "pathMargin": 1.5
+      },
+      {
+        "area": "fire-camp",
+        "id": "lakebed_stones",
+        "path": "@lake",
+        "seed": 72,
+        "from": 0,
+        "to": 1,
+        "spacing": 4,
+        "offset": [-24, -2],
+        "chance": 0.6,
+        "models": {
+          "pebble": 3,
+          "granite": 1
+        },
+        "scale": [0.6, 1.5],
+        "sink": 0.15,
+        "pathMargin": 0.5
+      },
+      {
+        "area": "fire-camp",
+        "id": "lakebed_weeds",
+        "path": "@lake",
+        "seed": 73,
+        "from": 0,
+        "to": 1,
+        "spacing": 2.2,
+        "offset": [-20, -3],
+        "chance": 0.35,
+        "models": {
+          "grassWispy": 1
+        },
+        "scale": [0.35, 0.6],
+        "pathMargin": 0.3
       }
     ]
   },
@@ -7197,7 +7333,7 @@
       "area": "fire-camp",
       "id": "engine_lake",
       "kind": "vehicleSpot",
-      "position": [-287, 0, -18],
+      "position": [-260, 0, -28],
       "rotationY": 1.571
     }
   ],

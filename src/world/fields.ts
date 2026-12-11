@@ -199,7 +199,8 @@ export class WorldFields {
     const al = Math.hypot(ax, az) || 1;
     const hit = s.nearestPath(x, z);
     this.habitatIn.forest = this.forestCover(x, z);
-    this.habitatIn.shore = s.lake ? s.lake.distance(x, z) : Infinity;
+    // The shore as it is now: at the water, down the dried bed from the old one.
+    this.habitatIn.shore = s.shoreDistance(x, z);
     this.habitatIn.trailEdge = hit ? hit.distance - hit.halfWidth : Infinity;
     this.habitatIn.relief = h - mean;
     this.habitatIn.aspect = clamp(((_n[0] * ax + _n[2] * az) / al) * c.aspectSteepness, -1, 1);
@@ -249,11 +250,36 @@ export class WorldFields {
     // Trampled, dusty grass beside trails.
     if (hab.trailEdge > 0) mixInto(out, p.trampled, hab.trailEdge * c.trampled * (0.7 + 0.3 * mottle));
 
-    // Shore: damp green band, then wet mud at the waterline.
+    // Shore: damp green band, then wet mud at the waterline (no green out on the dried bed).
+    const bed = this.sampler.lakebed(x, z);
     if (hab.shore > 0) {
       const wet = smoothstep(0.55, 0.95, hab.shore);
-      mixInto(out, p.shoreGreen, hab.shore * (1 - wet) * c.shoreGreen);
+      mixInto(out, p.shoreGreen, hab.shore * (1 - wet) * c.shoreGreen * (1 - bed));
       mixInto(out, p.mudWet, wet * c.shoreWet);
+    }
+
+    // The lake has dropped: the dried bed's cracked mud, pale and dusty high up, darker toward the water;
+    // faint rings where it stood in earlier summers; and the bleached ring just under the old line.
+    const hw = this.sampler.highWater;
+    if (hw !== null && this.sampler.lake) {
+      const lb = c.lakebed;
+      const below = hw - h;
+      const span = Math.max(0.1, hw - (this.sampler.waterLevel ?? hw));
+      const near = 1 - smoothstep(1, 4, this.sampler.lake.distance(x, z));
+      if (bed > 0) {
+        const mud: RGB = [0, 0, 0];
+        lerpInto(p.mudDry, p.mudWet, smoothstep(span - lb.damp - 0.4, span - 0.05, below), mud);
+        const crack = 1 - lb.mottle + lb.mottle * 2 * (cn.noise(x / 3.5 + 11, z / 3.5 - 7) * 0.5 + 0.5);
+        mud[0] *= crack;
+        mud[1] *= crack;
+        mud[2] *= crack;
+        const wob = cn.noise(x / 14, z / 14) * 0.18;
+        const ring = smoothstep(0.82, 1, Math.cos(((below + wob) / lb.ringSpacing) * Math.PI * 2)) * lb.ringFaint * (1 - smoothstep(span * 0.5, span * 0.9, below));
+        mixInto(mud, p.lakeRing, ring);
+        mixInto(out, mud, bed);
+      }
+      const ringT = near * smoothstep(-lb.ringAbove, 0.05, below) * (1 - smoothstep(lb.ringDepth * 0.6, lb.ringDepth, below));
+      if (ringT > 0) mixInto(out, p.lakeRing, ringT * lb.ring * (0.85 + 0.15 * mottle));
     }
 
     // Rock on steep ground; higher slopes go cooler. A path's own cut and

@@ -100,6 +100,7 @@ export class Grass {
         if (s.pavedEdgeDistance(x, z, road.shoulderWidth) < road.plantGap) continue;
         const h = s.height(x, z);
         if (s.waterLevel !== null && h < s.waterLevel + 0.15) continue;
+        if (r() < s.lakebed(x, z) * g.lakebedBare) continue;
         // Slope and ground colour from the tile's coarse grid (bilinear), like the terrain's own vertex colours.
         const gx = Math.min(gridN - 1e-6, (x - tx * TILE) / step);
         const gz = Math.min(gridN - 1e-6, (z - tz * TILE) / step);

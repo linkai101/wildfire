@@ -353,6 +353,7 @@ function trailMap() {
       pathTemplate('trail_pebbles'),
       pathTemplate('shore_reeds'),
       pathTemplate('shore_stones'),
+      ...LAKEBED,
     ],
   };
   // On the catwalk, mid-way along the side that faces the view best (the corner posts stay out of the middle of the frame).
@@ -427,19 +428,43 @@ const TURNAROUND: { center: Vec2; r: number } = { center: [-397.5, -247], r: 9.5
 const CABIN: Vec2 = [-452, -154];
 /** The cabin at the end of the fire road, beside the turnaround, its front (east) wall to the loop. */
 const LANDING_CABIN: Vec2 = [-417, -240];
-/** The fire engine's spots: on the turnaround, and at the lake's west shore (drafting). */
+/**
+ * The fire engine's spots: on the turnaround, and down on the dried lakebed by the west shore's water (drafting),
+ * beside the dock: the lake has dropped (config.height.lakeDrawdown), so engines drive down the bed to reach it.
+ */
 const ENGINE_LANDING: Vec2 = [-388, -247];
-const ENGINE_LAKE: Vec2 = [-287, -18];
+const ENGINE_LAKE: Vec2 = [-260, -28];
 /** The landing's level ground, under the turnaround and the landing cabin. */
 const LANDING_PAD = { center: [-404, -242] as Vec2, radius: 40, falloff: 0.35, height: 9 };
 /** The knoll the fire site stands on, just north of the landing. */
 const FIRE_KNOLL = { center: [-392, -277] as Vec2, radius: 28, amount: 6 };
-/** The lake road: off the fire road, east through the woods to a pull-out on the bank above the lake's west shore. */
-const LAKE_ROAD: Vec2[] = [[-408.6, -2], [-386, -7], [-362, -3], [-342, -8], [-328, -10]];
-/** At the top of the bank, looking out over the west shore (open ground runs down to the water): a pad along the bank, the road coming into its side. */
-const LAKE_PULLOUT: Vec2[] = [[-325, -17], [-325, -3]];
+/**
+ * The lake road: off the fire road, east through the woods and down the bank to a pull-out on the old shore,
+ * where the water used to come (the lake's outline is its old high-water line).
+ */
+const LAKE_ROAD: Vec2[] = [[-408.6, -2], [-386, -7], [-362, -3], [-342, -8], [-322, -11], [-305, -13], [-293.5, -14]];
+/** Where the lake road comes down the bank to the old west shore: the ground eased down (a raise patch below 0). */
+const WEST_BANK_DIP = { center: [-312, -13] as Vec2, radius: 65, amount: -8 };
+/** On the old shore, the dried bed below it: a pad along the rim, the road coming into its west side. */
+const LAKE_PULLOUT: Vec2[] = [[-291, -24], [-291, -6]];
+/**
+ * The old dock, on from the pull-out's east side over what is now mud (its piles reaching down to the bed), and the
+ * staff gauge by its end, stained up to the old line (its base `stain` m under it).
+ */
+const LAKE_DOCK = { at: [-285.3, -15] as Vec2, length: 18, pileDepth: 3 };
+const LAKE_GAUGE = { at: [-267.6, -13.3] as Vec2, height: 2.8, stain: 1.85 };
 /** The cabin's yard: a bare dirt pad off its front (east) wall, which the drive comes into. */
 const CABIN_YARD: Vec2[] = [[-441.5, -160.5], [-441.5, -148]];
+/**
+ * The dried lakebed, all round between the old shore and the water (offsets inward, from the old shoreline;
+ * dressed near each play area): the drowned trees' grey snags poking from the mud, rocks the water used to
+ * hide, and a few weeds.
+ */
+const LAKEBED = [
+  { id: 'lakebed_snags', path: '@lake', seed: 71, from: 0, to: 1, spacing: 16, offset: [-22, -5], chance: 0.55, models: { snag: 1 }, scale: [0.4, 0.65], sink: 0.5, pathMargin: 1.5 },
+  { id: 'lakebed_stones', path: '@lake', seed: 72, from: 0, to: 1, spacing: 4, offset: [-24, -2], chance: 0.6, models: { pebble: 3, granite: 1 }, scale: [0.6, 1.5], sink: 0.15, pathMargin: 0.5 },
+  { id: 'lakebed_weeds', path: '@lake', seed: 73, from: 0, to: 1, spacing: 2.2, offset: [-20, -3], chance: 0.35, models: { grassWispy: 1 }, scale: [0.35, 0.6], pathMargin: 0.3 },
+];
 /** The lake road's grade is evened out over this many metres. */
 const LAKE_ROAD_SMOOTH = 70;
 /** The fire camp's woods (its square before play areas). */
@@ -460,6 +485,8 @@ function fireCamp() {
     { kind: 'flatten', ...LANDING_PAD },
     // A low knoll under the fire site, past the landing (after its pad, so it stays), so the site shows against the hill from the lookout.
     { kind: 'raise', ...FIRE_KNOLL },
+    // The bank above the west shore eased down, so the lake road comes down it to the old shore at a gentle grade.
+    { kind: 'raise', ...WEST_BANK_DIP },
   ];
   const paths = [
     path('fire_road', road, WIDTH.fireRoad, 'gravel', { look: 'stony' }),
@@ -475,8 +502,8 @@ function fireCamp() {
     zone('cabin_clearing', ellipse([-461, -153], [34, 23], 14), MEADOW_SPECIES, 0.02, 401),
     zone('landing_clearing', ellipse([-398, -244], [26, 26], 12), MEADOW_SPECIES, 0.03, 402),
     zone('fire_clearing', ellipse(FIRE_SITE, [16, 13], 10), MEADOW_SPECIES, 0, 403),
-    // Open oak ground where the lake road comes out above the west shore.
-    zone('west_shore', ellipse([-298, -15], [40, 48], 14), MEADOW_SPECIES, 0.06, 404),
+    // Open oak ground where the lake road comes down to the old west shore.
+    zone('west_shore', ellipse([-300, -15], [40, 48], 14), MEADOW_SPECIES, 0.06, 404),
   ];
   const props = [
     // The log cabins (models face +Z: a quarter turn brings their doors to the east).
@@ -485,11 +512,14 @@ function fireCamp() {
     // At the fire road's mouth: a stop sign for the way out (south, on the west side) and a rough-road warning for the way in.
     model('fire_road_stop', 'sign_stop', [-404.6, 96], Math.PI),
     model('fire_road_rough', 'sign_rough_road', [-396.2, 86], 0),
+    // Left high and dry: the dock runs east from the pull-out; the gauge's board faces back along it.
+    { id: 'lake_dock', type: 'dock', position: [LAKE_DOCK.at[0], 0, LAKE_DOCK.at[1]], rotationY: r3(Math.PI / 2), scale: 1, params: { length: LAKE_DOCK.length, pileDepth: LAKE_DOCK.pileDepth, seed: 7 } },
+    { id: 'lake_gauge', type: 'lakeGauge', position: [LAKE_GAUGE.at[0], 0, LAKE_GAUGE.at[1]], rotationY: r3(-Math.PI / 2), scale: 1, params: { height: LAKE_GAUGE.height, stain: LAKE_GAUGE.stain } },
   ];
   const dressing = {
     areas: [{ ...areaTemplate('lakeside', [-285, -15]), id: 'lakeside_west', radius: 70 }],
     // The whole shoreline; only the stretch near the play area is dressed (config.world.detailMargin).
-    paths: [pathTemplate('shore_reeds'), pathTemplate('shore_stones')],
+    paths: [pathTemplate('shore_reeds'), pathTemplate('shore_stones'), ...LAKEBED],
   };
   // The player starts on the highway at the fire road's mouth. Spots for the fire engine: on the
   // turnaround's east side, nose to the fire site; on the lake's west shore, its back (the pump
@@ -502,15 +532,17 @@ function fireCamp() {
   const views = [
     view('junction', [-380, 112], [-405, 40]),
     view('lake_road', [-395, -5], [-300, -15]),
-    view('lake_pullout', [-324, -11], [-160, -10]),
-    view('west_shore', [-292, -24], [-120, 10]),
+    view('lake_pullout', [-292, -12], [-160, -10]),
+    view('west_shore', [-300, -26], [-200, 0]),
+    view('lake_dock', [-289, -4], [-262, -16]),
+    view('lake_gauge', [-271.5, -12.2], LAKE_GAUGE.at),
     view('road_in', [-408, -60], [-400, -200]),
     view('cabin', [-418, -152], CABIN),
     view('landing', [-388, -252], LANDING_CABIN),
     view('fire_site', [-385, -275], TOWER),
     // The fire engine parked at each spot (the view opens with ?engine=).
     { ...view('engine_landing', [-377, -239], ENGINE_LANDING), engine: 'engine_landing' },
-    { ...view('engine_lake', [-296, -27], ENGINE_LAKE), engine: 'engine_lake' },
+    { ...view('engine_lake', [-273, -36], ENGINE_LAKE), engine: 'engine_lake' },
   ];
   const triggers = [
     { id: 'fire_site', shape: 'sphere', position: [FIRE_SITE[0], 1, FIRE_SITE[1]], size: [14], tags: ['fireSite'] },
