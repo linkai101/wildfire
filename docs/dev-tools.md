@@ -46,8 +46,9 @@ The minimap (`src/debug/Minimap.ts`) shows `minimap.viewSpan` (400 m) around the
 ## Routes
 
 - `/`: the game.
-- Any other page redirects to `/`. Missing files (models, textures, audio) stay real 404s, so optional-asset checks keep working.
-- In dev and preview this is done in `vite.config.ts` (`appType: 'mpa'` plus a small routes plugin).
+- Any other page a browser goes to redirects to `/`, whatever the path looks like (`/foo`, `/foo.html`, `/a/b.php`). Missing files the game fetches (models, textures, audio) stay real 404s, so optional-asset checks keep working.
+- In dev and preview this is done in `vite.config.ts` (`appType: 'mpa'` plus a small routes plugin: a navigation, or a request for HTML, that nothing served).
+- On load the page tidies its own address before the game reads it (`src/core/pageUrl.ts`, with `history.replaceState`, no reload): the path becomes `/` (so `/index.html` does too), the hash goes, and the query keeps only the arguments below with a value the game takes (`queryRules`: a known graphics level, preset, biome, fire scene, vehicle spot or scene; `cam` as 3 to 5 numbers; `debug` on; `edit` on the dev server only, bare or with a scene id). Unknown arguments, unknown values and repeats are dropped (`cleanQuery`, `src/core/query.ts`, pure and tested). A new argument the game reads needs a rule there.
 - Dev only: `POST /__scenes/save?id=<id>` writes `src/data/scenes/<id>.json` (the scene editor's save; `vite.config.ts`, `sceneSave`). It checks the id and that the body parses, and the write does not reload the page. Deployed, `vercel.json` (clean URLs, no trailing slash) and `public/404.html` do the same.
 
 ## Query strings

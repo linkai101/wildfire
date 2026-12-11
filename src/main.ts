@@ -1,4 +1,8 @@
 import { Game } from './core/Game';
+import { tidyPageUrl } from './core/pageUrl';
+
+// The root, with only the query arguments the game takes (before it reads them).
+tidyPageUrl();
 
 const container = document.getElementById('app');
 if (!container) throw new Error('#app missing');

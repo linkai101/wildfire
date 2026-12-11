@@ -63,8 +63,12 @@ function sceneSave(): Plugin {
 /**
  * Routes (dev and preview; vercel.json + public/404.html do the same deployed):
  *  - `/`        the game (index.html)
- *  - any other page that does not exist redirects to `/`. Missing files
- *    (`.gltf`, `.png`...) stay real 404s, so optional-asset probes still work.
+ *  - any other page that does not exist redirects to `/`: a browser going
+ *    there (a navigation, or a request for HTML), whatever the path looks
+ *    like (`/foo`, `/foo.html`, `/foo.php`). Missing files fetched by the
+ *    game (`.gltf`, `.png`... loaded without asking for HTML) stay real 404s,
+ *    so optional-asset probes still work. The page then tidies its own query
+ *    (src/core/pageUrl.ts).
  * appType 'mpa' turns off Vite's SPA fallback, which served the game for
  * every unknown path.
  */
@@ -73,8 +77,10 @@ function routes(): Plugin {
   const notFound = (req: Req, res: Res, next: () => void) => {
     const path = (req.url ?? '').split('?')[0];
     const accept = String(req.headers.accept ?? '');
-    const isPage = (req.method === 'GET' || req.method === 'HEAD') && accept.includes('text/html') && !/\.[a-z0-9]+$/i.test(path);
-    if (isPage && path !== '/') {
+    const navigate = req.headers['sec-fetch-mode'] === 'navigate' || req.headers['sec-fetch-dest'] === 'document';
+    const isPage = (req.method === 'GET' || req.method === 'HEAD') && (navigate || accept.includes('text/html'));
+    // Vite has rewritten `/` to `/index.html` by now; both are the game (the page tidies the latter to `/`).
+    if (isPage && path !== '/' && path !== '/index.html') {
       res.statusCode = 302;
       res.setHeader('Location', '/');
       return res.end();
