@@ -8,12 +8,17 @@
 import type { Vec2 } from './pathProgress';
 
 export interface SceneHint {
-  /** 'walk': go there (beacon, motes, pointer). 'look': look there (the pointer only). */
-  kind: 'walk' | 'look';
+  /**
+   * 'walk': go there (beacon, motes, pointer). 'look': look there (the pointer only). 'spot': something close by
+   * to go to or use (indoors, on a deck): a small glow at it with motes circling, and the pointer.
+   */
+  kind: 'walk' | 'look' | 'spot';
   /** The place: x, height above the ground (or the water) there, z. */
   at: [number, number, number];
   /** For a walk: the way there (x, z points, ending at or near `at`), shown by motes drifting along it. */
   route?: Vec2[];
+  /** For a walk: the motes float over a floor this high above the ground (a deck), m. */
+  routeUp?: number;
 }
 
 export interface EdgePointer {

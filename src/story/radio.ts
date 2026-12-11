@@ -7,9 +7,9 @@
  * taken; with `many`, one is taken, then the choices come back after each
  * reply, less the ones asked, with "Continue" to go on, until it is taken or
  * none are left.
- * Lines come with natural spacing: a short pause before each (longer after a
- * leading "(a beat)" or "(a long beat)", which the pause stands in for and is
- * not shown). A line can be continued past once it has had time to be read.
+ * Lines come with natural spacing: a short pause before each, and a line's own
+ * `pause` (a beat, a long silence) on top of it. A line can be continued past
+ * once it has had time to be read.
  * At choices the player answers with one (once they have shown a moment); the
  * answer goes out over the radio by itself, then the reply comes back.
  *
@@ -20,8 +20,10 @@
 export interface Line {
   /** The name shown with the line. */
   who: string;
-  /** What is said. Stage directions go in parentheses: "(a beat) Huh." */
+  /** What is said. Stage directions go in parentheses, shown in italics: "(laughs) Fair." */
   text: string;
+  /** Seconds of silence before it, on top of the usual gap (a beat is about 1, a long one about 2). */
+  pause?: number;
 }
 
 export interface Choice {
@@ -72,9 +74,6 @@ export interface RadioOptions {
   gap: number;
   /** Seconds of silence before each line after the first. */
   lineGap: number;
-  /** Seconds a leading "(a beat)" / "(a long beat)" adds before its line. */
-  beat: number;
-  longBeat: number;
   /** Reading time before a line can be continued: base + per character, at most max (s). */
   readBase: number;
   readPerChar: number;
@@ -86,13 +85,6 @@ export interface RadioOptions {
   choiceDelay: number;
   /** The last option of `many` choices once one is asked, which goes on without asking more. */
   done?: string;
-}
-
-/** A leading stage direction the pause stands in for: its extra pause, and the line without it. */
-export function leadingBeat(text: string, o: Pick<RadioOptions, 'beat' | 'longBeat'>): { pause: number; text: string } {
-  const m = /^\((a (long )?beat)\)\s*/.exec(text);
-  if (!m) return { pause: 0, text };
-  return { pause: m[2] ? o.longBeat : o.beat, text: text.slice(m[0].length) };
 }
 
 type Phase = 'wait' | 'line' | 'choices' | 'send';
@@ -139,6 +131,11 @@ export class RadioQueue {
     return true;
   }
 
+  /** Keep quiet for at least `seconds` before the next conversation starts (not cutting into one playing). */
+  hold(seconds: number): void {
+    this.wait = Math.max(this.wait, seconds);
+  }
+
   /** Has this conversation been queued (it plays once)? */
   has(id: string): boolean {
     return this.played.has(id);
@@ -152,6 +149,13 @@ export class RadioQueue {
   /** Nothing showing and nothing waiting. */
   get idle(): boolean {
     return !this.playing && this.queue.length === 0;
+  }
+
+  /** The last line to be said is showing, waiting only for Space: nothing queued, and no choices or lines after it. */
+  get lastLine(): boolean {
+    const p = this.playing;
+    if (!p || p.phase !== 'line' || this.queue.length || p.index !== p.lines.length - 1) return false;
+    return p.replying ? !(p.conv.many && p.left.length > 0) : !p.conv.choices?.length;
   }
 
   /** Waiting for an answer. */
@@ -273,9 +277,9 @@ export class RadioQueue {
       p.shown = null;
       p.t = first ? 0 : this.opts.lineGap;
     } else {
-      const beat = leadingBeat(p.lines[p.index].text, this.opts);
-      p.t = (first ? 0 : this.opts.lineGap) + beat.pause;
-      p.shown = { who: p.lines[p.index].who, text: beat.text };
+      const l = p.lines[p.index];
+      p.t = (first ? 0 : this.opts.lineGap) + Math.max(0, l.pause ?? 0);
+      p.shown = { who: l.who, text: l.text };
     }
     if (p.t <= 0) this.show();
   }

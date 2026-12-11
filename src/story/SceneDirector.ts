@@ -7,6 +7,7 @@
  */
 import { Vector3, type PerspectiveCamera, type Scene } from 'three';
 import { config } from '../config';
+import type { EventBus, GameEvents } from '../core/EventBus';
 import type { Input } from '../core/Input';
 import type { CameraRig } from '../player/CameraRig';
 import type { PlayerController } from '../player/PlayerController';
@@ -21,8 +22,9 @@ import { PathTrack, type Vec2 } from './pathProgress';
 import { HintMarker } from './HintMarker';
 import { edgePointer, type SceneHint } from './hints';
 import { RadioQueue } from './radio';
-import type { SceneContext, SceneDef, SceneMarker, SceneRun, SceneStart } from './scene';
-import { sceneOrder } from './scenes';
+import type { SceneContext, SceneDef, SceneMarker, SceneRun, SceneStart, WorldChange } from './scene';
+import { sceneById, sceneOrder } from './scenes';
+import { followOn } from './sceneFile';
 
 export interface DirectorDeps {
   level: Level;
@@ -32,11 +34,16 @@ export interface DirectorDeps {
   player: PlayerController;
   rig: CameraRig;
   sampler: HeightSampler;
-  /** Put the player at a marker (feet on the ground, facing its rotation). */
-  spawnAt(m: LevelMarker): void;
+  events: EventBus<GameEvents>;
+  /** Put the player at an arrival marker (feet its y above the ground, facing its rotation). */
+  arriveAt(m: LevelMarker): void;
   /** Hold the player in a polygon (null: the barrier). */
   setBounds(polygon: Vec2[] | null): void;
-  /** Back to a clean state between scenes: out of the engine, hose stowed, bounds the barrier. */
+  /** Change the world: time of day, fire, engine, locked interactions. */
+  setWorld(change: WorldChange): void;
+  /** The trigger whose instrument the player is at, or null. */
+  using(): string | null;
+  /** Back to a clean state between scenes: out of the engine, hose stowed, bounds the barrier, away from any instrument. */
   reset(): void;
 }
 
@@ -74,15 +81,34 @@ export class SceneDirector {
     this.radio = this.newRadio();
     this.markers = new Map(deps.level.markers.map((m) => [m.id, m]));
     this.marker3d = new HintMarker(deps.scene);
+    deps.events.on('interact', (e) => this.run?.onEvent?.({ kind: 'use', trigger: e.trigger }));
+    deps.events.on('finder:reading', (e) => this.run?.onEvent?.({ kind: 'reading', ...e }));
     const self = this;
+    const cam = deps.camera;
     this.ctx = {
       get time() {
         return self.time;
       },
-      player: () => ({ x: deps.player.curr.x, z: deps.player.curr.z, speed: deps.player.speed }),
+      player: () => {
+        const p = deps.player.curr;
+        const f = cam.getWorldDirection(_v);
+        return {
+          x: p.x,
+          z: p.z,
+          y: p.y - config.player.height / 2 - 0.05,
+          speed: deps.player.speed,
+          eye: [cam.position.x, cam.position.y, cam.position.z],
+          forward: [f.x, f.y, f.z],
+          using: deps.using(),
+        };
+      },
       height: (x, z) => this.surface(x, z),
       path: (id) => this.path(id),
       marker: (id) => this.marker(id),
+      trigger: (id) => {
+        const t = deps.level.triggers.find((q) => q.id === id);
+        return t ? { x: t.position[0], y: t.position[1], z: t.position[2], yaw: 0 } : null;
+      },
       get radio() {
         return self.radio;
       },
@@ -92,11 +118,12 @@ export class SceneDirector {
         this.lookAt = at;
         if (!at) deps.rig.viewGuide = null;
       },
-      place: (x, z, toward) => {
+      place: (x, z, toward, up = 0) => {
         // The player's yaw: 0 looks along -Z.
         const yaw = toward ? Math.atan2(-(toward[0] - x), -(toward[1] - z)) : deps.player.yaw;
-        deps.spawnAt({ id: '', kind: 'arrival', position: [x, 0, z], rotationY: yaw });
+        deps.arriveAt({ id: '', kind: 'arrival', position: [x, up, z], rotationY: yaw });
       },
+      setWorld: (change) => deps.setWorld(change),
       cut: (atDark) => this.startFade(atDark),
       get cutting() {
         return self.fade !== null;
@@ -125,7 +152,12 @@ export class SceneDirector {
       writeSave(localStorage, this.save);
     }
     this.run = def.create(this.ctx, start);
-    if (!start?.waypoint) this.card.play(def.title);
+    if (!start?.waypoint || start.here) {
+      this.card.play(def.title);
+      // The radio waits while the title shows, and comes in as it fades.
+      const c = config.story.titleCard;
+      this.radio.hold(c.delay + c.fadeIn + c.hold);
+    }
   }
 
   /** Play another scene (or free roam, null) in place: fade out, put the game back to a clean state, begin, fade in. */
@@ -253,6 +285,13 @@ export class SceneDirector {
       writeSave(localStorage, this.save);
     }
     this.stop();
+    // What its end says follows: that scene straight on from here, or after a fade; or nothing (free roam).
+    const n = def.file?.waypoints.at(-1)?.next;
+    const next = this.trial || !n ? undefined : sceneById(n.scene);
+    const p = this.deps.player.curr;
+    const how = def.file ? followOn(def.file, next?.file, [p.x, p.z]) : null;
+    if (how === 'here') this.begin(next!, { here: true });
+    else if (how === 'fade') this.switchTo(next!);
   }
 
   private flag(name: string, value?: FlagValue): FlagValue | undefined {
@@ -280,6 +319,7 @@ export class SceneDirector {
     // A walk's place: the middle of the beacon; a look's: the point itself.
     const y = this.surface(x, z) + up + (h.kind === 'walk' ? c.beacon.height * 0.25 : 0);
     if (h.kind === 'walk' && Math.hypot(cam.position.x - x, cam.position.z - z) < c.near + c.fade) return null;
+    if (h.kind === 'spot' && cam.position.distanceTo(_v.set(x, y, z)) < c.spot.near + c.spot.fade) return null;
     const v = _v.set(x, y, z).applyMatrix4(cam.matrixWorldInverse);
     const tanY = Math.tan(((cam.fov * Math.PI) / 180) / 2);
     const p = edgePointer(v.x, v.y, v.z, tanY * cam.aspect, tanY, c.pointer.margin);

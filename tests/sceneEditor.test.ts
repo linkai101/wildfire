@@ -8,6 +8,20 @@ import { validateScene, type SceneFile } from '../src/story/sceneFile';
 const trail = () => structuredClone(sceneFiles.find((f) => f.id === 'trail')!) as SceneFile;
 
 describe('scene editor model', () => {
+  it('keeps what follows the scene with its end, whatever is added, moved or removed', () => {
+    const f = newScene('lookout', 'The Lookout', [0, 0]);
+    const next = { scene: 'other', transition: 'here' as const };
+    f.waypoints.at(-1)!.next = next;
+    insertWaypoint(f, -1, [0, 40]);
+    expect(f.waypoints.at(-1)!.next).toEqual(next);
+    insertWaypoint(f, -1, [0, 50], 'cut');
+    moveWaypoint(f, f.waypoints.length - 1, 0);
+    expect(f.waypoints.at(-1)!.next).toEqual(next);
+    removeWaypoint(f, f.waypoints.length - 1);
+    expect(f.waypoints.at(-1)!.next).toEqual(next);
+    expect(f.waypoints.filter((w) => w.next)).toHaveLength(1);
+  });
+
   it('adds waypoints by how the player reaches them, and removes and reorders them, keeping one end, last', () => {
     const f = newScene('lookout', 'The Lookout', [0, 0]);
     expect(validateScene(f)).toEqual([]);

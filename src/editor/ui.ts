@@ -216,6 +216,11 @@ export const STYLE = `
 .se-line .se-sel{width:76px;flex:none}
 .se-name{width:50px;flex:none;padding:0 4px;color:var(--muted);font-weight:600}
 .se-line .se-area{flex:1}
+.se-line-block{margin:0 0 8px}
+.se-line-head{align-items:center;margin:0 0 3px}
+.se-line-head .se-name{width:auto;flex:0 1 120px;min-width:50px}
+.se-line-pause-label{color:var(--faint);font-size:11px}
+.se-line-block>.se-area{display:block}
 .se-card-body .se-answer{padding-left:6px}
 .se-answer{border-left:2px solid var(--line);padding:0 0 0 8px;margin:8px 0 0}
 .se-kw{color:var(--accent);font-weight:700;width:12px;flex:none;text-align:center;line-height:30px}

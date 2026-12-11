@@ -60,6 +60,7 @@ The minimap (`src/debug/Minimap.ts`) shows `minimap.viewSpan` (400 m) around the
 - `?debug=1` turns on the debug tools: the debug panel, the stats overlay, the minimap and free fly.
 - `?fire=hill-fire` loads a wildfire scene from `src/data/fire-scenes.json` at start: `smoke-report`, `cabin-fire`, `hill-fire` or `aftermath` (all at the fire camp; see [Wildfire](gameplay.md#wildfire)).
 - `?engine=engine_station` parks the fire engine at that vehicle spot at start (see [Vehicles](gameplay.md#vehicles)).
+- A scene's world (its `setup` and the `set` of the waypoints before where it starts: time of day, fire, engine) is applied as it begins; `?preset=`, `?fire=` and `?engine=` are applied after it, so they win (see [story.md](story.md#the-world-time-of-day-fire-engine)). `?scene=first-smoke` starts First Smoke at the foot of the tower.
 - `?edit` (dev only) opens the scene editor, on the first scene; `?edit=trail` on that one (see [story.md](story.md#the-scene-editor)).
 - `?scene=trail` plays a scene (`src/data/scenes/`), `?scene=free` free roam; without it the saved progress decides (see [story.md](story.md#which-scene-plays)); the pause menu's Scenes list switches in place. `?cam=` never plays one. To start over, clear `wildfire.campaign.v1` from localStorage.
 

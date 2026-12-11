@@ -7,14 +7,33 @@ import type { PathTrack, Vec2 } from './pathProgress';
 import type { FlagValue } from './campaign';
 import type { SceneHint } from './hints';
 import type { RadioQueue } from './radio';
-import type { SceneFile } from './sceneFile';
+import type { SceneFile, WorldState } from './sceneFile';
+
+export type Vec3 = [number, number, number];
 
 export interface ScenePlayer {
   x: number;
   z: number;
+  /** The feet's height (world y, not above the ground). */
+  y: number;
   /** Ground speed (m/s). */
   speed: number;
+  /** The eye (the camera, wherever it is: on a fire finder's sights too) and the way it looks (unit). */
+  eye: Vec3;
+  forward: Vec3;
+  /** The trigger whose instrument the player is at (the fire finder), or null. */
+  using: string | null;
 }
+
+/** What happened in the world that a scene may wait for. */
+export type SceneEvent =
+  /** An interaction was used (once its fade is over, for one that moves the player). */
+  | { kind: 'use'; trigger: string }
+  /** A fire finder reading: the bearing (degrees from north) the sights were on, from the finder at (x, z). */
+  | { kind: 'reading'; bearing: number; x: number; z: number };
+
+/** A world change: a scene's settings, the preset blending in over `blend` s. */
+export type WorldChange = WorldState;
 
 export interface SceneMarker {
   x: number;
@@ -34,6 +53,8 @@ export interface SceneContext {
   /** A level path (road or trail) as drawn: its spline resampled every metre. Null if there is none. */
   path(id: string): PathTrack | null;
   marker(id: string): SceneMarker | null;
+  /** An interactable trigger's centre (y: height above the ground there). Null if there is none. */
+  trigger(id: string): SceneMarker | null;
   readonly radio: RadioQueue;
   /** Hold the player inside this polygon (walls and all); null: the world's barrier again. */
   setBounds(polygon: Vec2[] | null): void;
@@ -41,8 +62,10 @@ export interface SceneContext {
   walk(guide: { x: number; z: number; speed: number } | null): void;
   /** Aim the view at a point (the mouse can look a little way off it). Null: free look. */
   look(at: [number, number, number] | null): void;
-  /** Put the player at (x, z) on the ground, at once, facing `toward` (x, z) if given. */
-  place(x: number, z: number, toward?: Vec2): void;
+  /** Put the player at (x, z) on the ground (or `up` m above it: a deck), at once, facing `toward` (x, z) if given. */
+  place(x: number, z: number, toward?: Vec2, up?: number): void;
+  /** Change the world: the time of day (blending over `blend` s), the fire, the engine, locked interactions. What is left out stays. */
+  setWorld(change: WorldChange): void;
   /** Fade out, call `atDark` while the screen is dark, fade back in. False if a fade is running. */
   cut(atDark: () => void): boolean;
   readonly cutting: boolean;
@@ -57,11 +80,15 @@ export interface SceneContext {
 export interface SceneRun {
   /** One fixed simulation step (dt in seconds). */
   update(dt: number): void;
+  /** Something happened in the world (an interaction used, a reading taken). */
+  onEvent?(e: SceneEvent): void;
 }
 
 /** Where to play a scene from (the editor's "play from here"): a waypoint (its index). */
 export interface SceneStart {
   waypoint?: number;
+  /** Go on from where the player stands (one scene running on from the last), not put at the waypoint. */
+  here?: boolean;
 }
 
 export interface SceneDef {

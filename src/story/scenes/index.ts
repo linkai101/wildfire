@@ -10,7 +10,7 @@ import { validateScene, type SceneFile } from '../sceneFile';
 import { sceneFromFile } from '../sceneScript';
 
 /** Campaign order, by id. */
-const ORDER = ['trail'];
+const ORDER = ['trail', 'first-smoke'];
 
 const files = import.meta.glob<SceneFile>('../../data/scenes/*.json', { eager: true, import: 'default' });
 
@@ -22,8 +22,9 @@ function rank(id: string): number {
   return i < 0 ? ORDER.length : i;
 }
 
+const ids = new Set(sceneFiles.map((f) => f.id));
 for (const f of sceneFiles) {
-  const errs = validateScene(f);
+  const errs = validateScene(f, { scenes: ids });
   if (errs.length) throw new Error(`Scene "${f.id}" (src/data/scenes/${f.id}.json):\n  ${errs.join('\n  ')}`);
 }
 

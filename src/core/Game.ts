@@ -55,6 +55,7 @@ import { DRIVE_TARGET, DriveSystem } from '../vehicles/DriveSystem';
 import { PartHighlight } from '../vehicles/PartHighlight';
 import type { VehicleEvents } from '../vehicles/VehicleState';
 import { SceneDirector } from '../story/SceneDirector';
+import type { WorldChange } from '../story/scene';
 import { FireFinder } from '../lookout/FireFinder';
 import { pickScene, unlocked } from '../story/campaign';
 import { sceneById, sceneOrder } from '../story/scenes';
@@ -127,6 +128,8 @@ export class Game {
   private highlight: PartHighlight;
   /** The fire finder in the lookout's cab (src/lookout/FireFinder.ts). */
   readonly finder: FireFinder;
+  /** Interactions (trigger ids) a scene has turned off. */
+  private locked = new Set<string>();
   readonly overlay = new Overlay();
   private params = new URLSearchParams(location.search);
   private shotMode: boolean;
@@ -253,11 +256,16 @@ export class Game {
       player: this.player,
       rig: this.rig,
       sampler: this.world.sampler,
-      spawnAt: (m) => this.spawnAt(m),
+      events: this.events,
+      arriveAt: (m) => this.arriveAt(m),
       setBounds: (b) => this.setBounds(b ?? this.barrier),
+      setWorld: (c) => this.setWorld(c),
+      using: () => this.finder.using,
       reset: () => {
         if (this.drive.driving) this.drive.exit(true);
         this.hose.reset();
+        this.finder.exit();
+        this.locked.clear();
         this.setBounds(this.barrier);
       },
     });
@@ -321,7 +329,48 @@ export class Game {
   private startScene(): void {
     const id = pickScene(sceneOrder, this.story.save, this.params.get('scene'));
     const def = id ? sceneById(id) : undefined;
-    if (def) this.story.begin(def);
+    if (!def) return;
+    this.story.begin(def);
+    // What the address asks for wins over the scene's setup (looking at a scene at another time of day, with a fire).
+    const p = this.params;
+    this.setWorld({
+      ...(p.get('preset') ? { preset: p.get('preset') } : {}),
+      ...(p.get('fire') ? { fire: p.get('fire') } : {}),
+      ...(p.get('engine') ? { engine: p.get('engine') } : {}),
+    });
+  }
+
+  /**
+   * Change the world as a scene says: the art preset (null: the world's default) blending over `blend` s, the
+   * fire scene (null: none), the fire engine at a spot (null: off the map), the interactions turned off. What is
+   * left out stays; what is already so is left alone (no reload, no flicker).
+   */
+  setWorld(c: WorldChange): void {
+    if (c.preset !== undefined) {
+      const name = c.preset ?? this.level.defaultArtPreset;
+      if (name !== this.art.currentName || (this.art.blending && !c.blend)) this.art.apply(name, c.blend ?? 0);
+    }
+    if (c.fire !== undefined && c.fire !== this.fire.sceneId) {
+      const scene = c.fire ? fireScenes.find((s) => s.id === c.fire) : null;
+      if (scene) this.fire.loadScene(scene, { transition: 0 });
+      else {
+        if (c.fire) console.warn(`No fire scene "${c.fire}"`);
+        this.fire.clear({ transition: 0 });
+      }
+    }
+    if (c.engine !== undefined) {
+      const p = this.vehicles.place;
+      if (c.engine === null && p.kind !== 'none') {
+        if (this.drive.driving) this.drive.exit(true);
+        this.hose.reset();
+        this.vehicles.remove();
+      } else if (c.engine && !(p.kind === 'spot' && p.spot === c.engine)) {
+        if (this.drive.driving) this.drive.exit(true);
+        this.hose.reset();
+        if (!this.vehicles.placeAtSpot(c.engine)) console.warn(`No vehicle spot "${c.engine}"`);
+      }
+    }
+    if (c.lock !== undefined) this.locked = new Set(c.lock);
   }
 
   /** The pause menu's scene list. */
@@ -393,12 +442,13 @@ export class Game {
       const e = this.camera.position;
       this.camera.getWorldDirection(_fwd);
       const eye: [number, number, number] = [e.x, e.y, e.z], fwd: [number, number, number] = [_fwd.x, _fwd.y, _fwd.z];
-      if (this.interactables.length) target = pickInteractable(this.interactables, eye, fwd, config.interact);
+      if (this.interactables.length) target = pickInteractable(this.locked.size ? this.interactables.filter((it) => !this.locked.has(it.id)) : this.interactables, eye, fwd, config.interact);
       // The fire engine's hose and intake (close together: a tighter focus).
       target ??= pickInteractable(this.hose.interactables(), eye, fwd, { maxAngleDeg: config.interact.maxAngleDeg, focusRadius: config.hose.focusRadius });
       // The driver's door is big and away from the rest: a looser focus.
       target ??= pickInteractable(this.drive.interactables(), eye, fwd, { maxAngleDeg: config.interact.maxAngleDeg, focusRadius: config.vehicles.driving.focus });
     }
+    this.prompt.setLow(!!this.story.radio.view);
     this.prompt.show(config.interact.prompt && target ? (target.prompt ?? 'Use') : null);
     const focus = target?.id ?? null;
     this.highlight.update(dt, this.vehicles.engine, this.hose.areaOf(focus) ?? this.drive.areaOf(focus));

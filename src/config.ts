@@ -1525,9 +1525,6 @@ export const config = {
       /** Silence before a conversation (and between two), and before each line after the first. */
       gap: 1.2,
       lineGap: 0.55,
-      /** Added before a line that starts "(a beat)" or "(a long beat)". */
-      beat: 1.1,
-      longBeat: 2.2,
       /** Reading time before Space goes on: base + per character, at most max. */
       readBase: 0.7,
       readPerChar: 0.028,
@@ -1543,8 +1540,10 @@ export const config = {
     /**
      * A guided view (CameraRig.viewGuide): how far the mouse can look off it (radians, a soft limit), how long the
      * view takes to settle on a new aim (s), and, once the mouse rests `returnDelay` s, how long it takes to drift back (s).
+     * Put at a free waypoint with a look (its start, a cut), the view is held on it at least `holdMin` s, until its first
+     * conversation is over or on its last line, or the player walks `holdRelease` m away.
      */
-    view: { yaw: 0.6, pitch: 0.35, settle: 1.1, returnDelay: 1.6, return: 1.4 },
+    view: { yaw: 0.6, pitch: 0.35, settle: 1.1, returnDelay: 1.6, return: 1.4, holdMin: 2.5, holdRelease: 1.5 },
     /**
      * Guided movement through a scene's waypoints (src/story/guide.ts, sceneScript.ts). The walk: slowing to a stop
      * (m/s²), the least pace before arriving (m/s), how close counts as arrived (m), the point it heads for (m ahead),
@@ -1552,7 +1551,8 @@ export const config = {
      * route `ahead` m on, `aheadHeight` m above the ground there; a waypoint's look cue turns in over `lookEase` m
      * before it. A leg follows the scene's path when both its waypoints are within `snap` m of it, easing off and onto
      * it over `offPathBlend` m where a waypoint is a little off it. A free waypoint:
-     * the next counts as reached within `reach` m; a talk "at the edge" plays once the player has been within
+     * the next counts as reached within `reach` m (and `reachHeight` m of its floor, so a deck overhead is not reached
+     * from under it); a talk "at the edge" plays once the player has been within
      * `edgeWarn` m of the bounds for `edgeTime` s, farther than `edgeClear` m from the next waypoint. A scene's
      * pace is between `minPace` and `maxPace` m/s (the player's own walk is player.walkSpeed, a sprint sprintSpeed).
      */
@@ -1569,12 +1569,29 @@ export const config = {
       snap: 6,
       offPathBlend: 8,
       reach: 3,
+      reachHeight: 1.5,
       edgeWarn: 1.2,
       edgeTime: 4,
       edgeClear: 8,
       minPace: 0.5,
       maxPace: 5,
     },
+    /**
+     * A free waypoint's look goal: met once the view has kept on the point for `lookHold` s, within `lookWithin`
+     * degrees of it across and `lookPitch` up or down (a column of smoke counts anywhere along it).
+     */
+    goal: { lookWithin: 10, lookPitch: 18, lookHold: 0.8 },
+    /**
+     * A sight goal (a fire finder reading on a place): the reading must be within `within` degrees of the bearing to
+     * it (unless the waypoint says otherwise); its hint points `hintUp` m above the ground there (a column's foot,
+     * hidden behind a ridge, is no help).
+     */
+    finder: { within: 3, hintUp: 220 },
+    /**
+     * A scene's end that goes on to the next `here` (its `next.transition`) goes on from where the player stands if
+     * they are within `chainReach` m of that scene's first waypoint, else after a fade (the Trail's climb runs on into First Smoke).
+     */
+    chainReach: 6,
     /** A cut (skipping ahead): fade out, hold dark, fade in (s), and the colour. */
     cut: { fadeOut: 0.9, hold: 0.7, fadeIn: 1.3, color: '#120E18' },
     /**
@@ -1592,6 +1609,13 @@ export const config = {
       near: 2.5,
       fade: 4,
       motes: { spacing: 1.4, max: 32, speed: 1.3, height: 0.9, bob: 0.12, size: 0.12, opacity: 0.9, ends: 2.5, camera: 2.5 },
+      /**
+       * A spot (something close by, indoors or on a deck): a soft glow `size` m across, `height` m over the floor
+       * when it marks a place to go, with `motes` circling it `radius` m out at `speed` rad/s; it fades out from
+       * `near + fade` m to `near` m from the eye. Something to use within `ground` m of the ground (outdoors: a gate,
+       * a stair's foot) gets the beacon instead, which shows from afar.
+       */
+      spot: { size: 0.7, opacity: 0.55, height: 1.0, motes: 6, radius: 0.45, speed: 0.7, moteSize: 0.05, near: 0.9, fade: 1.4, ground: 2.5 },
       pointer: { margin: 0.14, delay: 1.2 },
     },
     /** The title card at the start of a scene: wait, fade in, hold, fade out (s). */

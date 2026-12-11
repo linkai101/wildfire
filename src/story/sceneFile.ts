@@ -11,6 +11,15 @@
  * path; otherwise it is a straight line. A waypoint can start conversations,
  * queue them behind what is on the radio or wait for it, and turn the view
  * to a point. A cut fades as soon as the radio is quiet.
+ *
+ * A scene also says what the world is like: `setup` (the time of day, the
+ * fire, the fire engine, interactions that do not work) as it begins, and a
+ * waypoint's `set` changes it on arriving there. A free waypoint can have a
+ * `goal` other than walking to the next (using something, looking at
+ * something, taking a fire finder reading, a while passing).
+ *
+ * Its end says what follows (`next`): the scene to go on to, straight on from
+ * where the player is or after a fade; with none, free roam.
  */
 import { config } from '../config';
 import type { Vec2 } from './pathProgress';
@@ -25,7 +34,64 @@ export interface SceneFile {
   path?: string;
   /** The guided walking pace (m/s, before the slope's effect). */
   pace: number;
+  /** The world as the scene begins: anything left out is the default (the world's preset, no fire, no engine, nothing locked). */
+  setup?: WorldState;
   waypoints: Waypoint[];
+}
+
+/**
+ * What follows a scene, said at its end (the last waypoint's `next`): the scene to go on to, and how.
+ *  - `here`: straight on, at once, from where the player stands (not moved, no fade; its title card shows).
+ *    For a scene that begins where this one ends; farther than `story.chainReach` m from its first waypoint,
+ *    it goes as `fade`. Its `setup.blend` blends the time of day in.
+ *  - `fade`: a fade to dark, the world and the player put as that scene begins, a fade back in (later, elsewhere).
+ * With no `next`, play goes on in free roam.
+ */
+export interface NextScene {
+  scene: string;
+  transition: Transition;
+}
+export type Transition = 'here' | 'fade';
+export const TRANSITIONS: readonly Transition[] = ['here', 'fade'];
+
+/** How `next` follows `from` as it ends, the player standing at `at`: straight on, after a fade, or not (null: `from` does not go on to it). */
+export function followOn(from: SceneFile, next: SceneFile | undefined, at: Vec2, reach = config.story.chainReach): Transition | null {
+  const n = from.waypoints.at(-1)?.next;
+  if (!n || !next || next.id !== n.scene || !next.waypoints.length) return null;
+  const [x, z] = next.waypoints[0].at;
+  return n.transition === 'here' && Math.hypot(x - at[0], z - at[1]) <= reach ? 'here' : 'fade';
+}
+
+/**
+ * What the world is like: the time of day, the fire, the fire engine, interactions that do not work. In a scene's
+ * `setup`, what is left out is the default; in a waypoint's `set`, what is left out stays as it is.
+ */
+export interface WorldState {
+  /** The art preset (time of day: src/data/art-presets.json); null: the world's default. */
+  preset?: string | null;
+  /** Seconds the preset takes to blend in (none or 0: at once). */
+  blend?: number;
+  /** A fire scene (src/data/fire-scenes.json); null: no fire anywhere. */
+  fire?: string | null;
+  /** The fire engine parked at a vehicle spot; null: off the map. */
+  engine?: string | null;
+  /** Interactions (trigger ids) that do not work; empty: every one works. */
+  lock?: string[];
+}
+
+/**
+ * What takes the player on from a free waypoint, besides walking to the next (the default): using an interaction
+ * (`use`, a trigger id); looking at a point (`look`, x, height above the ground, z) once the radio is quiet;
+ * taking a fire finder reading on a place (`sight`, x, z) within `within` degrees; or `wait` seconds passing
+ * there, with the radio quiet.
+ */
+export type Goal = { use: string } | { look: [number, number, number] } | { sight: Vec2; within?: number } | { wait: number };
+
+export const GOAL_KINDS = ['use', 'look', 'sight', 'wait'] as const;
+export type GoalKind = (typeof GOAL_KINDS)[number];
+
+export function goalKind(g: Goal): GoalKind {
+  return GOAL_KINDS.find((k) => k in g)!;
 }
 
 export interface ConversationData {
@@ -43,6 +109,8 @@ export type WaypointType = 'walk' | 'free' | 'cut' | 'end';
 export interface Waypoint {
   /** Where it is: x, z. */
   at: Vec2;
+  /** Standing on a floor this high above the ground (a lookout's deck), m. */
+  up?: number;
   type: WaypointType;
   /** What is said here: the conversations it starts. */
   talk?: Talk[];
@@ -53,8 +121,16 @@ export interface Waypoint {
   look?: [number, number, number];
   /** Free: the area the player is held in until they reach the next waypoint. */
   bounds?: Vec2[];
-  /** Free: show the way to the next waypoint (a beacon, motes) once the radio is quiet. */
+  /** Free: show the way to the next waypoint (a beacon, motes), or to the goal, once the radio is quiet. */
   hint?: boolean;
+  /** Free: what takes the player on (none: walking to the next waypoint). */
+  goal?: Goal;
+  /** Free, walking on: the next counts as reached this near (m; default config.story.guide.reach). */
+  near?: number;
+  /** Changes to the world on arriving here. */
+  set?: WorldState;
+  /** The end: the scene that follows, and how (none: free roam). */
+  next?: NextScene;
 }
 
 /**
@@ -67,6 +143,8 @@ export interface Talk extends ConversationData {
   name: string;
   after?: number;
   edge?: boolean;
+  /** At a waypoint whose goal is a sight: each time a reading misses (it plays again for each miss). */
+  miss?: boolean;
 }
 
 /** Every conversation in the scene, in order, with the waypoint that starts it. */
@@ -79,6 +157,13 @@ export const WAYPOINT_TYPES: WaypointType[] = ['walk', 'free', 'cut', 'end'];
 /** What a scene can refer to in the world; unchecked when left out. */
 export interface WorldRefs {
   paths?: Set<string>;
+  /** Art presets, fire scenes, vehicle spots and triggers by id. */
+  presets?: Set<string>;
+  fires?: Set<string>;
+  spots?: Set<string>;
+  triggers?: Set<string>;
+  /** Scene ids (what an end can go on to). */
+  scenes?: Set<string>;
 }
 
 /** Everything wrong with a scene file, as "where: what" lines (empty: it is fine). */
@@ -94,10 +179,31 @@ export function validateScene(f: SceneFile, world: WorldRefs = {}): string[] {
   const { minPace, maxPace } = config.story.guide;
   if (!isNum(f.pace) || f.pace < minPace || f.pace > maxPace) err('pace', `${minPace} to ${maxPace} m/s (a walk is ${config.player.walkSpeed})`);
   if (f.path !== undefined && world.paths && !world.paths.has(f.path)) err('path', `no path "${f.path}"`);
+  const known = (where: string, what: string, id: string, ids?: Set<string>) => {
+    if (typeof id !== 'string' || !id) err(where, `a ${what} id`);
+    else if (ids && !ids.has(id)) err(where, `no ${what} "${id}"`);
+  };
+  const state = (where: string, s: WorldState | undefined) => {
+    if (s === undefined) return;
+    if (!s || typeof s !== 'object') return err(where, 'an object');
+    for (const k of Object.keys(s)) if (!['preset', 'blend', 'fire', 'engine', 'lock'].includes(k)) err(`${where}.${k}`, 'not a setting');
+    if (s.preset != null) known(`${where}.preset`, 'art preset', s.preset, world.presets);
+    if (s.blend !== undefined && (!isNum(s.blend) || s.blend < 0)) err(`${where}.blend`, '0 or more seconds');
+    if (s.blend && s.preset === undefined) err(`${where}.blend`, 'blends a preset: set one');
+    if (s.fire != null) known(`${where}.fire`, 'fire scene', s.fire, world.fires);
+    if (s.engine != null) known(`${where}.engine`, 'vehicle spot', s.engine, world.spots);
+    if (s.lock !== undefined) {
+      if (!Array.isArray(s.lock)) err(`${where}.lock`, 'a list of trigger ids');
+      else s.lock.forEach((id, i) => known(`${where}.lock[${i}]`, 'trigger', id, world.triggers));
+    }
+  };
+  state('setup', f.setup);
 
   const line = (where: string, l: Line) => {
     if (!l?.who?.trim()) err(where, 'no name');
     if (!l?.text?.trim()) err(where, 'no text');
+    else if (/^\(a (long )?beat\)/i.test(l.text)) err(`${where}.text`, 'a pause is the line\'s pause (s), not "(a beat)"');
+    if (l?.pause !== undefined && (!isNum(l.pause) || l.pause < 0)) err(`${where}.pause`, '0 or more seconds');
   };
   const conversation = (w: string, c: ConversationData) => {
     if (!Array.isArray(c.lines)) err(w, 'no lines');
@@ -130,7 +236,35 @@ export function validateScene(f: SceneFile, world: WorldRefs = {}): string[] {
       conversation(`${w}.talk[${j}]`, t);
       if (t.after !== undefined && (!isNum(t.after) || t.after < 0)) err(`${w}.talk[${j}].after`, '0 or more');
       if (t.edge && !p.bounds) err(`${w}.talk[${j}]`, 'at the edge needs bounds');
+      if (t.miss && !(p.goal && 'sight' in p.goal)) err(`${w}.talk[${j}].miss`, 'needs a sight goal');
+      if (t.miss && (t.after !== undefined || t.edge)) err(`${w}.talk[${j}].miss`, 'not with after or edge');
     });
+    if (p.up !== undefined && (!isNum(p.up) || p.up < 0)) err(`${w}.up`, '0 or more metres');
+    if (p.near !== undefined && (p.type !== 'free' || !isNum(p.near) || p.near <= 0)) err(`${w}.near`, 'more than 0 m, on a free waypoint');
+    if (p.next !== undefined) {
+      const n = p.next;
+      if (p.type !== 'end') err(`${w}.next`, 'only the end says what follows');
+      else if (!n || typeof n !== 'object') err(`${w}.next`, 'an object');
+      else {
+        known(`${w}.next.scene`, 'scene', n.scene, world.scenes);
+        if (n.scene === f.id) err(`${w}.next.scene`, 'not itself');
+        if (!TRANSITIONS.includes(n.transition)) err(`${w}.next.transition`, `one of ${TRANSITIONS.join(', ')}`);
+      }
+    }
+    if (p.goal !== undefined) {
+      const g = p.goal as Record<string, unknown>;
+      const kinds = GOAL_KINDS.filter((k) => k in g);
+      if (p.type !== 'free') err(`${w}.goal`, 'only a free waypoint has a goal');
+      else if (kinds.length !== 1) err(`${w}.goal`, `one of ${GOAL_KINDS.join(', ')}`);
+      else if (kinds[0] === 'use') known(`${w}.goal.use`, 'trigger', g.use as string, world.triggers);
+      else if (kinds[0] === 'look' && (!Array.isArray(g.look) || g.look.length !== 3 || !g.look.every(isNum))) err(`${w}.goal.look`, '[x, height, z]');
+      else if (kinds[0] === 'sight') {
+        if (!isPt(g.sight)) err(`${w}.goal.sight`, '[x, z]');
+        if (g.within !== undefined && (!isNum(g.within) || (g.within as number) <= 0)) err(`${w}.goal.within`, 'more than 0 degrees');
+      } else if (kinds[0] === 'wait' && (!isNum(g.wait) || (g.wait as number) < 0)) err(`${w}.goal.wait`, '0 or more seconds');
+      if (p.near !== undefined) err(`${w}.near`, 'only when walking on (no goal)');
+    }
+    state(`${w}.set`, p.set);
     if (p.look !== undefined && (!Array.isArray(p.look) || p.look.length !== 3 || !p.look.every(isNum))) err(`${w}.look`, '[x, height, z]');
     if (p.bounds !== undefined) {
       if (p.type !== 'free') err(`${w}.bounds`, 'only a free waypoint holds the player in an area');

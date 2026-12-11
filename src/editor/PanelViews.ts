@@ -4,13 +4,14 @@
  * from here on each row). The right one edits what is selected: a waypoint
  * (the player's view and play from here, its position, how the player goes
  * on, what happens if the radio is busy, what it says, with each
- * conversation's lines and answers, a look cue, bounds, a hint), or with
- * nothing selected, the scene itself. Each view returns its content; the editor
+ * conversation's lines and answers, a look cue, bounds, a hint, what
+ * takes the player on, changes to the world), or with nothing selected, the
+ * scene itself (with the world it begins in). Each view returns its content; the editor
  * rebuilds them on a structural change. Help is in tooltips, not captions.
  */
 import { config } from '../config';
 import type { Choice, Line } from '../story/radio';
-import type { ConversationData, SceneFile, Talk, Waypoint } from '../story/sceneFile';
+import { goalKind, type ConversationData, type Goal, type SceneFile, type Talk, type Transition, type Waypoint, type WorldState } from '../story/sceneFile';
 import { icon, type IconName } from './icons';
 import { answerName, freeTalkName, lineName, setType, squareAround } from './sceneEdit';
 import { LEG_COLORS } from './SceneOverlay';
@@ -23,6 +24,13 @@ export interface EditorCtx {
   file: SceneFile;
   /** Level path ids (trails, roads). */
   paths: string[];
+  /** Art presets, fire scenes, vehicle spots and interactable triggers, by id. */
+  presets: string[];
+  fires: string[];
+  spots: string[];
+  triggers: string[];
+  /** Every scene (what an end can go on to), by id and title. */
+  scenes: { id: string; title: string }[];
   readonly sel: Selection;
   select(s: Selection): void;
   /** Something was edited. Structural: the sidebars are rebuilt (an item added, removed or retyped). */
@@ -148,6 +156,11 @@ function waypointProps(ctx: EditorCtx, i: number): HTMLElement {
         { class: 'se-row' },
         numInput(w.at[0], (v) => ((w.at[0] = v), ctx.changed()), { label: 'X', step: 0.5 }),
         numInput(w.at[1], (v) => ((w.at[1] = v), ctx.changed()), { label: 'Z', step: 0.5 }),
+        numInput(w.up ?? 0, (v) => {
+          if (v > 0) w.up = v;
+          else delete w.up;
+          ctx.changed();
+        }, { label: 'Up', step: 0.5, min: 0, title: 'Standing on a floor this high above the ground (a lookout’s deck), m' }),
       ),
     ),
   );
@@ -245,16 +258,165 @@ function waypointProps(ctx: EditorCtx, i: number): HTMLElement {
           if (v) w.hint = true;
           else delete w.hint;
           ctx.changed(true);
-        }, 'Show the way on', 'A beacon at the next waypoint and motes along the way, once the radio is quiet after the first talk here'),
+        }, 'Show the way on', 'A beacon at the next waypoint and motes along the way (or a glow at what to use, the pointer to what to look at), once the radio is quiet after the first talk here'),
       ),
+      goalSection(ctx, w),
     );
+  out.append(worldSection(ctx, w.set, (s) => {
+    if (s) w.set = s;
+    else delete w.set;
+  }, false));
+  if (w.type === 'end') out.append(nextSection(ctx, w));
   return out;
+}
+
+/** The end: what follows the scene (another scene, straight on or after a fade; or free roam). */
+function nextSection(ctx: EditorCtx, w: Waypoint): HTMLElement {
+  const others = ctx.scenes.filter((s) => s.id !== ctx.file.id);
+  return section(
+    'Then',
+    [],
+    field(
+      'Scene',
+      select(w.next?.scene ?? '', [{ value: '', label: 'Free roam' }, ...others.map((s) => ({ value: s.id, label: s.title }))], (v) => {
+        if (v) w.next = { scene: v, transition: w.next?.transition ?? 'fade' };
+        else delete w.next;
+        ctx.changed(true);
+      }, { class: 'se-grow', title: 'The scene that follows this one when it ends (or free roam)' }),
+    ),
+    w.next
+      ? field(
+          'How',
+          select(w.next.transition, [
+            { value: 'here', label: 'Straight on, from here' },
+            { value: 'fade', label: 'After a fade' },
+          ], (v) => ((w.next!.transition = v as Transition), ctx.changed()), { class: 'se-grow', title: `Straight on from where the player is (no fade; if they are more than ${config.story.chainReach} m from where it begins, after a fade), or after a fade with the player put where it begins` }),
+        )
+      : null,
+  );
+}
+
+const GOAL_LABEL = { walk: 'Walk to the next', use: 'Use something', look: 'Look at a point', sight: 'Fire finder reading', wait: 'A while passing' } as const;
+const GOAL_HELP = 'What takes the player on to the next waypoint: walking there; using an interaction; looking at a point (once the radio is quiet); a fire finder reading on a place; or a while passing, with the radio quiet';
+
+/** A free waypoint: what takes the player on. */
+function goalSection(ctx: EditorCtx, w: Waypoint): HTMLElement {
+  const kind = w.goal ? goalKind(w.goal) : 'walk';
+  const set = (g: Goal | null) => {
+    if (g) {
+      w.goal = g;
+      delete w.near;
+    } else delete w.goal;
+    if (!(g && 'sight' in g)) for (const t of w.talk ?? []) delete t.miss;
+    ctx.changed(true);
+  };
+  const [lx, lz] = ctx.lookSpot(ctx.file.waypoints.indexOf(w));
+  const fresh: Record<keyof typeof GOAL_LABEL, () => Goal | null> = {
+    walk: () => null,
+    use: () => ({ use: ctx.triggers[0] ?? '' }),
+    look: () => ({ look: [lx, 1.5, lz] }),
+    sight: () => ({ sight: [lx, lz] }),
+    wait: () => ({ wait: 10 }),
+  };
+  const g = w.goal as Record<string, unknown> | undefined;
+  const fields: (HTMLElement | null)[] = [];
+  if (kind === 'walk')
+    fields.push(numInput(w.near, (v) => {
+      if (v > 0) w.near = v;
+      else delete w.near;
+      ctx.changed();
+    }, { label: 'm', step: 0.1, min: 0, placeholder: String(config.story.guide.reach), title: 'The next counts as reached this near (m); blank: the usual' }));
+  if (kind === 'use') fields.push(select(String(g!.use), opts(ctx.triggers), (v) => ((g!.use = v), ctx.changed()), { class: 'se-grow', title: 'The interaction to use' }));
+  if (kind === 'look' || kind === 'sight') {
+    const pt = (kind === 'look' ? g!.look : g!.sight) as number[];
+    const zi = kind === 'look' ? 2 : 1;
+    fields.push(
+      numInput(pt[0], (v) => ((pt[0] = v), ctx.changed()), { label: 'X', step: 1 }),
+      numInput(pt[zi], (v) => ((pt[zi] = v), ctx.changed()), { label: 'Z', step: 1 }),
+      kind === 'look'
+        ? numInput(pt[1], (v) => ((pt[1] = v), ctx.changed()), { label: 'H', step: 1, title: 'Metres above the ground there' })
+        : numInput(g!.within as number | undefined, (v) => {
+            if (v > 0) g!.within = v;
+            else delete g!.within;
+            ctx.changed();
+          }, { label: '°', step: 0.5, min: 0, placeholder: String(config.story.finder.within), title: 'How near the bearing to the place a reading must be (degrees)' }),
+    );
+  }
+  if (kind === 'wait') fields.push(numInput(g!.wait as number, (v) => ((g!.wait = Math.max(0, v)), ctx.changed()), { label: 's', step: 1, min: 0, title: 'Seconds here, with the radio quiet' }));
+  return section(
+    'Goes on when',
+    [],
+    select(kind, Object.entries(GOAL_LABEL).map(([value, label]) => ({ value, label })), (v) => set(fresh[v as keyof typeof GOAL_LABEL]()), { class: 'se-grow', title: GOAL_HELP }),
+    fields.length ? h('div', { class: 'se-row' }, ...fields) : null,
+  );
+}
+
+/** The world: as the scene begins (`setup`: left out is the default) or changed at a waypoint (`set`: left out stays). */
+function worldSection(ctx: EditorCtx, state: WorldState | undefined, put: (s: WorldState | undefined) => void, setup: boolean): HTMLElement {
+  const s: WorldState = { ...(state ?? {}) };
+  const save = (structural = true) => {
+    for (const k of Object.keys(s) as (keyof WorldState)[]) if (s[k] === undefined) delete s[k];
+    put(Object.keys(s).length ? s : undefined);
+    ctx.changed(structural);
+  };
+  const KEEP = '@keep', NONE = '@none';
+  const pick = (none: string, list: string[]) => [
+    ...(setup ? [] : [{ value: KEEP, label: 'As it is' }]),
+    { value: NONE, label: none },
+    ...opts(list),
+  ];
+  const val = (v: string | null | undefined) => (v === undefined ? (setup ? NONE : KEEP) : v === null ? NONE : v);
+  const read = (v: string): string | null | undefined => (v === KEEP ? undefined : v === NONE ? (setup ? undefined : null) : v);
+  const row = (label: string, title: string, key: 'preset' | 'fire' | 'engine', none: string, list: string[]) =>
+    field(label, select(val(s[key]), pick(none, list), (v) => {
+      s[key] = read(v);
+      if (key === 'preset' && s.preset === undefined) delete s.blend;
+      save();
+    }, { class: 'se-grow', title }));
+  return section(
+    setup ? 'The world' : 'Changes the world',
+    [],
+    row('Time', 'The art preset: the time of day', 'preset', 'The world’s default', ctx.presets),
+    !setup && s.preset !== undefined
+      ? field('Blend', numInput(s.blend ?? 0, (v) => {
+          if (v > 0) s.blend = v;
+          else delete s.blend;
+          save(false);
+        }, { label: 's', step: 5, min: 0, title: 'Seconds the time of day takes to change (0: at once)' }))
+      : null,
+    row('Fire', 'A fire scene (src/data/fire-scenes.json)', 'fire', 'No fire', ctx.fires),
+    row('Engine', 'The fire engine at a vehicle spot', 'engine', 'Off the map', ctx.spots),
+    field(
+      'Locked',
+      ...(setup || s.lock !== undefined
+        ? [
+            textInput((s.lock ?? []).join(', '), (v) => {
+              const ids = v.split(',').map((x) => x.trim()).filter(Boolean);
+              s.lock = setup && !ids.length ? undefined : ids;
+              save(false);
+            }, { class: 'se-grow', placeholder: setup ? 'Nothing' : 'Nothing (every one works)', title: `Interactions that do not work, by trigger id, comma-separated: ${ctx.triggers.join(', ')}` }),
+          ]
+        : []),
+      setup
+        ? null
+        : checkbox(s.lock !== undefined, (on) => {
+            s.lock = on ? [] : undefined;
+            save();
+          }, 'Change', 'Change which interactions do not work, from here on'),
+    ),
+  );
 }
 
 /** One conversation a waypoint starts: its name, when, and (unfolded) its lines and answers. */
 function talkCard(ctx: EditorCtx, w: Waypoint, t: Talk, j: number): HTMLElement {
-  const when = t.edge ? 'edge' : t.after !== undefined ? 'after' : 'arrive';
-  const whens = [{ value: 'arrive', label: 'On arrival' }, { value: 'after', label: 'After a while' }, ...(w.bounds ? [{ value: 'edge', label: 'At the edge' }] : [])];
+  const when = t.edge ? 'edge' : t.miss ? 'miss' : t.after !== undefined ? 'after' : 'arrive';
+  const sight = !!w.goal && 'sight' in w.goal;
+  const whens = [
+    { value: 'arrive', label: 'On arrival' },
+    { value: 'after', label: 'After a while' },
+    ...(w.bounds ? [{ value: 'edge', label: 'At the edge' }] : []),
+    ...(sight ? [{ value: 'miss', label: 'On a missed reading' }] : []),
+  ];
   const open = !folded.has(t);
   const toggle = button('', () => {
     if (open) folded.add(t);
@@ -284,10 +446,12 @@ function talkCard(ctx: EditorCtx, w: Waypoint, t: Talk, j: number): HTMLElement 
       select(when, whens, (v) => {
         delete t.edge;
         delete t.after;
+        delete t.miss;
         if (v === 'edge') t.edge = true;
+        if (v === 'miss') t.miss = true;
         if (v === 'after') t.after = 10;
         ctx.changed(true);
-      }, { title: 'On arriving; once the player has been here so long (and the radio is quiet); or when they keep at the edge of the bounds' }),
+      }, { title: 'On arriving; once the player has been here so long (and the radio is quiet); when they keep at the edge of the bounds; or each time a fire finder reading misses' }),
       t.after !== undefined ? numInput(t.after, (v) => ((t.after = Math.max(0, v)), ctx.changed()), { step: 0.5, min: 0, label: 's', title: 'Seconds after arriving' }) : null,
     ),
     open ? h('div', { class: 'se-card-body' }, ...conversationBody(ctx, t)) : null,
@@ -321,17 +485,29 @@ function linesView(ctx: EditorCtx, lines: Line[]): HTMLElement {
   const box = h('div');
   lines.forEach((l, i) => {
     box.append(
+      // Two rows: who, the pause before it and the buttons; then what is said, the full width.
       h(
         'div',
-        { class: 'se-line' },
-        nameInput(ctx, l),
+        { class: 'se-line-block' },
+        h(
+          'div',
+          { class: 'se-line se-line-head' },
+          nameInput(ctx, l),
+          h('span', { class: 'se-grow' }),
+          h('span', { class: 'se-line-pause-label', text: 'Pause' }),
+          numInput(l.pause, (v) => {
+            if (v > 0) l.pause = Math.round(v * 10) / 10;
+            else delete l.pause;
+            ctx.changed();
+          }, { step: 0.1, min: 0, label: 's', placeholder: '0', title: 'Silence before the line, on top of the usual gap (a beat: about 1 s; a long one: about 2 s)' }),
+          button('', () => (([lines[i - 1], lines[i]] = [lines[i], lines[i - 1]]), ctx.changed(true)), { kind: 'icon', icon: 'up', title: 'Move up', disabled: i === 0 }),
+          button('', () => (lines.splice(i, 1), ctx.changed(true)), { kind: 'icon', icon: 'minus', title: 'Remove' }),
+        ),
         textArea(l.text, (v) => ((l.text = v), ctx.changed()), { placeholder: 'What is said' }),
-        button('', () => (([lines[i - 1], lines[i]] = [lines[i], lines[i - 1]]), ctx.changed(true)), { kind: 'icon', icon: 'up', title: 'Move up', disabled: i === 0 }),
-        button('', () => (lines.splice(i, 1), ctx.changed(true)), { kind: 'icon', icon: 'minus', title: 'Remove' }),
       ),
     );
   });
-  box.append(button('Line', () => (lines.push({ who: lines.at(-1)?.who ?? lineName(ctx.file), text: '' }), ctx.changed(true)), { kind: 'small', icon: 'plus', title: 'Add a line ("(a beat)" at the start of one pauses before it)' }));
+  box.append(button('Line', () => (lines.push({ who: lines.at(-1)?.who ?? lineName(ctx.file), text: '' }), ctx.changed(true)), { kind: 'small', icon: 'plus', title: 'Add a line' }));
   return box;
 }
 
@@ -408,5 +584,9 @@ function sceneProps(ctx: EditorCtx): HTMLElement {
         h('span', { class: 'se-inline', text: `${Math.round((f.pace / walk) * 100)}% of a walk` }),
       ),
     ),
+    worldSection(ctx, f.setup, (s) => {
+      if (s) f.setup = s;
+      else delete f.setup;
+    }, true),
   );
 }

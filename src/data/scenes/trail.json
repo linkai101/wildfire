@@ -196,7 +196,7 @@
     {"at": [83.2, -181.4], "type": "cut"},
     {
       "at": [106.1, -178.1],
-      "type": "end",
+      "type": "free",
       "talk": [
         {
           "name": "top",
@@ -208,9 +208,32 @@
               "reply": [{"who": "Hank", "text": "What are ya waiting for? Climb up!"}]
             }
           ]
+        },
+        {
+          "name": "topIdle",
+          "after": 30,
+          "lines": [{"who": "Hank", "text": "You can admire the tower from inside it, you know."}]
+        },
+        {
+          "name": "offSummit",
+          "edge": true,
+          "lines": [{"who": "Hank", "text": "Wrong way, rookie. The tower's the tall thing behind you."}]
         }
       ],
-      "look": [13.4, 370.3, 333]
-    }
+      "look": [13.4, 370.3, 333],
+      "bounds": [
+        [131.7, -156.5],
+        [115.5, -140.3],
+        [92.5, -140.3],
+        [76.3, -156.5],
+        [76.3, -179.5],
+        [92.5, -195.7],
+        [115.5, -195.7],
+        [131.7, -179.5]
+      ],
+      "hint": true,
+      "goal": {"use": "tower_climb"}
+    },
+    {"at": [100.4, -163.7], "up": 14, "type": "end", "next": {"scene": "first-smoke", "transition": "here"}}
   ]
 }

@@ -27,8 +27,9 @@ export function insertWaypoint(f: SceneFile, after: number, at: Vec2, reach: Rea
   }
   const prev = wps[k - 1];
   const type = k === wps.length ? 'end' : prev.type;
-  setType(prev, reach);
   wps.splice(k, 0, { at, type });
+  settleEnd(f);
+  setType(prev, reach);
   return k;
 }
 
@@ -36,7 +37,9 @@ export function insertWaypoint(f: SceneFile, after: number, at: Vec2, reach: Rea
 export function removeWaypoint(f: SceneFile, i: number): void {
   const wps = f.waypoints;
   if (wps.length <= 1 || i < 0 || i >= wps.length) return;
-  wps.splice(i, 1);
+  const [gone] = wps.splice(i, 1);
+  // The end taken out: what follows the scene goes to the new end.
+  if (gone.next) wps[wps.length - 1].next = gone.next;
   settleEnd(f);
 }
 
@@ -49,8 +52,12 @@ export function moveWaypoint(f: SceneFile, from: number, to: number): void {
   settleEnd(f);
 }
 
+/** The last waypoint is the end, and only it; what follows the scene (`next`) goes with the end. */
 function settleEnd(f: SceneFile): void {
   const wps = f.waypoints;
+  const next = wps.find((w) => w.next)?.next;
+  for (const w of wps) delete w.next;
+  if (next) wps[wps.length - 1].next = next;
   wps.forEach((w, i) => {
     if (i < wps.length - 1 && w.type === 'end') setType(w, 'walk');
   });
@@ -180,6 +187,7 @@ export function waypointView(
   const s = route.at[k] ?? 0;
   const ctx = { height } as unknown as SceneContext;
   const at = new Guide(ctx, route, cues, s).view(s);
-  const [x, z] = f.waypoints[k].at;
-  return { eye: [x, height(x, z) + config.story.guide.eye, z], at };
+  const w = f.waypoints[k];
+  const [x, z] = w.at;
+  return { eye: [x, height(x, z) + (w.up ?? 0) + config.story.guide.eye, z], at };
 }

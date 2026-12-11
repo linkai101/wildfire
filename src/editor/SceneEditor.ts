@@ -23,6 +23,7 @@ import type { Route } from '../story/guide';
 import type { Vec2 } from '../story/pathProgress';
 import { RadioQueue } from '../story/radio';
 import type { SceneStart } from '../story/scene';
+import { fireScenes } from '../fire/fireScenes';
 import { formatScene, validateScene, type SceneFile, type Talk, type WorldRefs } from '../story/sceneFile';
 import { sceneFromFile, sceneRoute } from '../story/sceneScript';
 import { sceneFiles } from '../story/scenes';
@@ -74,6 +75,10 @@ export class SceneEditor implements EditorHook {
   private mouse: { x: number; y: number } | null = null;
 
   private paths: string[];
+  private presets: string[];
+  private fires: string[];
+  private spots: string[];
+  private triggers: string[];
   private refs: WorldRefs;
   private root: HTMLDivElement;
   /** The tools, floating at the bottom. */
@@ -96,7 +101,11 @@ export class SceneEditor implements EditorHook {
     id: string | null,
   ) {
     this.paths = SCENE_PATHS.filter((id) => game.level.paths.some((p) => p.id === id));
-    this.refs = { paths: new Set(this.paths) };
+    this.presets = game.art.names;
+    this.fires = fireScenes.map((f) => f.id);
+    this.spots = game.level.markers.filter((m) => m.kind === 'vehicleSpot').map((m) => m.id);
+    this.triggers = game.level.triggers.filter((t) => t.tags.includes('interact')).map((t) => t.id);
+    this.refs = { paths: new Set(this.paths), presets: new Set(this.presets), fires: new Set(this.fires), spots: new Set(this.spots), triggers: new Set(this.triggers) };
 
     document.head.append(h('style', { text: STYLE }));
     this.root = h('div', { class: 'se-ui' });
@@ -294,7 +303,7 @@ export class SceneEditor implements EditorHook {
   }
 
   private validate(): void {
-    this.errors = validateScene(this.file, this.refs);
+    this.errors = validateScene(this.file, { ...this.refs, scenes: new Set(this.files.keys()) });
   }
 
   private get ctx(): EditorCtx {
@@ -302,6 +311,11 @@ export class SceneEditor implements EditorHook {
     return {
       file: this.file,
       paths: this.paths,
+      presets: this.presets,
+      fires: this.fires,
+      spots: this.spots,
+      triggers: this.triggers,
+      scenes: [...this.files.values()].map((f) => ({ id: f.id, title: f.title })),
       get sel() {
         return self.sel;
       },

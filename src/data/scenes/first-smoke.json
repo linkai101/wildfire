@@ -1,0 +1,266 @@
+{
+  "id": "first-smoke",
+  "title": "First Smoke",
+  "kind": "mission",
+  "pace": 2.4,
+  "setup": {"preset": "goldenHour", "lock": ["tower_descend", "tower_firefinder"]},
+  "waypoints": [
+    {
+      "at": [100.4, -163.7],
+      "up": 14,
+      "type": "free",
+      "talk": [
+        {
+          "name": "home",
+          "lines": [{"who": "Hank", "text": "Well? How's it look?"}],
+          "choices": [
+            {
+              "who": "Dani",
+              "text": "Like the edge of the world.",
+              "reply": [{"who": "Hank", "text": "Wait 'til you see sunrise. That'll never get old."}]
+            },
+            {
+              "who": "Dani",
+              "text": "Smaller than I pictured.",
+              "reply": [{"who": "Hank", "text": "Ha, everybody says that."}]
+            },
+            {
+              "who": "Dani",
+              "text": "Windy.",
+              "reply": [
+                {
+                  "who": "Hank",
+                  "text": "The wind's all that keeps you cool up there. Other than the fan of course."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "door",
+          "lines": [{"who": "Hank", "text": "Door's around the corner. Make yourself at home."}]
+        }
+      ],
+      "hint": true,
+      "near": 1.2
+    },
+    {
+      "at": [100.9, -161.8],
+      "up": 14,
+      "type": "free",
+      "talk": [
+        {
+          "name": "cab",
+          "lines": [
+            {"who": "Dani", "text": "It's a mess in here."},
+            {"who": "Hank", "text": "Ah, yeah. The last lookout left in a hurry."}
+          ]
+        },
+        {
+          "name": "settle",
+          "lines": [{"who": "Hank", "text": "Make yourself comfortable up there. I'll check in later."}]
+        }
+      ],
+      "goal": {"wait": 25}
+    },
+    {"at": [100.9, -161.8], "up": 14, "type": "cut"},
+    {
+      "at": [102.5, -157.7],
+      "up": 14,
+      "type": "free",
+      "look": [-174.6, 0, -353.7],
+      "set": {"preset": "dusk", "fire": "smoke-report"},
+      "talk": [
+        {
+          "name": "notice",
+          "lines": [
+            {"who": "Dani", "text": "Huh.", "pause": 2.2},
+            {"who": "Dani", "text": "Hey… I think I see something."}
+          ]
+        },
+        {
+          "name": "noticeNudge",
+          "after": 6,
+          "lines": [{"who": "Dani", "text": "Out past the door. Over the hill…"}]
+        }
+      ],
+      "hint": true,
+      "goal": {"look": [-360, 150, -820]}
+    },
+    {
+      "at": [101.4, -160],
+      "up": 14,
+      "type": "free",
+      "look": [102, 15, -159],
+      "talk": [
+        {
+          "name": "callIn",
+          "lines": [
+            {"who": "Dani", "text": "Hank? Come in."},
+            {"who": "Hank", "text": "Go ahead."},
+            {"who": "Dani", "text": "There's smoke. Northwest, over the big hill."},
+            {"who": "Hank", "text": "You sure that's not a cloud?", "pause": 2.2}
+          ],
+          "choices": [
+            {
+              "who": "Dani",
+              "text": "It's smoke. A lot of it.",
+              "reply": [
+                {
+                  "who": "Hank",
+                  "text": "Okay. I believe you. The cameras would've had that an hour ago.",
+                  "pause": 1.1
+                }
+              ]
+            },
+            {
+              "who": "Dani",
+              "text": "Clouds don't come up out of the ground.",
+              "reply": [{"who": "Hank", "text": "No. No, they don't.", "pause": 2.2}]
+            }
+          ]
+        }
+      ],
+      "goal": {"wait": 0}
+    },
+    {
+      "at": [101.4, -160],
+      "up": 14,
+      "type": "free",
+      "look": [102, 15, -159],
+      "set": {"lock": ["tower_descend"]},
+      "talk": [
+        {
+          "name": "finder",
+          "lines": [
+            {"who": "Hank", "text": "Okay. I need you to get a bearing."},
+            {
+              "who": "Hank",
+              "text": "See the round table in the middle of the cab? That's the fire finder. Step up to it."
+            }
+          ]
+        },
+        {
+          "name": "finderNudge",
+          "after": 30,
+          "lines": [{"who": "Hank", "text": "The round table, Dani. Middle of the room."}]
+        }
+      ],
+      "hint": true,
+      "goal": {"use": "tower_firefinder"}
+    },
+    {
+      "at": [101.4, -160],
+      "up": 14,
+      "type": "free",
+      "look": [102, 15, -159],
+      "talk": [
+        {
+          "name": "sights",
+          "lines": [
+            {
+              "who": "Hank",
+              "text": "Swing the sights round 'til the hair's on the smoke. Low as you can see it, where it comes up over the hill."
+            },
+            {"who": "Hank", "text": "Then take your reading off the ring and read it to me."}
+          ]
+        },
+        {
+          "name": "miss",
+          "miss": true,
+          "lines": [
+            {
+              "who": "Hank",
+              "text": "That doesn't put it anywhere near the hill. Get the hair right on the smoke and read it again."
+            }
+          ]
+        },
+        {
+          "name": "sightsNudge",
+          "after": 60,
+          "lines": [
+            {
+              "who": "Hank",
+              "text": "Take your time. Slow is fine. The fire will wait for you, even if dispatch won’t."
+            }
+          ]
+        }
+      ],
+      "hint": true,
+      "goal": {"sight": [-360, -820], "within": 4}
+    },
+    {
+      "at": [101.4, -160],
+      "up": 14,
+      "type": "end",
+      "look": [102, 15, -159],
+      "set": {"preset": "night", "blend": 180},
+      "talk": [
+        {
+          "name": "report",
+          "lines": [],
+          "choices": [
+            {
+              "who": "Dani",
+              "text": "Smoke, bearing {reading}.",
+              "reply": [
+                {"who": "Hank", "text": "Copy. {reading}."},
+                {"who": "Hank", "text": "That's out past the big hill. Plenty of dead timber back there."}
+              ]
+            }
+          ]
+        },
+        {
+          "name": "distance",
+          "lines": [{"who": "Hank", "text": "How far out would you put it?"}],
+          "choices": [
+            {
+              "who": "Dani",
+              "text": "Right behind the hill.",
+              "reply": [
+                {
+                  "who": "Hank",
+                  "text": "Could be. The hill's hiding the base, so it's not this side of it, anyway."
+                }
+              ]
+            },
+            {
+              "who": "Dani",
+              "text": "Past it. The next ridge, maybe.",
+              "reply": [{"who": "Hank", "text": "That's my guess too."}]
+            },
+            {
+              "who": "Dani",
+              "text": "I honestly can't tell.",
+              "reply": [
+                {
+                  "who": "Hank",
+                  "text": "Honest's good. With two lookouts you'd cross the bearings and know. With one, you guess."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "calledIn",
+          "lines": [
+            {"who": "Hank", "text": "I'm calling it in. Good work, rookie."},
+            {"who": "Hank", "text": "First day, and you've already found us a fire.", "pause": 1.1}
+          ],
+          "choices": [
+            {
+              "who": "Dani",
+              "text": "Lucky me.",
+              "reply": [
+                {
+                  "who": "Hank",
+                  "text": "Keep an eye on it tonight. If it lays down or picks up, I want to know."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

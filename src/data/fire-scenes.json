@@ -4,7 +4,7 @@
     {
       "id": "smoke-report",
       "name": "Smoke report (behind the north mountain)",
-      "wind": { "direction": 100, "speed": 4 },
+      "wind": { "direction": 100, "speed": 1.5 },
       "haze": 0.06,
       "areas": [],
       "columns": [

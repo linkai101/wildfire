@@ -13,10 +13,16 @@ export class InteractPrompt {
       .interact-prompt{position:fixed;left:50%;bottom:14%;transform:translateX(-50%);z-index:15;pointer-events:none;
         font-family:var(--font);font-size:15px;letter-spacing:.04em;color:#f6e7cf;text-shadow:0 1px 6px rgba(20,14,26,.8);
         opacity:0;transition:opacity .25s ease}
+      .interact-prompt.low{bottom:9%}
       .interact-prompt kbd{font:inherit;font-weight:700;color:#2a1d24;background:#f2b46f;border-radius:2px;padding:1px 7px;margin-right:9px}
     </style><span></span>`;
     this.el.className = 'interact-prompt';
     document.body.appendChild(this.el);
+  }
+
+  /** Sit lower, under the radio's subtitles while they show. */
+  setLow(on: boolean): void {
+    this.el.classList.toggle('low', on);
   }
 
   /** Show `text` with its key, or hide on null. */
