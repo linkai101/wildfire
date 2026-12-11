@@ -1,9 +1,9 @@
 /**
  * The walking player: a capsule driven by Rapier's kinematic character
  * controller at a fixed 60 Hz. Smooth acceleration, sprint ramp, slope-aware
- * speed, ground following (no sliding on slopes), jumping with coyote time
- * and buffering, gravity with snap-to-ground, autostep, landing detection,
- * stride-based footstep events with surface tags, and debug flight.
+ * speed, ground following (no sliding on slopes), gravity with snap-to-ground,
+ * autostep, landing detection and stride-based footstep events with surface
+ * tags. There is no jumping.
  */
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Vector3 } from 'three';
@@ -15,7 +15,7 @@ import { PLAYER_GROUPS } from '../physics/PhysicsWorld';
 import type { Surface } from '../physics/shapes';
 import type { WorldFields } from '../world/fields';
 import { clampToPolygon } from '../world/playArea';
-import { approach, onTerrain, smoothVelocity, targetVelocity, uphillRampScale } from './movement';
+import { approach, onTerrain, slopeFactor, smoothVelocity, targetVelocity, uphillRampScale } from './movement';
 
 export class PlayerController {
   /** Capsule centre at the last two fixed steps (render interpolates). */
@@ -25,6 +25,12 @@ export class PlayerController {
   pitch = 0;
   /** Limits where a step may take the player (feet x, z in, allowed x, z out), e.g. a hose's length. Null: free. */
   leash: ((x: number, z: number) => [number, number]) | null = null;
+  /**
+   * A scripted walk (a scene leading the player along a trail): the way to go
+   * (unit x, z) and the pace (m/s, before the slope's effect). The player's own
+   * moves are ignored meanwhile. Null: the player walks.
+   */
+  guide: { x: number; z: number; speed: number } | null = null;
   grounded = false;
   /** 0 walk .. 1 sprint (ramps). */
   sprintT = 0;
@@ -35,15 +41,11 @@ export class PlayerController {
   /** Advances by pi per footstep; drives head-bob. */
   stridePhase = 0;
   surface: Surface = 'grass';
-  /** Debug flight (double-tap jump). */
   /** Smoothed grade along the direction of travel (rise / run). */
   grade = 0;
   private vel = { x: 0, z: 0 };
   private vy = 0;
   private clock = 0;
-  private coyoteT = 0;
-  private jumpBufferT = 0;
-  private jumpGraceT = 0;
   private body!: RAPIER.RigidBody;
   private collider!: RAPIER.Collider;
   private controller!: RAPIER.KinematicCharacterController;
@@ -103,7 +105,7 @@ export class PlayerController {
     this.collider.setEnabled(!on);
   }
 
-  /** Teleport feet to a point (spawn, debug jumps). */
+  /** Teleport feet to a point (spawn, arrivals). */
   teleport(x: number, footY: number, z: number, yaw?: number): void {
     const y = footY + config.player.height / 2 + 0.05;
     this.body.setTranslation({ x, y, z }, true);
@@ -119,15 +121,14 @@ export class PlayerController {
   fixedUpdate(dt: number, active: boolean): void {
     this.prev.copy(this.curr);
     this.clock += dt;
-    this.jumpGraceT = Math.max(0, this.jumpGraceT - dt);
-    const move = active ? this.input.moveAxis() : { x: 0, y: 0 };
-    const jumpPressed = active && this.input.pressed('jump');
-    const desired = this.walkStep(dt, move, active, jumpPressed);
+    const own = active && !this.guide;
+    const move = own ? this.input.moveAxis() : { x: 0, y: 0 };
+    const desired = this.walkStep(dt, move, active);
     this.controller.computeColliderMovement(this.collider, desired, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, PLAYER_GROUPS);
     const m = this.controller.computedMovement();
     const wasGrounded = this.grounded;
     const fallSpeed = -this.vy;
-    this.grounded = this.controller.computedGrounded() && this.jumpGraceT <= 0;
+    this.grounded = this.controller.computedGrounded();
 
     const t = this.body.translation();
     const next = { x: t.x + m.x, y: t.y + m.y, z: t.z + m.z };
@@ -157,15 +158,16 @@ export class PlayerController {
     if (this.curr.y < -500) this.teleport(this.curr.x, this.fields.sampler.height(this.curr.x, this.curr.z) + 1, this.curr.z);
   }
 
-  /** Walking: slope-aware speed, sprint ramp, jumping, gravity and ground following. */
-  private walkStep(dt: number, move: { x: number; y: number }, active: boolean, jumpPressed: boolean): { x: number; y: number; z: number } {
+  /** Walking: slope-aware speed, sprint ramp, gravity and ground following. */
+  private walkStep(dt: number, move: { x: number; y: number }, active: boolean): { x: number; y: number; z: number } {
     const p = config.player;
     const s = this.fields.sampler;
 
     // Grade along the intended direction of travel, from the height field, smoothed.
     // On a structure above the terrain (a deck, the lookout) the floor is level: the hill under it does not count.
     const terrain = onTerrain(this.curr.y - p.height / 2, s.height(this.curr.x, this.curr.z), p);
-    const tv0 = targetVelocity(move.x, move.y, this.yaw, this.sprintT, 0, p);
+    const g = this.guide;
+    const tv0 = g ? { x: g.x * g.speed, z: g.z * g.speed } : targetVelocity(move.x, move.y, this.yaw, this.sprintT, 0, p);
     let rawGrade = 0;
     const tl = Math.hypot(tv0.x, tv0.z);
     if (tl > 1e-3 && this.grounded && terrain) {
@@ -176,24 +178,15 @@ export class PlayerController {
     this.grade += (rawGrade - this.grade) * approach(dt, p.gradeSmoothing);
 
     // Sprint ramps in and out; only when heading forward-ish. Ramping up is quicker uphill.
-    const wantSprint = active && this.input.down('sprint') && move.y > 0;
+    const wantSprint = active && !g && this.input.down('sprint') && move.y > 0;
     const climb = uphillRampScale(this.grade, p);
     const rampTime = wantSprint ? p.sprintRampTime * climb : p.sprintRampTime;
     this.sprintT += ((wantSprint ? 1 : 0) - this.sprintT) * approach(dt, rampTime);
 
-    const target = targetVelocity(move.x, move.y, this.yaw, this.sprintT, this.grade, p);
+    const target = g ? { x: g.x * g.speed * slopeFactor(this.grade, p), z: g.z * g.speed * slopeFactor(this.grade, p) } : targetVelocity(move.x, move.y, this.yaw, this.sprintT, this.grade, p);
     this.vel = smoothVelocity(this.vel, target, dt, p, climb);
 
-    // Jump: coyote time after leaving the ground, and a short press buffer before landing.
-    this.coyoteT = this.grounded ? p.coyoteTime : Math.max(0, this.coyoteT - dt);
-    this.jumpBufferT = jumpPressed ? p.jumpBuffer : Math.max(0, this.jumpBufferT - dt);
-    if (p.allowJump && this.jumpBufferT > 0 && this.coyoteT > 0) {
-      this.vy = p.jumpSpeed;
-      this.jumpBufferT = 0;
-      this.coyoteT = 0;
-      this.jumpGraceT = p.jumpGrace;
-      this.grounded = false;
-    } else if (this.grounded && this.vy <= 0) {
+    if (this.grounded && this.vy <= 0) {
       this.vy = 0;
     } else {
       this.vy = Math.max(-p.maxFallSpeed, this.vy - p.gravity * dt);

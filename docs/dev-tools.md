@@ -47,7 +47,8 @@ The minimap (`src/debug/Minimap.ts`) shows `minimap.viewSpan` (400 m) around the
 
 - `/`: the game.
 - Any other page redirects to `/`. Missing files (models, textures, audio) stay real 404s, so optional-asset checks keep working.
-- In dev and preview this is done in `vite.config.ts` (`appType: 'mpa'` plus a small routes plugin). Deployed, `vercel.json` (clean URLs, no trailing slash) and `public/404.html` do the same.
+- In dev and preview this is done in `vite.config.ts` (`appType: 'mpa'` plus a small routes plugin).
+- Dev only: `POST /__scenes/save?id=<id>` writes `src/data/scenes/<id>.json` (the scene editor's save; `vite.config.ts`, `sceneSave`). It checks the id and that the body parses, and the write does not reload the page. Deployed, `vercel.json` (clean URLs, no trailing slash) and `public/404.html` do the same.
 
 ## Query strings
 
@@ -58,6 +59,8 @@ The minimap (`src/debug/Minimap.ts`) shows `minimap.viewSpan` (400 m) around the
 - `?debug=1` turns on the debug tools: the debug panel, the stats overlay, the minimap and free fly.
 - `?fire=hill-fire` loads a wildfire scene from `src/data/fire-scenes.json` at start: `smoke-report`, `cabin-fire`, `hill-fire` or `aftermath` (all at the fire camp; see [Wildfire](gameplay.md#wildfire)).
 - `?engine=engine_station` parks the fire engine at that vehicle spot at start (see [Vehicles](gameplay.md#vehicles)).
+- `?edit` (dev only) opens the scene editor, on the first scene; `?edit=trail` on that one (see [story.md](story.md#the-scene-editor)).
+- `?scene=trail` plays a scene (`src/data/scenes/`), `?scene=free` free roam; without it the saved progress decides (see [story.md](story.md#which-scene-plays)); the pause menu's Scenes list switches in place. `?cam=` never plays one. To start over, clear `wildfire.campaign.v1` from localStorage.
 
 ## Debug panel
 

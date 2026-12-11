@@ -1,0 +1,216 @@
+{
+  "id": "trail",
+  "title": "The Trail",
+  "kind": "mission",
+  "path": "trail_main",
+  "pace": 2.6,
+  "waypoints": [
+    {
+      "at": [153.8, -9.6],
+      "type": "free",
+      "talk": [
+        {
+          "name": "intro",
+          "after": 2.5,
+          "lines": [{"who": "Hank", "text": "It's boots from here. I'll be on radio the whole way."}]
+        },
+        {
+          "name": "lotIdle",
+          "after": 15,
+          "lines": [{"who": "Hank", "text": "We don't have all day, rookie. You better get going!"}]
+        },
+        {
+          "name": "offTrail",
+          "edge": true,
+          "lines": [
+            {"who": "Hank", "text": "Trail's the other way kid. I'd hate to lose a rookie on day one."}
+          ]
+        }
+      ],
+      "bounds": [
+        [152.6, 6.8],
+        [134.8, -17.1],
+        [141.9, -22.4],
+        [137.7, -27.5],
+        [141.6, -30.4],
+        [145.7, -24.8],
+        [152.6, -30.2],
+        [170.4, -6.8]
+      ],
+      "hint": true
+    },
+    {"at": [142.2, -25.8], "type": "walk"},
+    {
+      "at": [130.4, -29.2],
+      "type": "walk",
+      "talk": [
+        {
+          "name": "cameras",
+          "lines": [
+            {
+              "who": "Hank",
+              "text": "I sure am glad you started today. I wouldn't have had anyone else while the cameras are out."
+            }
+          ],
+          "choices": [
+            {
+              "who": "Dani",
+              "text": "What happened to the cameras?",
+              "reply": [
+                {
+                  "who": "Hank",
+                  "text": "Turns out the relay box on the ridge overheated. I guess it was just a matter of time."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "pack",
+          "lines": [{"who": "Hank", "text": "How's the pack?"}],
+          "choices": [
+            {
+              "who": "Dani",
+              "text": "Heavy. What's in it?",
+              "reply": [
+                {"who": "Hank", "text": "Just some water, batteries, a new logbook, a fan, the works."}
+              ]
+            }
+          ]
+        },
+        {
+          "name": "packMore",
+          "lines": [],
+          "choices": [
+            {
+              "who": "Dani",
+              "text": "A fan?",
+              "reply": [
+                {
+                  "who": "Hank",
+                  "text": "Yeah, I know. Nobody's ever needed a fan in December. But here we are."
+                }
+              ]
+            },
+            {
+              "who": "Dani",
+              "text": "That's it?",
+              "reply": [
+                {
+                  "who": "Hank",
+                  "text": "Just be glad it's not more. There should be some leftover supplies up there."
+                }
+              ]
+            }
+          ],
+          "many": true
+        },
+        {"name": "goodTime", "lines": [{"who": "Hank", "text": "Anyways, you're making good time."}]}
+      ]
+    },
+    {"at": [59.1, -40.1], "type": "cut"},
+    {"at": [77.6, -122.9], "type": "walk"},
+    {
+      "at": [70.4, -131.2],
+      "type": "walk",
+      "talk": [
+        {
+          "name": "lake",
+          "lines": [
+            {"who": "Hank", "text": "Hey, do you see the lake yet?"},
+            {
+              "who": "Hank",
+              "text": "Every engine in the area drafts water from that lake to fight fires. I doubt there's much left in there anymore."
+            }
+          ],
+          "choices": [
+            {
+              "who": "Dani",
+              "text": "How low is it?",
+              "reply": [{"who": "Hank", "text": "Lower than I've ever seen it. Last real rain was May."}]
+            },
+            {
+              "who": "Dani",
+              "text": "What happens when it's gone?",
+              "reply": [{"who": "Hank", "text": "We'd have to drive to the next one. It's a ways away."}]
+            },
+            {
+              "who": "Dani",
+              "text": "Maybe it'll rain.",
+              "reply": [{"who": "Hank", "text": "Hah. You sure are the glass half-full type are ya?"}]
+            }
+          ],
+          "many": true
+        }
+      ],
+      "look": [-165, 0, -20]
+    },
+    {"at": [62.6, -134.7], "type": "walk", "wait": true, "look": [-165, 0, -20]},
+    {"at": [64.6, -138.6], "type": "walk"},
+    {
+      "at": [61.9, -146.9],
+      "type": "walk",
+      "talk": [
+        {
+          "name": "town",
+          "lines": [],
+          "choices": [
+            {
+              "who": "Dani",
+              "text": "Hey, I can see the town from up here.",
+              "reply": [
+                {"who": "Hank", "text": "Best view in the county. Remember it. It's what you're up here for."}
+              ]
+            }
+          ]
+        }
+      ],
+      "look": [-773.8, 10, 99],
+      "wait": true
+    },
+    {"at": [64.2, -150.4], "type": "walk", "wait": true, "look": [-773.8, 100, 99]},
+    {"at": [65, -153.5], "type": "walk"},
+    {
+      "at": [75.1, -175.5],
+      "type": "walk",
+      "talk": [
+        {
+          "name": "job",
+          "lines": [{"who": "Hank", "text": "So… why'd you take this job?"}],
+          "choices": [
+            {
+              "who": "Dani",
+              "text": "It's a job.",
+              "reply": [{"who": "Hank", "text": "Good enough. Honestly, better than most."}]
+            },
+            {
+              "who": "Dani",
+              "text": "I don't know yet.",
+              "reply": [{"who": "Hank", "text": "That's okay. Most people don't, the first month."}]
+            },
+            {"who": "Dani", "text": "For my mother.", "reply": [{"who": "Hank", "text": "Oh… gotcha."}]}
+          ]
+        }
+      ]
+    },
+    {"at": [83.2, -181.4], "type": "cut"},
+    {
+      "at": [106.1, -178.1],
+      "type": "end",
+      "talk": [
+        {
+          "name": "top",
+          "lines": [],
+          "choices": [
+            {
+              "who": "Dani",
+              "text": "I'm at the top.",
+              "reply": [{"who": "Hank", "text": "What are ya waiting for? Climb up!"}]
+            }
+          ]
+        }
+      ],
+      "look": [13.4, 370.3, 333]
+    }
+  ]
+}

@@ -247,7 +247,7 @@ export class HoseSystem {
   /** The engine's interactables, where it stands now (none when it is not on the map). */
   interactables(): Interactable[] {
     const e = this.engine;
-    if (!e.present) return [];
+    if (!e.present || !e.state.can('hoses')) return [];
     const r = config.hose.reach;
     const make = (id: HoseTarget, reach: number): Interactable => {
       const v = this.local(...this.area(id).center, _a);

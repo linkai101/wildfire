@@ -102,7 +102,7 @@ const yawTo = (at: Vec2, to: Vec2) => r3(Math.atan2(-(to[0] - at[0]), -(to[1] - 
 const path = (id: string, points: Vec2[], width: number, surface: string, extra: Obj = {}) => ({ id, points: points.map((p) => [r1(p[0]), r1(p[1])]), width, surface, ...extra });
 const zone = (id: string, polygon: Vec2[], species: Obj, density: number, zseed: number, clearings?: number) => ({ id, polygon, species, density, ...(clearings !== undefined ? { clearings } : {}), seed: zseed });
 const structure = (id: string, at: Vec2, rot: number, role: string, params: Obj = {}, y = 0) => ({ id, type: 'structure', position: [r1(at[0]), r3(y), r1(at[1])], rotationY: r3(rot), scale: 1, params: { role, ...params } });
-const spawn = (at: Vec2, to: Vec2) => ({ id: 'spawn', kind: 'playerSpawn', position: [r1(at[0]), 0, r1(at[1])], rotationY: yawTo(at, to) });
+const spawn = (id: string, at: Vec2, to: Vec2) => ({ id, kind: 'playerSpawn', position: [r1(at[0]), 0, r1(at[1])], rotationY: yawTo(at, to) });
 /** A place to park the fire engine (listed in the game's debug panel), facing `to`. */
 const vehicleSpot = (id: string, at: Vec2, to: Vec2) => ({ id, kind: 'vehicleSpot', position: [r1(at[0]), 0, r1(at[1])], rotationY: yawTo(at, to) });
 /** A screenshot view (scripts/shot-views.json): camera at `at`, `h` m above the ground, looking toward `to`. */
@@ -263,6 +263,8 @@ const spiralAt = (deg: number): Vec2 => {
 // It starts just inside the lot's far end and runs straight out through the curb's opening before it bends west.
 const TRAIL: Vec2[] = [thAt(TH.a, TH.to - 1), thAt(TH.a, TH.to + 5), [134, -28.5], [122, -31], [104, -37]];
 for (let d = SPIRAL.startDeg; d <= SPIRAL.startDeg + SPIRAL.turnDeg + 1e-6; d += SPIRAL.stepDeg) TRAIL.push(spiralAt(d));
+/** A bench on the trail's lake side where the lake opens up below it, `at` m along the trail. */
+const TRAIL_BENCH = { at: 165, gap: 1.4 };
 const BEETLE: { center: Vec2; radii: Vec2 } = { center: [-111, -182], radii: [72, 42] };
 const BIG_MEADOW: { center: Vec2; radii: Vec2 } = { center: [-225, 155], radii: [72, 28] };
 /** Toward the town and the fire site from the lookout, for the sparse view corridor down the hill. */
@@ -385,7 +387,7 @@ function trailMap() {
   // A quarter turn left of the way the stair climbs: along the catwalk, toward the door.
   const climbYaw = r3(Math.atan2(-ax, -az) + Math.PI / 2);
   const markers = [
-    spawn(thAt(TH.a - 1.5, TH.to - 6), TOWER),
+    spawn('trail_spawn', thAt(TH.a - 1.5, TH.to - 6), TOWER),
     { id: 'tower_top', kind: 'arrival', position: [arrive[0], lk.deckHeight, arrive[1]], rotationY: climbYaw },
     { id: 'tower_base', kind: 'arrival', position: [base[0], 0, base[1]], rotationY: r3(towerRot + Math.PI) },
   ];
@@ -493,7 +495,7 @@ function fireCamp() {
   // turnaround's east side, nose to the fire site; on the lake's west shore, its back (the pump
   // panel and the suction intake) to the water for drafting.
   const markers = [
-    spawn([-392, 100], [-404, 60]),
+    spawn('camp_spawn', [-392, 100], [-404, 60]),
     vehicleSpot('engine_landing', ENGINE_LANDING, [ENGINE_LANDING[0], FIRE_SITE[1]]),
     vehicleSpot('engine_lake', ENGINE_LAKE, [ENGINE_LAKE[0] - 10, ENGINE_LAKE[1]]),
   ];
@@ -1007,7 +1009,7 @@ function town(sampler: { height(x: number, z: number): number }, kaykitScale: nu
     ],
   };
   const mz = (x: number) => mainZ(x);
-  const markers = [spawn([-880, mz(-880) + 3.6], [-1000, mz(-1000)]), vehicleSpot('engine_station', ENGINE_STATION, [ENGINE_STATION[0], mz(ENGINE_STATION[0])])];
+  const markers = [spawn('town_spawn', [-880, mz(-880) + 3.6], [-1000, mz(-1000)]), vehicleSpot('engine_station', ENGINE_STATION, [ENGINE_STATION[0], mz(ENGINE_STATION[0])])];
   const views = [
     view('main_street', [-775, mz(-775) + 2.5], [-1000, mz(-1000)]),
     view('main_street_west', [-1010, mz(-1010) - 2.5], [-800, mz(-800)]),
@@ -1236,6 +1238,17 @@ function grade(line: Vec2[], h: (p: Vec2) => number, step: number) {
     s += F.log + F.spacing;
   }
   flush();
+  // The bench by the lake overlook, on the side toward the lake, facing it.
+  {
+    const { p, n } = at(TRAIL_BENCH.at);
+    const toLake = (LAKE_CENTRE[0] - p[0]) * n[0] + (LAKE_CENTRE[1] - p[1]) * n[1] > 0 ? 1 : -1;
+    const d = WIDTH.trail / 2 + TRAIL_BENCH.gap;
+    const c: Vec2 = [p[0] + n[0] * d * toLake, p[1] + n[1] * d * toLake];
+    const near = (props as { id: string; position: number[] }[]).filter((q) => q.id.startsWith('trail_fence_') && Math.hypot(q.position[0] - c[0], q.position[2] - c[1]) < 4);
+    if (near.length) throw new Error(`The trail bench at ${c.join(', ')} stands in a fence (${near.map((q) => q.id).join(', ')})`);
+    props.push(model('trail_bench', 'bench', c, facing(n[0] * toLake, n[1] * toLake)));
+    views.push({ map: 'trail', ...view('trail_bench', at(TRAIL_BENCH.at - 12).p, LAKE_CENTRE) });
+  }
   console.info(`Trail fences: ${runs} runs, ${(props as { id: string }[]).filter((q) => q.id.startsWith('trail_fence_')).length} sections`);
 }
 const trail = grade(TRAIL, H, 4);

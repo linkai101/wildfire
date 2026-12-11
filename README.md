@@ -2,9 +2,9 @@
 
 A narrative-driven firefighting game, played in first person in the browser, set in the hills around a small California town: a lookout tower above the trees, the town and its fire station, and the fire line.
 
-The look is painterly and nearly textureless: golden-hour light, coloured fog, layered ridgelines and violet shadows, with no HUD.
+The look is painterly and nearly textureless: golden-hour light, coloured fog, layered ridgelines and violet shadows, with almost nothing on screen.
 
-> **Status: early prototype.** The world, the tools and the firefighting systems are playable; the story is not written yet.
+> **Status: early prototype.** The world, the tools and the firefighting systems are playable, and so is the first mission, The Trail.
 
 ## What's in it
 
@@ -15,6 +15,7 @@ The look is painterly and nearly textureless: golden-hour light, coloured fog, l
 - **The lookout tower**: climb up and walk round the catwalk and furnished cab.
 - **Wildfire**: authored fires that burn, smoulder and scar the ground and trees, with smoke columns, embers and haze.
 - **A fire engine** you can drive in third person, with a hose to put out spot fires (straight stream or fog) and a suction hose to refill the tank from the lake.
+- **The Trail**: the first mission. Hike up to the lookout while Hank talks you up the hill.
 - Six times of day (morning to night, plus a smoky orange sky).
 
 ## Getting started
@@ -40,14 +41,17 @@ npm run shots        # screenshots of every map into screenshots/ (Playwright)
 | Action | Key |
 | --- | --- |
 | Start / look | click ("Click to begin"), then the mouse |
-| Walk / hurry / jump | WASD or arrows / hold Shift / Space |
+| Walk / hurry | WASD or arrows / hold Shift |
 | Use (climb the tower, the engine's hose, suction intake and door) | E when its prompt shows |
 | Spray the hose / switch stream and fog | hold left mouse / R or right mouse |
 | Drive / reverse, steer | W / S, A / D (mouse looks round) |
 | Get out of the engine | E, when nearly stopped |
-| Pause (controls, map choice, graphics quality, volume, sensitivity) | Esc |
+| Radio: continue / answer | Space / 1 to 4 to pick an answer, then Space to send it |
+| Pause (controls, graphics quality, sensitivity, jump to a scene or free roam) | Esc |
 
 Add `?debug=1` to the URL for developer tools: H opens the debug panel (time of day, fire scenes, placing the fire engine), F3 shows stats, M a minimap, and backquote toggles free flight. Other options, such as `?preset=dusk`, are listed in [docs/dev-tools.md](docs/dev-tools.md).
+
+Scenes are edited in the scene editor: run `npm run dev` and open `/?edit` (or `/?edit=trail`). See [docs/story.md](docs/story.md#the-scene-editor).
 
 ## Project layout
 
@@ -60,7 +64,9 @@ src/
   fire/       wildfire state and rendering
   vehicles/   the fire engine and driving
   hose/       hose, nozzle and water
-  data/       world.json (the whole world: its areas and everything in them), art presets, fire scenes
+  story/      scenes and missions, the radio, campaign progress
+  editor/     the scene editor (dev only)
+  data/       world.json (the whole world: its areas and everything in them), scenes/, art presets, fire scenes
 scripts/      world generator, model importers, screenshot harness
 tests/        unit tests
 docs/         technical documentation

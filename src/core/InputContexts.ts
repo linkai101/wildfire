@@ -14,7 +14,6 @@ export type Action =
   | 'moveLeft'
   | 'moveRight'
   | 'sprint'
-  | 'jump'
   | 'ascend'
   | 'descend'
   | 'look'
@@ -28,7 +27,12 @@ export type Action =
   | 'debugPlaceEngine'
   | 'interact'
   | 'spray'
-  | 'nozzlePattern';
+  | 'nozzlePattern'
+  | 'continue'
+  | 'choice1'
+  | 'choice2'
+  | 'choice3'
+  | 'choice4';
 
 export type InputContext = 'gameplay' | 'driving' | 'menu' | 'cinematic';
 
@@ -40,7 +44,6 @@ export const defaultBindings: Bindings = {
   moveLeft: ['KeyA', 'ArrowLeft'],
   moveRight: ['KeyD', 'ArrowRight'],
   sprint: ['ShiftLeft', 'ShiftRight'],
-  jump: ['Space'],
   ascend: ['Space', 'KeyE'],
   descend: ['KeyQ', 'KeyC'],
   look: [],
@@ -59,12 +62,21 @@ export const defaultBindings: Bindings = {
   /** The hose: hold to open the nozzle; switch straight stream and fog. Mouse buttons are Mouse0 (left), Mouse2 (right). */
   spray: ['Mouse0'],
   nozzlePattern: ['Mouse2', 'KeyR'],
+  /** The radio: Space goes on past a line; at answers, a number key picks one and Space sends it. */
+  continue: ['Space'],
+  choice1: ['Digit1', 'Numpad1'],
+  choice2: ['Digit2', 'Numpad2'],
+  choice3: ['Digit3', 'Numpad3'],
+  choice4: ['Digit4', 'Numpad4'],
 };
+
+/** The radio's keys: live on foot and at the wheel. */
+const RADIO: Action[] = ['continue', 'choice1', 'choice2', 'choice3', 'choice4'];
 
 /** Which actions each context lets through. Debug toggles stay live everywhere. */
 export const contextActions: Record<InputContext, Action[]> = {
-  gameplay: ['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'sprint', 'jump', 'ascend', 'descend', 'look', 'pause', 'toggleDebugPanel', 'toggleStats', 'toggleFreeFly', 'toggleMinimap', 'debugSpotFire', 'debugSuppress', 'debugPlaceEngine', 'interact', 'spray', 'nozzlePattern'],
-  driving: ['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'look', 'pause', 'interact', 'toggleDebugPanel', 'toggleStats', 'toggleMinimap'],
+  gameplay: ['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'sprint', 'ascend', 'descend', 'look', 'pause', 'toggleDebugPanel', 'toggleStats', 'toggleFreeFly', 'toggleMinimap', 'debugSpotFire', 'debugSuppress', 'debugPlaceEngine', 'interact', 'spray', 'nozzlePattern', ...RADIO],
+  driving: ['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'look', 'pause', 'interact', 'toggleDebugPanel', 'toggleStats', 'toggleMinimap', ...RADIO],
   menu: ['pause', 'toggleDebugPanel', 'toggleStats', 'toggleMinimap'],
   cinematic: ['pause', 'toggleStats', 'toggleMinimap'],
 };

@@ -832,14 +832,11 @@ export const config = {
     uphillRampMaxGrade: 0.6,
     gravity: 16,
     maxFallSpeed: 45,
-    allowJump: true,
-    /** Take-off speed (m/s): about 0.85 m of air with gravity 16. */
+    /**
+     * There is no jumping. The lookout's colliders still stand clear of a jump at this take-off speed (m/s, about
+     * 0.85 m of air), a safety margin tests/lookoutWalk.test.ts checks, in case one ever comes back.
+     */
     jumpSpeed: 5.2,
-    /** Jump still allowed this long after walking off an edge; a press this early still counts on landing (s). */
-    coyoteTime: 0.12,
-    jumpBuffer: 0.12,
-    /** After take-off, ground contact is ignored this long so the jump is not cancelled (s). */
-    jumpGrace: 0.15,
     capsuleRadius: 0.3,
     height: 1.8,
     eyeHeight: 1.65,
@@ -1381,6 +1378,34 @@ export const config = {
     shotPitchDeg: 3,
   },
 
+  input: {
+    /**
+     * A held key whose keyup was lost is let go of once its repeats stop (src/core/keyRepeat.ts): after `lost`
+     * spacings with none, at least `min` s, or `first` s while only one repeat has come.
+     */
+    repeat: { lost: 3, min: 0.15, first: 0.5 },
+  },
+
+  /**
+   * The scene editor's view (src/editor/SceneEditor.ts). The map looks straight down; the wheel zooms by
+   * exp(`zoom` x pixels scrolled), between `minAbove` and `maxAbove` m over the ground. Fitting the scene leaves
+   * `fit` times its size and at least `fitMin` m across, above a `toolbar` (px) at the bottom. The eye view turns
+   * `look` radians per pixel dragged; "Aim look here" takes the ground in the middle out to `aimFar` m. A waypoint
+   * dropped or dragged within `snap` m of the scene's path goes onto it (farther, it stays where it is put; its
+   * legs still follow the path within story.guide.snap).
+   */
+  editorMap: {
+    snap: 1.5,
+    zoom: 0.0015,
+    minAbove: 15,
+    maxAbove: 1500,
+    fit: 1.3,
+    fitMin: 80,
+    toolbar: 80,
+    look: 0.004,
+    aimFar: 600,
+  },
+
   /** Debug free fly (?debug=1, then ` or the debug panel): a detached camera; turning it off drops the player there. */
   freeCam: {
     speed: 18,
@@ -1420,6 +1445,88 @@ export const config = {
     /** View-wedge length (m) and opacity. */
     viewLength: 45,
     viewAlpha: 0.22,
+  },
+
+  /** Scenes and missions (src/story/, docs/story.md). */
+  story: {
+    /** The pause menu lists every scene, done or not (development); off, only those done and the current one. */
+    unlockAll: true,
+    /** The radio's pacing (src/story/radio.ts, all seconds). */
+    radio: {
+      /** Silence before a conversation (and between two), and before each line after the first. */
+      gap: 1.2,
+      lineGap: 0.55,
+      /** Added before a line that starts "(a beat)" or "(a long beat)". */
+      beat: 1.1,
+      longBeat: 2.2,
+      /** Reading time before Space goes on: base + per character, at most max. */
+      readBase: 0.7,
+      readPerChar: 0.028,
+      readMax: 3,
+      /** The player's answer going out: base + per character. */
+      talkBase: 0.9,
+      talkPerChar: 0.04,
+      /** Choices show this long before one can be sent. */
+      choiceDelay: 0.6,
+      /** Where the player may ask more questions, the last option once one is asked: going on without asking more. */
+      done: '(Continue)',
+    },
+    /**
+     * A guided view (CameraRig.viewGuide): how far the mouse can look off it (radians, a soft limit), how long the
+     * view takes to settle on a new aim (s), and, once the mouse rests `returnDelay` s, how long it takes to drift back (s).
+     */
+    view: { yaw: 0.6, pitch: 0.35, settle: 1.1, returnDelay: 1.6, return: 1.4 },
+    /**
+     * Guided movement through a scene's waypoints (src/story/guide.ts, sceneScript.ts). The walk: slowing to a stop
+     * (m/s²), the least pace before arriving (m/s), how close counts as arrived (m), the point it heads for (m ahead),
+     * how far either side of the last progress the route is searched (m). The view: eye height (m), looking at the
+     * route `ahead` m on, `aheadHeight` m above the ground there; a waypoint's look cue turns in over `lookEase` m
+     * before it. A leg follows the scene's path when both its waypoints are within `snap` m of it, easing off and onto
+     * it over `offPathBlend` m where a waypoint is a little off it. A free waypoint:
+     * the next counts as reached within `reach` m; a talk "at the edge" plays once the player has been within
+     * `edgeWarn` m of the bounds for `edgeTime` s, farther than `edgeClear` m from the next waypoint. A scene's
+     * pace is between `minPace` and `maxPace` m/s (the player's own walk is player.walkSpeed, a sprint sprintSpeed).
+     */
+    guide: {
+      decel: 0.8,
+      creep: 0.25,
+      arrive: 0.4,
+      pursuit: 2.5,
+      window: 12,
+      eye: 1.6,
+      ahead: 14,
+      aheadHeight: 1.1,
+      lookEase: 14,
+      snap: 6,
+      offPathBlend: 8,
+      reach: 3,
+      edgeWarn: 1.2,
+      edgeTime: 4,
+      edgeClear: 8,
+      minPace: 0.5,
+      maxPace: 5,
+    },
+    /** A cut (skipping ahead): fade out, hold dark, fade in (s), and the colour. */
+    cut: { fadeOut: 0.9, hold: 0.7, fadeIn: 1.3, color: '#120E18' },
+    /**
+     * Hints (src/story/hints.ts, HintMarker.ts, src/ui/HintPointer.ts): where a scene wants the player to go or look.
+     * The beacon: a soft column of light `height` m tall, `width` m across, with a ring on the ground; it breathes
+     * (`pulse` of its brightness, `pulseRate` Hz), shows over `fadeIn` s, and fades out from `near + fade` m to
+     * `near` m away. Motes drift along the way there: `spacing` m apart (at most `max`), at `speed` m/s, floating
+     * `height` m up and bobbing `bob` m, fading over `ends` m at either end of the way and within `camera` m of the eye. The pointer at the screen's
+     * edge: `margin` in from it (of the half screen), shown once the place has been out of view `delay` s.
+     */
+    hint: {
+      color: '#FFD49A',
+      beacon: { height: 6, width: 1.6, opacity: 0.7, ring: 1.3, ringOpacity: 0.85, pulse: 0.25, pulseRate: 0.45 },
+      fadeIn: 1.5,
+      near: 2.5,
+      fade: 4,
+      motes: { spacing: 1.4, max: 32, speed: 1.3, height: 0.9, bob: 0.12, size: 0.12, opacity: 0.9, ends: 2.5, camera: 2.5 },
+      pointer: { margin: 0.14, delay: 1.2 },
+    },
+    /** The title card at the start of a scene: wait, fade in, hold, fade out (s). */
+    titleCard: { delay: 1.2, fadeIn: 1.2, hold: 2.6, fadeOut: 1.6 },
   },
 };
 

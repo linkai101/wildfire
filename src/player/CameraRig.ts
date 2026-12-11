@@ -46,6 +46,8 @@ export class CameraRig {
   mode: CameraMode = 'player';
   /** Free-fly pose. */
   readonly free = { pos: new Vector3(), yaw: 0, pitch: 0 };
+  /** The free camera follows the mouse and the movement keys; off, something else (the scene editor) moves it. */
+  freeControls = true;
   /** Cinematic pose, written by the director. */
   readonly cinematic: Pose = { pos: new Vector3(), quat: new Quaternion(), fov: 60 };
   private blend: { from: Pose; t: number; dur: number } | null = null;
@@ -59,6 +61,13 @@ export class CameraRig {
   private follow: (() => FollowTarget | null) | null = null;
   private groundAt: ((x: number, z: number) => number) | null = null;
   private orbit = { yaw: 0, pitch: 0, heading: 0, idle: 0 };
+  /**
+   * A guided view (a scene pointing the eyes at what is to be looked at): the
+   * view settles on this yaw and pitch; the mouse can look a little way off it
+   * (`story.view`), and the view drifts back when the mouse rests. Null: free look.
+   */
+  viewGuide: { yaw: number; pitch: number } | null = null;
+  private guided = { on: false, yaw: 0, pitch: 0, offYaw: 0, offPitch: 0, idle: 0 };
 
   constructor(
     readonly camera: PerspectiveCamera,
@@ -112,12 +121,18 @@ export class CameraRig {
     const look = this.input.consumeLook();
     const limit = config.look.pitchLimitDeg * DEG;
     if (this.mode === 'player' && this.player) {
-      this.player.yaw += look.yaw;
-      this.player.pitch = Math.max(-limit, Math.min(limit, this.player.pitch + look.pitch));
+      if (this.viewGuide) this.guideView(dt, look, limit);
+      else {
+        this.guided.on = false;
+        this.player.yaw += look.yaw;
+        this.player.pitch = Math.max(-limit, Math.min(limit, this.player.pitch + look.pitch));
+      }
       this.playerPose(dt, alpha, this.target);
     } else if (this.mode === 'free') {
-      this.free.yaw += look.yaw;
-      this.free.pitch = Math.max(-limit, Math.min(limit, this.free.pitch + look.pitch));
+      if (this.freeControls) {
+        this.free.yaw += look.yaw;
+        this.free.pitch = Math.max(-limit, Math.min(limit, this.free.pitch + look.pitch));
+      }
       this.freePose(dt, this.target);
     } else if (this.mode === 'vehicle') {
       this.vehiclePose(dt, look, this.target);
@@ -141,6 +156,27 @@ export class CameraRig {
       this.camera.fov = this.target.fov;
     }
     this.camera.updateProjectionMatrix();
+  }
+
+  private guideView(dt: number, look: { yaw: number; pitch: number }, limit: number): void {
+    const p = this.player!, g = this.guided, v = config.story.view, to = this.viewGuide!;
+    if (!g.on) Object.assign(g, { on: true, yaw: p.yaw, pitch: p.pitch, offYaw: 0, offPitch: 0, idle: 0 });
+    // Settle on the guide (the shorter way round).
+    const k = approach(dt, v.settle);
+    g.yaw += Math.atan2(Math.sin(to.yaw - g.yaw), Math.cos(to.yaw - g.yaw)) * k;
+    g.pitch += (to.pitch - g.pitch) * k;
+    // The mouse looks off it, softly limited; at rest, the view drifts back.
+    const moved = Math.abs(look.yaw) + Math.abs(look.pitch) > 1e-5;
+    g.idle = moved ? 0 : g.idle + dt;
+    g.offYaw = Math.max(-2 * v.yaw, Math.min(2 * v.yaw, g.offYaw + look.yaw));
+    g.offPitch = Math.max(-2 * v.pitch, Math.min(2 * v.pitch, g.offPitch + look.pitch));
+    if (g.idle > v.returnDelay) {
+      const r = approach(dt, v.return);
+      g.offYaw -= g.offYaw * r;
+      g.offPitch -= g.offPitch * r;
+    }
+    p.yaw = g.yaw + v.yaw * Math.tanh(g.offYaw / v.yaw);
+    p.pitch = Math.max(-limit, Math.min(limit, g.pitch + v.pitch * Math.tanh(g.offPitch / v.pitch)));
   }
 
   private playerPose(dt: number, alpha: number, out: Pose): void {
@@ -214,10 +250,10 @@ export class CameraRig {
     const fr = this.free;
     _fwd.set(-Math.sin(fr.yaw) * Math.cos(fr.pitch), Math.sin(fr.pitch), -Math.cos(fr.yaw) * Math.cos(fr.pitch));
     _right.set(Math.cos(fr.yaw), 0, -Math.sin(fr.yaw));
-    const m = this.input.moveAxis();
+    const m = this.freeControls ? this.input.moveAxis() : { x: 0, y: 0 };
     _v.set(0, 0, 0).addScaledVector(_fwd, m.y).addScaledVector(_right, m.x);
-    if (this.input.down('ascend')) _v.y += 1;
-    if (this.input.down('descend')) _v.y -= 1;
+    if (this.freeControls && this.input.down('ascend')) _v.y += 1;
+    if (this.freeControls && this.input.down('descend')) _v.y -= 1;
     if (_v.lengthSq() > 0) {
       const fast = this.input.down('sprint') ? config.freeCam.fastMultiplier : 1;
       fr.pos.addScaledVector(_v.normalize(), config.freeCam.speed * fast * dt);

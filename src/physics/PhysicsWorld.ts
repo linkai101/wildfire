@@ -40,6 +40,8 @@ export class PhysicsWorld {
   private lastStream = { x: Infinity, z: Infinity };
   /** What loadBounds made (removed when the bounds change). */
   private boundsColliders: RAPIER.Collider[] = [];
+  /** The terrain heightfield and the rectangle it covers: kept while new bounds fit inside it (a scene's small bounds, then the barrier again). */
+  private terrain: { collider: RAPIER.Collider; minX: number; minZ: number; maxX: number; maxZ: number } | null = null;
   readonly debugLines: LineSegments;
 
   private constructor() {
@@ -59,6 +61,7 @@ export class PhysicsWorld {
     this.surfaces.clear();
     this.streamed.clear();
     this.boundsColliders = [];
+    this.terrain = null;
     this.hullSource = hullSource;
 
     this.addLakeBlocker(world);
@@ -69,8 +72,9 @@ export class PhysicsWorld {
   /**
    * The colliders that follow the bounds (world.fields.bounds): the terrain
    * heightfield over them (whole chunks of the world grid, so it lines up with
-   * the near terrain mesh), the walls on their edges, and the trees and rocks
-   * that may collide. Replaces the last bounds' ones.
+   * the near terrain mesh; kept when the new bounds fit inside it), the walls
+   * on their edges, and the trees and rocks that may collide. Replaces the last
+   * bounds' ones.
    */
   loadBounds(world: World): void {
     for (const c of this.boundsColliders) {
@@ -94,13 +98,17 @@ export class PhysicsWorld {
     const sx = snap(Math.max(...xs) + m, Math.ceil) - minX;
     const sz = snap(Math.max(...zs) + m, Math.ceil) - minZ;
     const [cx, cz] = [minX + sx / 2, minZ + sz / 2];
-    // Terrain heightfield: same spacing, grid and diagonal as the near terrain mesh.
-    const hf = buildHeightfield(world.sampler, [sx, sz], w.nearRes, [cx, cz]);
-    const terrain = this.world.createCollider(
-      RAPIER.ColliderDesc.heightfield(hf.nrows, hf.ncols, hf.heights, hf.scale).setTranslation(cx, 0, cz).setCollisionGroups(WORLD_GROUPS).setFriction(config.physics.groundFriction),
-    );
-    this.terrainHandle = terrain.handle;
-    this.boundsColliders.push(terrain);
+    const t = this.terrain;
+    if (!t || minX < t.minX || minZ < t.minZ || minX + sx > t.maxX || minZ + sz > t.maxZ) {
+      if (t) this.world.removeCollider(t.collider, false);
+      // Terrain heightfield: same spacing, grid and diagonal as the near terrain mesh.
+      const hf = buildHeightfield(world.sampler, [sx, sz], w.nearRes, [cx, cz]);
+      const collider = this.world.createCollider(
+        RAPIER.ColliderDesc.heightfield(hf.nrows, hf.ncols, hf.heights, hf.scale).setTranslation(cx, 0, cz).setCollisionGroups(WORLD_GROUPS).setFriction(config.physics.groundFriction),
+      );
+      this.terrainHandle = collider.handle;
+      this.terrain = { collider, minX, minZ, maxX: minX + sx, maxZ: minZ + sz };
+    }
 
     // Invisible walls on the bounds' edges, standing just outside them.
     const wallH = 400;

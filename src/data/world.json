@@ -3343,6 +3343,17 @@
       }
     },
     {
+      "area": "trail",
+      "id": "trail_bench",
+      "type": "model",
+      "position": [2.6, 0, -86.4],
+      "rotationY": -1.05,
+      "scale": 1,
+      "params": {
+        "model": "bench"
+      }
+    },
+    {
       "area": "town",
       "id": "fire_station",
       "type": "structure",
@@ -7291,7 +7302,7 @@
   "markers": [
     {
       "area": "trail",
-      "id": "spawn",
+      "id": "trail_spawn",
       "kind": "playerSpawn",
       "position": [147.4, 0, -16.3],
       "rotationY": 0.308
@@ -7312,7 +7323,7 @@
     },
     {
       "area": "town",
-      "id": "spawn",
+      "id": "town_spawn",
       "kind": "playerSpawn",
       "position": [-880, 0, 90.9],
       "rotationY": 1.577
@@ -7326,7 +7337,7 @@
     },
     {
       "area": "fire-camp",
-      "id": "spawn",
+      "id": "camp_spawn",
       "kind": "playerSpawn",
       "position": [-392, 0, 100],
       "rotationY": 0.291

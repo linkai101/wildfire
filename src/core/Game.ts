@@ -9,6 +9,8 @@
  *   ?biome=<name>         override the level biome
  *   ?fire=<scene>         load a wildfire scene (src/data/fire-scenes.json) at start
  *   ?engine=<spot>        park the fire engine at a vehicleSpot marker at start
+ *   ?scene=<id>           play a scene (src/story/scenes/), or `free` for free roam; else the saved one
+ *   ?edit[=<id>]          dev only: the scene editor (src/editor/), on a scene
  *   ?debug=1              enable debug tools: the debug panel (H), stats (F3),
  *                         minimap (M) and free fly (`); fire (I, F) and engine (G) testing
  */
@@ -34,7 +36,7 @@ import { KitLibrary } from '../world/kit/KitLibrary';
 import { loadTownModels } from '../world/town/TownModels';
 import { loadRoadKit } from '../world/RoadKitAssets';
 import type { Level, LevelMarker, Rect } from '../world/levelTypes';
-import { growRect, type Vec2 } from '../world/levelTypes';
+import { growRect, rectPolygon, type Vec2 } from '../world/levelTypes';
 import { FireDirector, type FireEvents } from '../fire/FireDirector';
 import { FireRenderer } from '../fire/FireRenderer';
 import { fireScenes } from '../fire/fireScenes';
@@ -52,6 +54,19 @@ import { HoseHint } from '../ui/HoseHint';
 import { DRIVE_TARGET, DriveSystem } from '../vehicles/DriveSystem';
 import { PartHighlight } from '../vehicles/PartHighlight';
 import type { VehicleEvents } from '../vehicles/VehicleState';
+import { SceneDirector } from '../story/SceneDirector';
+import { pickScene, unlocked } from '../story/campaign';
+import { sceneById, sceneOrder } from '../story/scenes';
+
+/** The scene editor, as the game sees it (src/editor/SceneEditor.ts). */
+export interface EditorHook {
+  /** Each frame, after the camera and the story. */
+  frame(dt: number): void;
+  /** The canvas's clicks are the editor's (no capturing the mouse). */
+  readonly ownsClicks: boolean;
+  /** The pointer was released or captured: true if the editor took care of it (no pause menu). */
+  pointerChanged(locked: boolean): boolean;
+}
 
 declare global {
   interface Window {
@@ -95,6 +110,14 @@ export class Game {
   private fireView: FireRenderer;
   /** The fire engine (src/vehicles/Vehicles.ts): off the map until placed (debug panel, G, or ?engine=). */
   readonly vehicles: Vehicles;
+  /** Scenes and missions (src/story/): the one being played, the radio, campaign progress. */
+  readonly story: SceneDirector;
+  /** The whole world, as loaded. */
+  readonly level: WorldLevel;
+  /** The scene editor (?edit, dev only), once loaded. */
+  editor: EditorHook | null = null;
+  /** The world's barrier, as the bounds to go back to. */
+  private barrier: Vec2[];
   /** The engine's hose and drafting (src/hose/HoseSystem.ts). */
   readonly hose: HoseSystem;
   /** Driving the fire engine (src/vehicles/DriveSystem.ts). */
@@ -132,6 +155,7 @@ export class Game {
     kit: KitLibrary,
     worldRect: Rect,
   ) {
+    this.level = level;
     this.shotMode = this.params.has('cam');
     const d = this.params.get('debug');
     this.debug = d !== null && d !== '0' && d !== 'false';
@@ -215,7 +239,31 @@ export class Game {
       });
     }
 
+    this.barrier = rectPolygon(site.barrier);
+    this.story = new SceneDirector({
+      level,
+      scene: this.scene,
+      camera: this.camera,
+      input: this.input,
+      player: this.player,
+      rig: this.rig,
+      sampler: this.world.sampler,
+      spawnAt: (m) => this.spawnAt(m),
+      setBounds: (b) => this.setBounds(b ?? this.barrier),
+      reset: () => {
+        if (this.drive.driving) this.drive.exit(true);
+        this.hose.reset();
+        this.setBounds(this.barrier);
+      },
+    });
+
     this.menu = new PauseMenu(this.input);
+    this.menu.onOpen = () => this.listScenes();
+    this.menu.onScene = (id) => {
+      // Back to play, through a fade into what was picked.
+      this.menu.close();
+      this.story.switchTo(id ? (sceneById(id) ?? null) : null);
+    };
     this.menu.onVolume = (v) => this.audio.setMaster(v);
     this.menu.onQuality = () => {
       this.syncConfig();
@@ -226,11 +274,13 @@ export class Game {
     };
     this.renderer.domElement.addEventListener('click', () => {
       if (config.audio.enabled) this.audio.ensure();
+      if (this.editor?.ownsClicks) return;
       if (!this.menu.isOpen && this.input.contexts.top !== 'menu') this.input.requestPointerLock();
     });
     document.addEventListener('pointerlockchange', () => {
       // Esc releases the pointer (the browser eats the key): treat that as pause,
       // unless the debug panel is open, where Esc just frees the mouse for it.
+      if (this.editor?.pointerChanged(this.input.pointerLocked)) return;
       const forPanel = this.releasingForPanel || !!this.panel?.visible;
       this.releasingForPanel = false;
       if (!this.input.pointerLocked && !this.menu.isOpen && !this.shotMode && !forPanel) this.menu.open('pause');
@@ -239,7 +289,14 @@ export class Game {
     this.interactables = interactablesFrom(level.triggers, (x, z) => this.world.sampler.height(x, z));
     this.markers = new Map(level.markers.map((m) => [m.id, m]));
     this.placeStart(level);
-    if (!this.shotMode) this.menu.open('title');
+    const editing = import.meta.env.DEV && this.params.has('edit') && !this.shotMode;
+    if (editing) {
+      // The editor's own code only loads with it.
+      void import('../editor/SceneEditor').then(({ SceneEditor }) => (this.editor = new SceneEditor(this, this.params.get('edit') || null)));
+    } else if (!this.shotMode) {
+      this.startScene();
+      this.menu.open('title');
+    }
 
     window.__game = this;
   }
@@ -253,6 +310,23 @@ export class Game {
       const [x, h, z, yaw = 0, p = config.camera.shotPitchDeg] = cam;
       this.rig.setFreePose(x, this.world.sampler.height(x, z) + h, z, yaw, (p * Math.PI) / 180);
     }
+  }
+
+  /** The scene this load plays (?scene=, else the saved progress); none in shot mode. */
+  private startScene(): void {
+    const id = pickScene(sceneOrder, this.story.save, this.params.get('scene'));
+    const def = id ? sceneById(id) : undefined;
+    if (def) this.story.begin(def);
+  }
+
+  /** The pause menu's scene list. */
+  private listScenes(): void {
+    const s = this.story;
+    const open = unlocked(sceneOrder, s.save, config.story.unlockAll);
+    this.menu.setScenes(
+      open.map((id) => ({ id, title: sceneById(id)!.title, done: s.save.completed.includes(id), playing: s.def?.id === id })),
+      !s.def,
+    );
   }
 
   /** Put the player's feet on the ground at a marker, facing its rotation. */
@@ -479,6 +553,7 @@ export class Game {
     this.hose.fixedUpdate(dt, active && this.input.down('spray'), active && pattern);
     this.fire.update(dt);
     this.vehicles.update(dt);
+    this.story.fixedUpdate(dt);
   }
 
   private tick(): void {
@@ -506,6 +581,8 @@ export class Game {
     if (!this.menu.isOpen) this.updateInteraction(dt);
     this.rig.update(dt, alpha);
     this.camera.updateMatrixWorld();
+    this.story.frame(dt, this.menu.isOpen);
+    this.editor?.frame(dt);
     this.hose.render(dt, this.player.curr, this.rig.mode === 'player', this.renderer.domElement.height);
     const cam = this.camera.position;
     this.physics.updateDebug();

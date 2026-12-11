@@ -8,7 +8,6 @@ _For agents. Movement, wildfire, the fire engine, driving and hoses._
 | --- | --- |
 | Capture mouse / look | click ("Click to begin"), then mouse |
 | Walk / hurry | WASD or arrows / hold Shift |
-| Jump | Space |
 | Use (climb the lookout tower, climb down, the fire engine's hose, suction intake and driver's door) | E, when its prompt shows |
 | Spray (while holding the hose nozzle) | hold left mouse |
 | Nozzle: straight stream / fog | R or right mouse |
@@ -16,7 +15,7 @@ _For agents. Movement, wildfire, the fire engine, driving and hoses._
 | Exit the engine (when nearly stopped) | E |
 | Pause (controls, map, graphics, volume, sensitivity) | Esc |
 
-The interact prompt is the only on-screen text in play, apart from the controls hint while you hold the hose or drive; `interact.prompt: false` hides it. **Title and pause menu** (`src/ui/PauseMenu.ts`). At start the game's name shows in the middle of the view with "Click to begin"; a click captures the mouse and plays. Esc (or losing the pointer) opens the pause card: the basic controls (`CONTROLS`, in the in-game hints' key caps), Graphics (Low / Medium / High, from `config.graphicsQuality`; see [performance.md](performance.md#graphics-levels). Low is the default (`config.graphicsDefault`). It applies at once and moves the debug panel's Render scale slider; once a value there moves off the level, the menu shows "Custom (n%)"), volume (with audio on), mouse sensitivity and Resume. Resume (a click) closes it. Settings persist in `localStorage`; invert Y and head-bob are not in the menu (`config.look.invertY`, `config.feel.headBob`). Jumping is `player.allowJump` (with coyote time and a jump buffer).
+On-screen text in play is the interact prompt (`interact.prompt: false` hides it), the controls hint while you hold the hose or drive, and the radio's subtitles ([story.md](story.md)). **Title and pause menu** (`src/ui/PauseMenu.ts`). At start the game's name shows in the middle of the view with "Click to begin"; a click captures the mouse and plays. Esc (or losing the pointer) opens the pause card: the basic controls (`CONTROLS`, in the in-game hints' key caps), Graphics (Low / Medium / High, from `config.graphicsQuality`; see [performance.md](performance.md#graphics-levels). Low is the default (`config.graphicsDefault`). It applies at once and moves the debug panel's Render scale slider; once a value there moves off the level, the menu shows "Custom (n%)"), volume (with audio on), mouse sensitivity, the Scenes list (picking one switches to it in place, through a fade; [story.md](story.md#which-scene-plays)) and Resume. Resume (a click) closes it. Settings persist in `localStorage`; invert Y and head-bob are not in the menu (`config.look.invertY`, `config.feel.headBob`). There is no jumping (Space is the radio's continue key).
 
 ## Movement and physics
 

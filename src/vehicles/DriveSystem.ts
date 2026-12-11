@@ -79,7 +79,8 @@ export class DriveSystem {
   }
 
   interactables(): Interactable[] {
-    if (!this.engine.present || this.driving) return [];
+    // Not while it may not be driven (a scene has it, say).
+    if (!this.engine.present || this.driving || !this.engine.state.can('drive')) return [];
     const a = this.areaOf(DRIVE_TARGET)!;
     const v = _c.set(...a.center).applyMatrix4(this.engine.group.matrixWorld);
     return [{ id: DRIVE_TARGET, center: [v.x, v.y, v.z], shape: 'sphere', size: [config.vehicles.driving.reach], goto: null, prompt: this.anythingOut() ? 'Stow everything and drive' : 'Drive' }];

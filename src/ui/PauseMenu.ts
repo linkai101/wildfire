@@ -1,11 +1,12 @@
 /**
- * Title and pause menu (no HUD otherwise). Either pauses the game: opening
+ * Title and pause menu. Either pauses the game: opening
  * pushes the `menu` input context; closing pops it (always balanced).
  *  - Title: the game's name in the middle of the view and "Click to begin".
  *    A click captures the mouse and plays.
  *  - Pause (Esc, or losing the pointer): a card with the basic controls,
  *    graphics quality (src/core/quality.ts), volume and mouse sensitivity,
- *    and Resume, which captures the mouse and plays.
+ *    the scenes to jump to (and free roam), and Resume, which captures the
+ *    mouse and plays.
  * Settings persist in localStorage; `applySavedSettings` puts them in the
  * config before the world is built.
  */
@@ -54,8 +55,18 @@ export function applySavedSettings(qualityParam: string | null): void {
 const CONTROLS: [string[], string][] = [
   [['W', 'A', 'S', 'D'], 'Walk'],
   [['Shift'], 'Hurry'],
-  [['Space'], 'Jump'],
+  [['Space'], 'Radio: continue'],
+  [['1', '2', '3'], 'Radio: answer'],
 ];
+
+/** A scene in the menu's list. */
+export interface MenuScene {
+  id: string;
+  title: string;
+  done: boolean;
+  /** Being played now. */
+  playing: boolean;
+}
 
 
 type State = 'closed' | 'title' | 'pause';
@@ -71,6 +82,11 @@ export class PauseMenu {
   onVolume: (v: number) => void = () => {};
   /** The graphics level changed (its values are already in the config). */
   onQuality: () => void = () => {};
+  /** The menu is opening (refresh what it lists). */
+  onOpen: () => void = () => {};
+  /** A scene was picked (null: free roam). */
+  onScene: (id: string | null) => void = () => {};
+  private scenes: HTMLDivElement;
 
   constructor(private input: Input) {
     this.root = document.createElement('div');
@@ -95,6 +111,13 @@ export class PauseMenu {
         .pause-menu button{margin-top:22px;font:inherit;font-size:16px;color:#2a1d24;background:#f2b46f;border:0;
           padding:9px 26px;border-radius:2px;cursor:pointer}
         .pause-menu button:hover{background:#ffc98a}
+        .pause-menu h2{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#f2b46f;margin:22px 0 8px}
+        .pause-menu .scenes{display:flex;flex-direction:column;gap:4px}
+        .pause-menu .scenes button{margin:0;padding:6px 10px;font-size:14px;text-align:left;color:#f6e7cf;background:rgba(246,231,207,.08);
+          display:flex;justify-content:space-between;gap:18px}
+        .pause-menu .scenes button:hover{background:rgba(246,231,207,.18)}
+        .pause-menu .scenes button.playing{box-shadow:inset 3px 0 0 #f2b46f}
+        .pause-menu .scenes .mark{opacity:.7;font-size:12px}
         .pause-menu .big{display:none;font-weight:700;font-size:64px;margin:0 0 14px;color:#ffe3b8;text-shadow:0 2px 18px rgba(20,14,26,.55)}
         .pause-menu.title .big{display:block}
         .pause-menu .prompt{display:none;margin:0;font-size:18px;text-shadow:0 1px 8px rgba(20,14,26,.9);animation:wf-breathe 2.4s ease-in-out infinite}
@@ -109,11 +132,14 @@ export class PauseMenu {
         ${config.audio.enabled ? '<label>Volume <input data-k="volume" type="range" min="0" max="1" step="0.01"></label>' : ''}
         <label>Graphics <select data-quality>${config.graphicsQuality.map((q) => `<option value="${q.id}">${q.name}</option>`).join('')}</select></label>
         <label>Mouse sensitivity <input data-k="sensitivity" type="range" min="0.0006" max="0.006" step="0.0001"></label>
-        <button>Resume</button>
+        <h2>Scenes</h2>
+        <div class="scenes"></div>
+        <button class="resume">Resume</button>
       </div>`;
     document.body.appendChild(this.root);
     this.prompt = this.root.querySelector('.prompt')!;
-    this.root.querySelector('button')!.addEventListener('click', () => this.close());
+    this.root.querySelector('button.resume')!.addEventListener('click', () => this.close());
+    this.scenes = this.root.querySelector('.scenes')!;
     // On the title, a click anywhere plays.
     this.root.addEventListener('click', () => {
       if (this.state === 'title') this.close();
@@ -146,6 +172,28 @@ export class PauseMenu {
     });
   }
 
+  /** The scenes to list (and free roam after them). Picking one calls onScene. */
+  setScenes(list: MenuScene[], freeRoam: boolean): void {
+    this.scenes.innerHTML = '';
+    const add = (label: string, mark: string, playing: boolean, id: string | null) => {
+      const b = document.createElement('button');
+      b.className = playing ? 'playing' : '';
+      const name = document.createElement('span');
+      name.textContent = label;
+      const m = document.createElement('span');
+      m.className = 'mark';
+      m.textContent = mark;
+      b.append(name, m);
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.onScene(id);
+      });
+      this.scenes.append(b);
+    };
+    for (const sc of list) add(sc.title, sc.playing ? 'playing' : sc.done ? 'done' : '', sc.playing, sc.id);
+    add('Free roam', freeRoam ? 'playing' : '', freeRoam, null);
+  }
+
   /** Re-read the settings shown (the debug panel can change the render scale). */
   refresh(): void {
     const level = currentQuality && matchesQuality(config, currentQuality.settings) ? currentQuality : null;
@@ -160,6 +208,7 @@ export class PauseMenu {
 
   open(mode: 'title' | 'pause'): void {
     if (this.state !== 'closed') return;
+    this.onOpen();
     this.token = this.input.contexts.push('menu');
     this.input.flush();
     this.input.exitPointerLock();
