@@ -3,7 +3,8 @@
  * into public/models/town/:
  *  - village/<name>.glb from "lowpoly-buildings-village/glb/" as they are;
  *  - kaykit/<name>.gltf + .bin from "KayKit_City_Builder_Bits_1.0_FREE/Assets/gltf/",
- *    plus their one palette texture;
+ *    plus their one palette texture; furniture/<file>.gltf + .bin likewise from
+ *    "KayKit_Furniture_Bits_1.0_FREE/Assets/gltf/";
  *  - office/<file>.fbx from "Cartoon_Office_Pack_Free/Individual/<file>/" and
  *    food/<file>.fbx from "Cartoon_Food_Pack_Free/Individual/<file>/" (the plain
  *    versions, not the _Outline ones), plus each pack's palette atlas;
@@ -23,6 +24,7 @@ const out = join(root, 'public', 'models', 'town');
 const SRC = {
   village: join(inbox, 'lowpoly-buildings-village', 'glb'),
   kaykit: join(inbox, 'KayKit_City_Builder_Bits_1.0_FREE', 'Assets', 'gltf'),
+  furniture: join(inbox, 'KayKit_Furniture_Bits_1.0_FREE', 'Assets', 'gltf'),
   office: join(inbox, 'Cartoon_Office_Pack_Free'),
   food: join(inbox, 'Cartoon_Food_Pack_Free'),
   signs: join(inbox, '[PLUS] Modular Roads - Road Signs', 'PLUS'),
@@ -34,7 +36,7 @@ type Pack = keyof typeof SRC;
 
 // The manifest's names and packs, read from its source (it is plain data).
 const manifest = readFileSync(join(root, 'src/world/town/townManifest.ts'), 'utf8');
-const entries = [...manifest.matchAll(/^\s+(\w+): \{ pack: '(village|kaykit|office|food|signs|parking|dirt|cabin)'.*$/gm)].map((m) => ({
+const entries = [...manifest.matchAll(/^\s+(\w+): \{ pack: '(village|kaykit|furniture|office|food|signs|parking|dirt|cabin)'.*$/gm)].map((m) => ({
   name: m[1],
   pack: m[2] as Pack,
   file: /file: '(\w+)'/.exec(m[0])?.[1] ?? m[1],
@@ -58,6 +60,11 @@ for (const { name, pack, file, texture } of entries) {
     copy(join(SRC.cabin, `${file}.fbx`), join(out, 'cabin', `${file}.fbx`));
   } else if (pack === 'village') {
     copy(join(SRC.village, `${name}.glb`), join(out, 'village', `${name}.glb`));
+  } else if (pack === 'furniture') {
+    const gltf = JSON.parse(readFileSync(join(SRC.furniture, `${file}.gltf`), 'utf8'));
+    for (const b of gltf.buffers ?? []) copy(join(SRC.furniture, b.uri), join(out, 'furniture', b.uri));
+    for (const im of gltf.images ?? []) copy(join(SRC.furniture, im.uri), join(out, 'furniture', im.uri));
+    copy(join(SRC.furniture, `${file}.gltf`), join(out, 'furniture', `${file}.gltf`));
   } else {
     const gltf = JSON.parse(readFileSync(join(SRC.kaykit, `${name}.gltf`), 'utf8'));
     for (const b of gltf.buffers ?? []) copy(join(SRC.kaykit, b.uri), join(out, 'kaykit', b.uri));

@@ -448,10 +448,11 @@ export const config = {
        * corner posts; the door fills one bay of the front (solid wall round
        * it). Sizes (m): mullion post and corner post (square), the head beam
        * over the windows, and the sill: a ledge `sillDepth` deep inside the
-       * wall, `sillLip` proud outside, `sillThick` thick.
+       * wall, `sillLip` proud outside, `sillThick` thick. `bareWalls`: walls with no ledge inside (the kitchen's:
+       * its worktops stand flush against it and are its sill).
        */
       windowBays: 5,
-      frame: { post: 0.08, corner: 0.16, head: 0.2, sillDepth: 0.2, sillLip: 0.04, sillThick: 0.04 },
+      frame: { post: 0.08, corner: 0.16, head: 0.2, sillDepth: 0.2, sillLip: 0.04, sillThick: 0.04, bareWalls: ['left'] as ('front' | 'right' | 'back' | 'left')[] },
       roofRise: 1.7,
       /**
        * The roof: its eaves reach `roofOverhang` x the catwalk's half-width,
@@ -505,7 +506,7 @@ export const config = {
        * the tower): cab-space centre (x, z) on the floor and size (x, height,
        * z) in metres; everything but the rug blocks. `models` are placed by
        * scripts/build-world.ts as `model` props (the Cartoon Office and Food
-       * packs): model, cab-space centre, turn (the
+       * packs, and KayKit Furniture's bed): model, cab-space centre, turn (the
        * model's front starts toward +Z) and height above the floor.
        */
       interior: {
@@ -534,19 +535,22 @@ export const config = {
           { model: 'office_cabinet', at: [2.3, -2.22], turn: 0 },
           { model: 'office_papers', at: [2.3, -2.22], turn: 0.3, y: 1.33 },
           { model: 'office_bin', at: [1.78, -2.53], turn: 0 },
+          // A single bed (KayKit Furniture) in the middle of the right wall, its head toward the back, flush
+          // against the wall (under the sill's ledge).
+          { model: 'furniture_bed', at: [2.29, 0], turn: 0 },
           // The kitchen along the left wall, across from the door (food pack): fridge in the
-          // back corner, then counter, stove, sink. Their backs stand flush under the sill's
-          // ledge (the sink's tap and the fridge rise past it); worktops 0.9 m, the stove's 0.94.
-          { model: 'kitchen_fridge', at: [-2.14, -2.12], turn: Math.PI / 2 },
-          { model: 'kitchen_counter', at: [-2.1, -1.14], turn: Math.PI / 2 },
-          { model: 'kitchen_stove', at: [-2.1, -0.14], turn: Math.PI / 2 },
-          { model: 'kitchen_sink', at: [-2.1, 0.86], turn: Math.PI / 2 },
-          { model: 'kitchen_board', at: [-1.98, -1.12], turn: Math.PI / 2 - 0.08, y: 0.9 },
-          { model: 'kitchen_knife', at: [-1.92, -1.02], turn: Math.PI / 2 - 0.35, y: 0.95 },
-          { model: 'kitchen_pot', at: [-2.22, -0.36], turn: Math.PI / 2 - 0.2, y: 0.94 },
-          { model: 'kitchen_pan', at: [-1.9, 0.02], turn: Math.PI / 2 + 0.6, y: 0.94 },
+          // back corner, then counter, stove, sink, their backs flush against the wall (it has no
+          // ledge inside: frame.bareWalls); worktops 0.9 m, the stove's 0.94.
+          { model: 'kitchen_fridge', at: [-2.33, -2.12], turn: Math.PI / 2 },
+          { model: 'kitchen_counter', at: [-2.29, -1.14], turn: Math.PI / 2 },
+          { model: 'kitchen_stove', at: [-2.29, -0.14], turn: Math.PI / 2 },
+          { model: 'kitchen_sink', at: [-2.29, 0.86], turn: Math.PI / 2 },
+          { model: 'kitchen_board', at: [-2.17, -1.12], turn: Math.PI / 2 - 0.08, y: 0.9 },
+          { model: 'kitchen_knife', at: [-2.11, -1.02], turn: Math.PI / 2 - 0.35, y: 0.95 },
+          { model: 'kitchen_pot', at: [-2.41, -0.36], turn: Math.PI / 2 - 0.2, y: 0.94 },
+          { model: 'kitchen_pan', at: [-2.09, 0.02], turn: Math.PI / 2 + 0.6, y: 0.94 },
           // Something is frying.
-          { model: 'kitchen_banana', at: [-1.9, 0.0], turn: Math.PI / 2 - 0.4, y: 0.955 },
+          { model: 'kitchen_banana', at: [-2.09, 0.0], turn: Math.PI / 2 - 0.4, y: 0.955 },
           // Papers on the back window sill, over the desk.
           { model: 'office_papers', at: [1.5, -2.72], turn: 0.1, y: 1.04 },
           // An empty crate on the floor past the sink.
@@ -706,6 +710,8 @@ export const config = {
   town: {
     /** KayKit City Builder Bits: metres per model unit (a car is about 0.94 units long). */
     kaykitScale: 4.3,
+    /** KayKit Furniture Bits: metres per model unit (the single bed is 3 units long: 1.86 m). */
+    furnitureScale: 0.62,
     /**
      * The log cabin (asset-inbox/log_cabin, FBX in centimetres): metres per unit, how much bigger it is
      * drawn (`grow`), and the turn (about +Y)

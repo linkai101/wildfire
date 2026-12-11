@@ -19,6 +19,9 @@
  *    colours, which would lose a sign's lettering). A sign is the pack's plate
  *    on the pack's post (config.town.signs).
  *
+ *  - `furniture`: KayKit Furniture Bits (CC0, glTF with one palette texture,
+ *    about 1 unit = `config.town.furnitureScale` metres): the lookout cab's bed.
+ *
  *  - `cabin`: the log cabin (asset-inbox/log_cabin; FBX in centimetres, one
  *    texture we do not use): flat colours by part (config.town.logCabin).
  *
@@ -26,7 +29,7 @@
  * chair seat), origin at the base. A `model` prop places one: `{ "type": "model", "params": { "model": "cottage_red" } }`.
  */
 
-export type TownPack = 'village' | 'kaykit' | 'office' | 'food' | 'signs' | 'parking' | 'dirt' | 'cabin';
+export type TownPack = 'village' | 'kaykit' | 'furniture' | 'office' | 'food' | 'signs' | 'parking' | 'dirt' | 'cabin';
 /**
  * What a model is: buildings block the player with their footprint box, small
  * props and signs with a post, cars with their body, furniture and fixtures
@@ -108,6 +111,8 @@ export const townModels: Record<string, TownModelDef> = {
   office_papers: { pack: 'office', kind: 'tabletop', label: 'Paper stack', file: 'Paper_Stack' },
   office_mug: { pack: 'office', kind: 'tabletop', label: 'Mug', file: 'Mug' },
   office_clock: { pack: 'office', kind: 'tabletop', label: 'Wall clock', file: 'Wall_Clock' },
+  // The lookout cab's bed (KayKit Furniture Bits).
+  furniture_bed: { pack: 'furniture', kind: 'furniture', label: 'Single bed', file: 'bed_single_A' },
   // The lookout cab's kitchen (food pack).
   kitchen_counter: { pack: 'food', kind: 'furniture', label: 'Kitchen counter', file: 'Counter' },
   kitchen_sink: { pack: 'food', kind: 'furniture', label: 'Counter with sink', file: 'Counter_Sink' },
@@ -164,6 +169,7 @@ export const townModelsOf = (kind: TownModelKind): string[] => Object.keys(townM
 export const townModelFile = (name: string): string => {
   const d = townModels[name];
   if (d?.pack === 'kaykit') return `kaykit/${name}.gltf`;
+  if (d?.pack === 'furniture') return `furniture/${d.file ?? name}.gltf`;
   if (d && isCartoonPack(d.pack)) return `${d.pack}/${d.file ?? name}.fbx`;
   if (d && isTexturedPack(d.pack)) return `${d.pack}/${d.file ?? name}.glb`;
   if (d?.pack === 'cabin') return `cabin/${d.file ?? name}.fbx`;

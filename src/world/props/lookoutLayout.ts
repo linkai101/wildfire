@@ -141,6 +141,22 @@ export function doorHinge(c: LookoutConfig): -1 | 0 | 1 {
   return c.door.bay === 0 ? -1 : c.door.bay === c.windowBays - 1 ? 1 : 0;
 }
 
+/**
+ * A sill (in tower space) on one of `bare` walls loses its ledge inside: it stops at the wall's inner face, `inner`
+ * from the middle (the lip outside stays).
+ */
+function bareSill(b: Box, bare: readonly CabWall[], inner: number): Box {
+  const r: Box = { min: [...b.min] as V3, max: [...b.max] as V3 };
+  // Which wall a sill is on: the axis it is thin across, and the side.
+  const across = b.max[0] - b.min[0] < b.max[2] - b.min[2] ? 0 : 2;
+  const side = b.min[across] + b.max[across] > 0 ? 1 : -1;
+  const wall: CabWall = across === 0 ? (side > 0 ? 'right' : 'left') : side > 0 ? 'front' : 'back';
+  if (!bare.includes(wall)) return b;
+  if (side > 0) r.min[across] = Math.max(r.min[across], inner);
+  else r.max[across] = Math.min(r.max[across], -inner);
+  return r;
+}
+
 function cabFrame(c: LookoutConfig, d0: number, d1: number): CabFrame {
   const H = c.deckHeight, ch = c.cabHalf, t = c.interior.wall, f = c.frame;
   const inner = ch - t;
@@ -425,7 +441,7 @@ export function lookoutLayout(c: LookoutConfig): LookoutLayout {
     : { min: v(d0 + 0.02, H, inner - c.door.width + 0.04), max: v(d0 + 0.02 + leaf, dh, inner) };
   const fr = cabFrame(c, d0, d1);
   const turn = (bs: Box[]) => bs.map((b) => turnBox(b, q));
-  const frame: CabFrame = { walls: turn(fr.walls), sills: turn(fr.sills), posts: turn(fr.posts), heads: turn(fr.heads), casing: turn(fr.casing), glass: turn(fr.glass) };
+  const frame: CabFrame = { walls: turn(fr.walls), sills: turn(fr.sills).map((b) => bareSill(b, c.frame.bareWalls, inner)), posts: turn(fr.posts), heads: turn(fr.heads), casing: turn(fr.casing), glass: turn(fr.glass) };
   return {
     piers, members, flights, landings, deck, hatch, hatchBlock, gate, rails, cab,
     cabWalls: turn(cabWalls), doorway: turnBox(doorway, q), doorCentre: turnXZ([(d0 + d1) / 2, ch - t / 2], q), doorOut: turnXZ([0, 1], q),

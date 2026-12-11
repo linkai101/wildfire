@@ -2794,9 +2794,21 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_fridge_9",
+      "id": "tower_1_bed_9",
       "type": "model",
-      "position": [102.989, 14, -156.155],
+      "position": [99.944, 14, -160.008],
+      "rotationY": 2.686,
+      "scale": 1,
+      "params": {
+        "model": "furniture_bed",
+        "interior": true
+      }
+    },
+    {
+      "area": "trail",
+      "id": "tower_1_fridge_10",
+      "type": "model",
+      "position": [103.16, 14, -156.071],
       "rotationY": 4.257,
       "scale": 1,
       "params": {
@@ -2806,9 +2818,9 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_counter_10",
+      "id": "tower_1_counter_11",
       "type": "model",
-      "position": [103.384, 14, -157.052],
+      "position": [103.555, 14, -156.969],
       "rotationY": 4.257,
       "scale": 1,
       "params": {
@@ -2818,9 +2830,9 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_stove_11",
+      "id": "tower_1_stove_12",
       "type": "model",
-      "position": [103.824, 14, -157.95],
+      "position": [103.995, 14, -157.867],
       "rotationY": 4.257,
       "scale": 1,
       "params": {
@@ -2830,9 +2842,9 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_sink_12",
+      "id": "tower_1_sink_13",
       "type": "model",
-      "position": [104.264, 14, -158.848],
+      "position": [104.435, 14, -158.765],
       "rotationY": 4.257,
       "scale": 1,
       "params": {
@@ -2842,9 +2854,9 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_board_13",
+      "id": "tower_1_board_14",
       "type": "model",
-      "position": [103.285, 14.9, -157.123],
+      "position": [103.456, 14.9, -157.039],
       "rotationY": 4.177,
       "scale": 1,
       "params": {
@@ -2854,9 +2866,9 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_knife_14",
+      "id": "tower_1_knife_15",
       "type": "model",
-      "position": [103.275, 14.95, -157.239],
+      "position": [103.446, 14.95, -157.156],
       "rotationY": 3.907,
       "scale": 1,
       "params": {
@@ -2866,9 +2878,9 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_pot_15",
+      "id": "tower_1_pot_16",
       "type": "model",
-      "position": [103.835, 14.94, -157.7],
+      "position": [104.006, 14.94, -157.616],
       "rotationY": 4.057,
       "scale": 1,
       "params": {
@@ -2878,9 +2890,9 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_pan_16",
+      "id": "tower_1_pan_17",
       "type": "model",
-      "position": [103.715, 14.94, -158.182],
+      "position": [103.886, 14.94, -158.098],
       "rotationY": 4.857,
       "scale": 1,
       "params": {
@@ -2890,9 +2902,9 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_banana_17",
+      "id": "tower_1_banana_18",
       "type": "model",
-      "position": [103.706, 14.955, -158.164],
+      "position": [103.877, 14.955, -158.08],
       "rotationY": 3.857,
       "scale": 1,
       "params": {
@@ -2902,7 +2914,7 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_papers_18",
+      "id": "tower_1_papers_19",
       "type": "model",
       "position": [99.456, 15.04, -157.217],
       "rotationY": 2.786,
@@ -2914,7 +2926,7 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_crate_19",
+      "id": "tower_1_crate_20",
       "type": "model",
       "position": [104.777, 14, -159.555],
       "rotationY": 4.207,
@@ -2926,7 +2938,7 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_cooler_20",
+      "id": "tower_1_cooler_21",
       "type": "model",
       "position": [104.664, 14, -160.345],
       "rotationY": 5.828,
@@ -2938,7 +2950,7 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_table_21",
+      "id": "tower_1_table_22",
       "type": "model",
       "position": [102.85, 14, -161.189],
       "rotationY": 4.257,
@@ -2950,7 +2962,7 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_chair_22",
+      "id": "tower_1_chair_23",
       "type": "model",
       "position": [103.461, 14, -160.89],
       "rotationY": 4.257,
@@ -2962,7 +2974,7 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_chair_23",
+      "id": "tower_1_chair_24",
       "type": "model",
       "position": [102.239, 14, -161.489],
       "rotationY": 1.115,
@@ -2974,7 +2986,7 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_plate_24",
+      "id": "tower_1_plate_25",
       "type": "model",
       "position": [102.861, 14.76, -160.939],
       "rotationY": 4.257,
@@ -2986,7 +2998,7 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_bowl_25",
+      "id": "tower_1_bowl_26",
       "type": "model",
       "position": [102.696, 14.76, -161.421],
       "rotationY": 4.257,
@@ -2998,7 +3010,7 @@
     },
     {
       "area": "trail",
-      "id": "tower_1_plant_26",
+      "id": "tower_1_plant_27",
       "type": "model",
       "position": [105.158, 14, -160.081],
       "rotationY": 3.086,

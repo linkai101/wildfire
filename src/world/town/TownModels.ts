@@ -87,7 +87,7 @@ export function loadTownModels(base = `${import.meta.env.BASE_URL}models/town/`)
             return;
           }
           const gltf = await loader.loadAsync(`${base}${townModelFile(name)}`);
-          const scale = def.pack === 'kaykit' ? config.town.kaykitScale : 1;
+          const scale = def.pack === 'kaykit' ? config.town.kaykitScale : def.pack === 'furniture' ? config.town.furnitureScale : 1;
           library.set(name, bake(name, gltf.scene, scale, pixels));
         } catch (e) {
           console.warn(`Town model ${name} failed to load`, e);
