@@ -6,7 +6,7 @@
  * config.hose.hint turns it off.
  */
 export interface HoseHintState {
-  /** [keys, what they do] in a row, each key its own square; the key 'mouse-left' draws a mouse with its left button lit. */
+  /** [keys, what they do] in a row, each key its own square; the key 'mouse-left' draws a mouse with its left button lit, 'mouse' a mouse moved side to side. */
   controls: [string[], string][];
   /** The water tank ("1,234 / 1,900 L", drawn after a drop), or null. */
   tank: string | null;
@@ -18,6 +18,12 @@ const MOUSE_LEFT = `<svg class="mouse" viewBox="0 0 16 22" width="15" height="21
   <rect x="1" y="1" width="14" height="20" rx="7" fill="none" stroke="#f6e7cf" stroke-width="1.6"/>
   <path d="M8 1.8 A6.2 6.2 0 0 0 1.8 8 V9.2 H8 Z" fill="#f2b46f"/>
   <path d="M8 1 V9.2 M1.8 9.2 H14.2" stroke="#f6e7cf" stroke-width="1.4"/>
+</svg>`;
+
+const MOUSE_MOVE = `<svg class="mouse" viewBox="0 0 34 22" width="31" height="21" aria-label="Mouse, side to side">
+  <path d="M6.5 11 H1.5 M4.2 8 L1.2 11 L4.2 14 M27.5 11 H32.5 M29.8 8 L32.8 11 L29.8 14" fill="none" stroke="#f6e7cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="10" y="1" width="14" height="20" rx="7" fill="none" stroke="#f6e7cf" stroke-width="1.6"/>
+  <path d="M17 1 V9.2 M10.8 9.2 H23.2" stroke="#f6e7cf" stroke-width="1.4"/>
 </svg>`;
 
 const DROP = `<svg class="drop" viewBox="0 0 12 16" width="11" height="15" aria-label="Water">
@@ -86,6 +92,7 @@ export class HoseHint {
         group.className = 'keys';
         for (const k of keys) {
           if (k === 'mouse-left') group.insertAdjacentHTML('beforeend', MOUSE_LEFT);
+          else if (k === 'mouse') group.insertAdjacentHTML('beforeend', MOUSE_MOVE);
           else {
             const kbd = document.createElement('kbd');
             kbd.textContent = k;

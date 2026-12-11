@@ -227,6 +227,11 @@ export class World {
   }
 
   /** The prop material for a geometry: the town atlas for textured models (they carry UVs), else the shared vertex-coloured one. */
+  /** The shared vertex-coloured prop material, for props drawn on their own (the fire finder's sights). */
+  get propMaterial(): StylisedMaterialHandle {
+    return this.propMat;
+  }
+
   private propMaterialFor(g: BufferGeometry): StylisedMaterialHandle {
     const map = g.getAttribute('uv') ? townAtlas() : null;
     if (!map) return this.propMat;

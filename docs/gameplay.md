@@ -8,7 +8,8 @@ _For agents. Movement, wildfire, the fire engine, driving and hoses._
 | --- | --- |
 | Capture mouse / look | click ("Click to begin"), then mouse |
 | Walk / hurry | WASD or arrows / hold Shift |
-| Use (climb the lookout tower, climb down, the fire engine's hose, suction intake and driver's door) | E, when its prompt shows |
+| Use (climb the lookout tower, climb down, the fire finder, the fire engine's hose, suction intake and driver's door) | E, when its prompt shows |
+| Fire finder: turn the sights, take a reading, step back | the mouse (or A / D), E, S |
 | Spray (while holding the hose nozzle) | hold left mouse |
 | Nozzle: straight stream / fog | R or right mouse |
 | Driving: drive / reverse (S brakes first), steer, look round | W / S, A / D, mouse |
@@ -89,6 +90,16 @@ On-screen text in play is the interact prompt (`interact.prompt: false` hides it
   - **Embers** (`Embers.ts`): sparks from flames within `embers.range`.
   - **Haze:** the scene's haze, plus more near big fires (`haze.*`), tints the sky toward the smoke colour, thickens the fog and dims the sun's glow.
 - **Cost:** with no fire, the shaders skip all fire work (`uFireOn`) and nothing is picked or uploaded. With fire, there are three extra draws. Sites are re-picked twice a second or after moving `refreshDistance`.
+
+## Fire finder
+
+The lookout's instrument for taking a smoke's bearing (`src/lookout/FireFinder.ts`; the maths in `bearings.ts`, pure and tested; tuning in `config.fireFinder`). Bearings are degrees clockwise from north (-Z), as on the dial.
+
+- **Using it:** E at the finder (`tower_firefinder`, `use:firefinder`) pushes the `instrument` input context (look, A / D, S, E, pause and the radio's keys; no Shift) and blends the camera (`blend` s) to the rear peep sight: the eye just behind it (`back`, `rise`), a narrow view (`fov`), looking along the arm through the front sight's hair. A key pressed before the context changed never acts in the new one (`Input.pressed` keeps each press with the `ContextStack.generation` it was made under), so an S tapped while walking about does not step back from the finder the moment it opens.
+- **Turning:** the mouse swings the arm (`turn` of the look), and is the control the hint shows. A / D also turn it, `keyTurn` °/s. The view's pitch is held within `pitchUp` and `pitchDown`. The arm in the world turns with it; the dial stays put.
+- **Reading:** the bearing and its compass point (one of eight, `compassPoint`: "325° NW", no label) show at the top of the screen (`src/ui/FinderReadout.ts`). E takes a reading: the event `finder:reading` (`{ bearing, x, z }`: the whole degree and where the finder is) and a "Reading 325° NW" badge for `readingShow` s.
+- **Leaving:** S steps back: the player stands where they were, facing the way the sights point.
+- The controls hint (as for the hose) shows the keys while it is open; the interact prompt hides.
 
 ## Vehicles
 

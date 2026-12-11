@@ -7371,6 +7371,14 @@
       "tags": ["interact", "goto:tower_base", "prompt:Climb down"]
     },
     {
+      "area": "trail",
+      "id": "tower_firefinder",
+      "shape": "sphere",
+      "position": [102, 15, -159],
+      "size": [1.6],
+      "tags": ["interact", "use:firefinder", "prompt:Use the fire finder"]
+    },
+    {
       "area": "fire-camp",
       "id": "fire_site",
       "shape": "sphere",

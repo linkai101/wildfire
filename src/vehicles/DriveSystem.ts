@@ -83,7 +83,7 @@ export class DriveSystem {
     if (!this.engine.present || this.driving || !this.engine.state.can('drive')) return [];
     const a = this.areaOf(DRIVE_TARGET)!;
     const v = _c.set(...a.center).applyMatrix4(this.engine.group.matrixWorld);
-    return [{ id: DRIVE_TARGET, center: [v.x, v.y, v.z], shape: 'sphere', size: [config.vehicles.driving.reach], goto: null, prompt: this.anythingOut() ? 'Stow everything and drive' : 'Drive' }];
+    return [{ id: DRIVE_TARGET, center: [v.x, v.y, v.z], shape: 'sphere', size: [config.vehicles.driving.reach], goto: null, use: null, prompt: this.anythingOut() ? 'Stow everything and drive' : 'Drive' }];
   }
 
   /** E at the driver's door: stow what is out, get in, camera behind. */

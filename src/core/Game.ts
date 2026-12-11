@@ -55,6 +55,7 @@ import { DRIVE_TARGET, DriveSystem } from '../vehicles/DriveSystem';
 import { PartHighlight } from '../vehicles/PartHighlight';
 import type { VehicleEvents } from '../vehicles/VehicleState';
 import { SceneDirector } from '../story/SceneDirector';
+import { FireFinder } from '../lookout/FireFinder';
 import { pickScene, unlocked } from '../story/campaign';
 import { sceneById, sceneOrder } from '../story/scenes';
 
@@ -124,6 +125,8 @@ export class Game {
   readonly drive: DriveSystem;
   /** The glow on the part of the engine aimed at. */
   private highlight: PartHighlight;
+  /** The fire finder in the lookout's cab (src/lookout/FireFinder.ts). */
+  readonly finder: FireFinder;
   readonly overlay = new Overlay();
   private params = new URLSearchParams(location.search);
   private shotMode: boolean;
@@ -239,6 +242,8 @@ export class Game {
       });
     }
 
+    this.finder = new FireFinder(this.scene, this.world, level, this.input, this.rig, this.player, this.events);
+
     this.barrier = rectPolygon(site.barrier);
     this.story = new SceneDirector({
       level,
@@ -350,6 +355,13 @@ export class Game {
    * input to the cinematic context, fade out, move the player, fade back in.
    */
   private updateInteraction(dt: number): void {
+    // At the fire finder, its keys are its own (src/lookout/FireFinder.ts).
+    if (this.finder.open) {
+      this.prompt.show(null);
+      this.highlight.update(dt, null, null);
+      this.hoseHint.show(this.shotMode ? null : this.finder.controls());
+      return;
+    }
     const pressed = this.input.pressed('interact');
     if (this.fade.busy) {
       const r = this.fade.update(dt);
@@ -394,6 +406,12 @@ export class Game {
     if (!pressed || !target) return;
     if (target.id === DRIVE_TARGET) {
       this.drive.enter();
+      this.events.emit('interact', { trigger: target.id, to: null });
+      return;
+    }
+    if (target.use === 'firefinder') {
+      this.prompt.show(null);
+      this.finder.enter(target.id);
       this.events.emit('interact', { trigger: target.id, to: null });
       return;
     }
@@ -579,6 +597,7 @@ export class Game {
 
     if (this.drive.driving) this.vehicles.engine.interpolate(alpha);
     if (!this.menu.isOpen) this.updateInteraction(dt);
+    this.finder.frame(dt, this.menu.isOpen);
     this.rig.update(dt, alpha);
     this.camera.updateMatrixWorld();
     this.story.frame(dt, this.menu.isOpen);

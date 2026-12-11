@@ -24,7 +24,8 @@ export class Input {
   bindings: Bindings = structuredClone(defaultBindings);
   private held = new Set<string>();
   private repeats = new RepeatWatch(config.input.repeat);
-  private pressedQueue = new Set<Action>();
+  /** Actions pressed and not yet read, each with the context generation it was pressed under. */
+  private pressedQueue = new Map<Action, number>();
   private lookX = 0;
   private lookY = 0;
   private disposers: (() => void)[] = [];
@@ -56,7 +57,7 @@ export class Input {
       if (e.metaKey && !e.code.startsWith('Meta')) return;
       const actions = actionsForCode(this.bindings, e.code);
       if (actions.includes('toggleStats')) e.preventDefault();
-      if (!e.repeat) for (const a of actions) if (this.contexts.allows(a)) this.pressedQueue.add(a);
+      if (!e.repeat) for (const a of actions) if (this.contexts.allows(a)) this.pressedQueue.set(a, this.contexts.generation);
       this.held.add(e.code);
       this.repeats.down(e.code, e.repeat, performance.now() / 1000);
     }, true);
@@ -73,7 +74,7 @@ export class Input {
       sync(e);
       if (!this.pointerLocked) return;
       const code = `Mouse${e.button}`;
-      for (const a of actionsForCode(this.bindings, code)) if (this.contexts.allows(a)) this.pressedQueue.add(a);
+      for (const a of actionsForCode(this.bindings, code)) if (this.contexts.allows(a)) this.pressedQueue.set(a, this.contexts.generation);
       this.held.add(code);
     });
     on('mouseup', (e) => this.held.delete(`Mouse${e.button}`));
@@ -130,9 +131,11 @@ export class Input {
 
   /** Pressed since the last call (edge-triggered, consumed on read). */
   pressed(action: Action): boolean {
-    if (!this.pressedQueue.has(action)) return false;
+    const gen = this.pressedQueue.get(action);
+    if (gen === undefined) return false;
     this.pressedQueue.delete(action);
-    return true;
+    // Pressed under another context (an S tapped while walking, read by the fire finder's "step back"): not for this one.
+    return gen === this.contexts.generation;
   }
 
   /** Mouse-look delta in radians since the last call (sensitivity and invert applied). */

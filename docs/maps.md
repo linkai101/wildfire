@@ -67,7 +67,7 @@ One world, built once:
 
 - **Data:** a trigger is interactable when its tags include `interact`. `goto:<marker id>` names an `arrival` marker (its y is the feet's height above the ground there, its rotation the way you face). `prompt:<text>` is the prompt's wording.
 - **In reach:** the eye is inside the trigger's volume, and the view points at its centre (within `maxAngleDeg`, or the view ray passes within `focusRadius`). The one nearest the middle of the view wins. A quiet "E  Climb up" shows low in the frame (`InteractPrompt`).
-- **Using:** E pushes the `cinematic` input context, fades to `fadeColor` (`fadeOut`), moves the player during the `hold`, fades back in (`fadeIn`), pops the context and emits `interact` on the event bus (`{ trigger, to }`). A trigger without `goto` only emits the event, for later scripting.
+- **Using:** E pushes the `cinematic` input context, fades to `fadeColor` (`fadeOut`), moves the player during the `hold`, fades back in (`fadeIn`), pops the context and emits `interact` on the event bus (`{ trigger, to }`). A trigger without `goto` only emits the event, for later scripting. `use:<instrument>` (`Interactable.use`) opens an instrument in place of a fade: `use:firefinder` enters the fire finder and emits `interact`.
 
 ## Adding a prop type
 

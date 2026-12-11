@@ -1494,6 +1494,28 @@ export const config = {
     viewAlpha: 0.22,
   },
 
+  /**
+   * The fire finder in the lookout's cab (src/lookout/FireFinder.ts): standing at it, the eye goes to the rear
+   * sight's peep over `blend` s, `back` m behind it (inside the camera's near plane, so the plate is not drawn and
+   * the eye looks through it) and `rise` m over it, with a view `fov` degrees high. The
+   * mouse turns the sights (`turn` of its look, so aiming is fine) and tips the view (up to `pitchUp` and down to
+   * `pitchDown` degrees); it is the way to aim. The left and right keys (not shown in the hint) also turn them,
+   * `keyTurn` degrees a second. A reading taken shows for `readingShow` s.
+   */
+  fireFinder: {
+    blend: 0.7,
+    back: 0.05,
+    rise: 0,
+    fov: 30,
+    turn: 0.35,
+    pitchUp: 14,
+    pitchDown: 10,
+    keyTurn: 24,
+    readingShow: 2.4,
+    /** The world's north on the map table: a dark wedge on the paper and a brass pin on the ring. */
+    northMark: { length: 0.12, width: 0.03 },
+  },
+
   /** Scenes and missions (src/story/, docs/story.md). */
   story: {
     /** The pause menu lists every scene, done or not (development); off, only those done and the current one. */

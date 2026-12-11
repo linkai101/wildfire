@@ -251,7 +251,7 @@ export class HoseSystem {
     const r = config.hose.reach;
     const make = (id: HoseTarget, reach: number): Interactable => {
       const v = this.local(...this.area(id).center, _a);
-      return { id, center: [v.x, v.y, v.z], shape: 'sphere', size: [reach], goto: null, prompt: this.prompt(id) };
+      return { id, center: [v.x, v.y, v.z], shape: 'sphere', size: [reach], goto: null, use: null, prompt: this.prompt(id) };
     };
     const list = [make('engine:reel', r.reel)];
     // The suction intake only matters where there is water to draft from (or while drafting).

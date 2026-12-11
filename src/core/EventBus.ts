@@ -50,4 +50,6 @@ export interface GameEvents extends EventMap, FireEvents, VehicleEvents {
   'player:landed': { speed: number };
   /** The player used an interactable trigger (tags `interact`), and arrived at `to` if it had one. */
   interact: { trigger: string; to: string | null };
+  /** A fire finder reading: the bearing the sights were on (whole degrees from north), from the finder at (x, z). */
+  'finder:reading': { bearing: number; x: number; z: number };
 }

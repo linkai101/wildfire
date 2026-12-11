@@ -199,46 +199,104 @@ function buildFireFinder(
   disc(mapR, 0.006, base + 0.003, k.paper);
   const ink = base + 0.0065;
   for (const rr of [mapR * 0.33, mapR * 0.66]) ring(rr, 0.006, 0.002, ink, k.ink, 40);
-  put(0.005, 0.002, 2 * mapR, 0, ink, 0, k.ink);
-  put(2 * mapR, 0.002, 0.005, 0, ink, 0, k.ink);
   disc(0.012, 0.004, ink + 0.001, k.ink, 8);
 
-  // Azimuth ring: brass, ticked every 10 degrees (longer at the four quarters).
+  // Azimuth ring: brass. Its ticks, the map's cross lines and its north are laid to the world's north
+  // (buildFireFinderDial), and the sights turn (buildFireFinderSights): src/lookout/FireFinder.ts draws both.
   ring(r - 0.027, 0.05, 0.018, base + 0.009, k.brass, 56);
+}
+
+/** The fire finder's size and colours, as the cab lays it out (its cylinder: centre, foot, height, radius). */
+function fireFinderDims(): { cx: number; cz: number; y0: number; h: number; r: number; k: { brass: RGB; ink: RGB } } {
+  const c = config.buildings.lookout;
+  const f = cabFurniture(c).find((q) => q.kind === 'firefinder')!.box;
+  const col = c.interior.colors;
+  return {
+    cx: (f.min[0] + f.max[0]) / 2,
+    cz: (f.min[2] + f.max[2]) / 2,
+    y0: f.min[1],
+    h: f.max[1] - f.min[1],
+    r: (f.max[0] - f.min[0]) / 2,
+    k: { brass: hexToLinear(col.brass), ink: hexToLinear(col.mapInk) },
+  };
+}
+
+/** Heights on the fire finder (above its foot): the map table's top, the azimuth ring's top, the sights' top. */
+function fireFinderHeights(h: number): { base: number; ringTop: number; top: number } {
+  const standTop = h * 0.83, plate = 0.035;
+  const base = standTop + plate;
+  return { base, ringTop: base + 0.018, top: h };
+}
+
+/**
+ * The fire finder's sights (the alidade), which turn on the map table: a front sight (two posts, a top bar, a
+ * vertical hair and a cross wire) and a rear sight (a narrow plate with a dark peep) at opposite ends of a
+ * diameter, and two handles between them. Origin at the table's centre on the floor; the front sight toward -Z
+ * (a bearing of 0, turned by the bearing about Y). `peep` is the peep's height and distance from the centre.
+ */
+export function buildFireFinderSights(): { geometry: BufferGeometry; peep: { y: number; r: number } } {
+  const { y0, h, r, k } = fireFinderDims();
+  const { ringTop, top: topRel } = fireFinderHeights(h);
+  const b = new GeoBuilder();
+  const cx = 0, cz = 0;
+  const put = (w: number, hh: number, d: number, x: number, y: number, z: number, color: RGB, rotY = 0) =>
+    b.add(box(w, hh, d), { flat: true, color, matrix: trs(cx + x, y, cz + z, rotY) });
+  const sightR = r - 0.027, top = y0 + topRel, ring = y0 + ringTop;
+  const bearing = Math.PI;
+  const along = (rad: number, a: number) => [rad * Math.sin(a), rad * Math.cos(a)] as const;
+  {
+    const [fx, fz] = along(sightR, bearing);
+    const tall = top - ring, wide = 0.09;
+    const tx = Math.cos(bearing), tz = -Math.sin(bearing);
+    for (const sd of [-1, 1]) put(0.012, tall, 0.012, fx + tx * sd * wide / 2, ring + tall / 2, fz + tz * sd * wide / 2, k.brass, bearing);
+    put(wide + 0.012, 0.012, 0.012, fx, top - 0.006, fz, k.brass, bearing);
+    put(0.003, tall - 0.012, 0.003, fx, ring + (tall - 0.012) / 2, fz, k.ink, bearing);
+    put(wide, 0.003, 0.003, fx, ring + tall * 0.55, fz, k.ink, bearing);
+    put(wide + 0.03, 0.012, 0.03, fx, ring + 0.006, fz, k.brass, bearing);
+  }
+  const peepTall = (top - ring) * 0.8;
+  {
+    const [px, pz] = along(sightR, bearing + Math.PI);
+    put(0.045, peepTall, 0.006, px, ring + peepTall / 2, pz, k.brass, bearing);
+    put(0.012, 0.012, 0.008, px, ring + peepTall * 0.7, pz, k.ink, bearing);
+    put(0.06, 0.012, 0.03, px, ring + 0.006, pz, k.brass, bearing);
+  }
+  // A thin bar along the diameter, joining the sights (the alidade's arm); the handles on the ring at either side.
+  put(0.018, 0.006, 2 * sightR, 0, ring + 0.003, 0, k.brass);
+  for (const sd of [-1, 1]) {
+    const knob = cyl(0.012, 0.014, 0.045, 8);
+    b.add(knob, { color: k.brass, matrix: trs(sd * sightR, ring + 0.0225, 0) });
+    knob.dispose();
+  }
+  return { geometry: b.build(), peep: { y: ring + peepTall * 0.7, r: sightR } };
+}
+
+/**
+ * The fire finder's dial, laid to the world's north (-Z), whichever way the tower turns: the azimuth ring's ticks
+ * every 10 degrees (longer at the four quarters), the map's cross lines, a dark wedge on the paper toward north and
+ * a brass pin over the ring's north tick. Origin at the table's centre on the floor.
+ */
+export function buildFireFinderDial(): BufferGeometry {
+  const { y0, h, r, k } = fireFinderDims();
+  const { base, ringTop } = fireFinderHeights(h);
+  const m = config.fireFinder.northMark;
+  const b = new GeoBuilder();
+  const mapR = r - 0.055;
+  const put = (w: number, hh: number, d: number, x: number, y: number, z: number, color: RGB, rotY = 0) =>
+    b.add(box(w, hh, d), { flat: true, color, matrix: trs(x, y, z, rotY) });
+  const ink = y0 + base + 0.0065;
+  put(0.005, 0.002, 2 * mapR, 0, ink, 0, k.ink);
+  put(2 * mapR, 0.002, 0.005, 0, ink, 0, k.ink);
   for (let i = 0; i < 36; i++) {
     const a = (i / 36) * Math.PI * 2, long = i % 9 === 0;
     const rr = r - (long ? 0.03 : 0.018);
-    put(0.004, 0.003, long ? 0.04 : 0.018, rr * Math.sin(a), base + 0.0195, rr * Math.cos(a), k.ink, a);
+    put(0.004, 0.003, long ? 0.04 : 0.018, rr * Math.sin(a), y0 + base + 0.0195, rr * Math.cos(a), k.ink, a);
   }
-
-  // Sights at opposite ends of a diameter, turned to some bearing; handles between them.
-  const bearing = 0.55, sightR = r - 0.027, top = y0 + h, ringTop = base + 0.018;
-  const along = (rad: number, a: number) => [rad * Math.sin(a), rad * Math.cos(a)] as const;
-  {
-    // Front sight: two posts, a top bar, a vertical hair and a cross wire.
-    const [fx, fz] = along(sightR, bearing);
-    const tall = top - ringTop, wide = 0.09;
-    const tx = Math.cos(bearing), tz = -Math.sin(bearing);
-    for (const sd of [-1, 1]) put(0.012, tall, 0.012, fx + tx * sd * wide / 2, ringTop + tall / 2, fz + tz * sd * wide / 2, k.brass, bearing);
-    put(wide + 0.012, 0.012, 0.012, fx, top - 0.006, fz, k.brass, bearing);
-    put(0.003, tall - 0.012, 0.003, fx, ringTop + (tall - 0.012) / 2, fz, k.ink, bearing);
-    put(wide, 0.003, 0.003, fx, ringTop + tall * 0.55, fz, k.ink, bearing);
-    put(wide + 0.03, 0.012, 0.03, fx, ringTop + 0.006, fz, k.brass, bearing);
-  }
-  {
-    // Rear sight: a narrow plate with a dark peep, on a foot.
-    const [px, pz] = along(sightR, bearing + Math.PI);
-    const tall = (top - ringTop) * 0.8;
-    put(0.045, tall, 0.006, px, ringTop + tall / 2, pz, k.brass, bearing);
-    put(0.012, 0.012, 0.008, px, ringTop + tall * 0.7, pz, k.ink, bearing);
-    put(0.06, 0.012, 0.03, px, ringTop + 0.006, pz, k.brass, bearing);
-  }
-  for (const sd of [-1, 1]) {
-    const [hx, hz] = along(sightR, bearing + (sd * Math.PI) / 2);
-    const knob = cyl(0.012, 0.014, 0.045, 8);
-    b.add(knob, { color: k.brass, matrix: trs(cx + hx, ringTop + 0.0225, cz + hz) });
-    knob.dispose();
-  }
+  // A slim wedge (a box tapering is enough at this size: two boxes, narrower toward the tip).
+  b.add(box(m.width, 0.002, m.length), { flat: true, color: k.ink, matrix: trs(0, y0 + base + 0.008, -mapR + m.length / 2 + 0.01) });
+  b.add(box(m.width * 0.45, 0.0025, m.length * 0.5), { flat: true, color: k.ink, matrix: trs(0, y0 + base + 0.0085, -mapR + 0.01 + m.length * 0.25) });
+  b.add(box(0.016, 0.02, 0.016), { flat: true, color: k.brass, matrix: trs(0, y0 + ringTop + 0.01, -(r - 0.027)) });
+  return b.build();
 }
 
 // ---------------------------------------------------------------- town

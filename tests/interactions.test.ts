@@ -7,8 +7,9 @@ const trig = (id: string, position: [number, number, number], tags: string[], sh
 
 describe('interaction tags', () => {
   it('parses interact, goto and prompt; ignores triggers without interact', () => {
-    expect(parseInteractTags(['interact', 'goto:tower_cab', 'prompt:Climb up'])).toEqual({ goto: 'tower_cab', prompt: 'Climb up' });
-    expect(parseInteractTags(['interact'])).toEqual({ goto: null, prompt: null });
+    expect(parseInteractTags(['interact', 'goto:tower_cab', 'prompt:Climb up'])).toEqual({ goto: 'tower_cab', prompt: 'Climb up', use: null });
+    expect(parseInteractTags(['interact'])).toEqual({ goto: null, prompt: null, use: null });
+    expect(parseInteractTags(['interact', 'use:firefinder', 'prompt:Use the fire finder'])).toEqual({ goto: null, prompt: 'Use the fire finder', use: 'firefinder' });
     expect(parseInteractTags(['fireSite', 'goto:x'])).toBeNull();
   });
 

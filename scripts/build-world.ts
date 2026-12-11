@@ -267,6 +267,8 @@ for (let d = SPIRAL.startDeg; d <= SPIRAL.startDeg + SPIRAL.turnDeg + 1e-6; d +=
 const TRAIL_BENCH = { at: 165, gap: 1.4 };
 const BEETLE: { center: Vec2; radii: Vec2 } = { center: [-111, -182], radii: [72, 42] };
 const BIG_MEADOW: { center: Vec2; radii: Vec2 } = { center: [-225, 155], radii: [72, 28] };
+/** The fire finder's trigger: its centre this high over the cab floor (the map table), reached from this near (m). */
+const FINDER = { up: 1.0, reach: 1.6 };
 /** Toward the town and the fire site from the lookout, for the sparse view corridor down the hill. */
 const VIEW = { from: 140, to: 200, near: 22, far: 175, density: 0.12 };
 
@@ -385,6 +387,8 @@ function trailMap() {
   const arrive = at([head[0] + top.dir[0] * past, head[1] + top.dir[1] * past]);
   const exit = at([head[0] - top.dir[0] * 0.1, head[1] - top.dir[1] * 0.1]);
   const [ax, az] = toWorld(top.dir as Vec2);
+  const finderSpot = (lk.interior.furniture as { kind: string; at: Vec2 }[]).find((f) => f.kind === 'firefinder')!.at;
+  const finder = at(finderSpot);
   // A quarter turn left of the way the stair climbs: along the catwalk, toward the door.
   const climbYaw = r3(Math.atan2(-ax, -az) + Math.PI / 2);
   const markers = [
@@ -395,6 +399,8 @@ function trailMap() {
   const triggers = [
     { id: 'tower_climb', shape: 'sphere', position: [enter[0], 1, enter[1]], size: [2.5], tags: ['interact', 'goto:tower_top', 'prompt:Climb up'] },
     { id: 'tower_descend', shape: 'sphere', position: [exit[0], lk.deckHeight + 0.6, exit[1]], size: [2], tags: ['interact', 'goto:tower_base', 'prompt:Climb down'] },
+    // Standing at the fire finder (the middle of the cab), looking at its map table, E puts you at its sights.
+    { id: 'tower_firefinder', shape: 'sphere', position: [finder[0], lk.deckHeight + FINDER.up, finder[1]], size: [FINDER.reach], tags: ['interact', 'use:firefinder', 'prompt:Use the fire finder'] },
   ];
   const views = [
     view('lookout', catwalk(TOWN_CENTRE), TOWN_CENTRE, LOOKOUT_EYE),

@@ -162,6 +162,17 @@ describe('input contexts', () => {
     expect(() => t.pop(base)).toThrow();
   });
 
+  it('moves its generation on every push and pop (presses from before are stale)', () => {
+    const s = new ContextStack();
+    const g0 = s.generation;
+    const t = s.push('instrument');
+    expect(s.generation).not.toBe(g0);
+    const g1 = s.generation;
+    s.pop(t);
+    expect(s.generation).not.toBe(g1);
+    expect(s.generation).not.toBe(g0);
+  });
+
   it('reverse lookup finds bound actions', () => {
     expect(actionsForCode(defaultBindings, 'KeyW')).toContain('moveForward');
     expect(actionsForCode(defaultBindings, 'Backquote')).toContain('toggleFreeFly');

@@ -5,6 +5,7 @@
  * A trigger is interactable when its tags include `interact`. Other tags:
  *   goto:<markerId>   move the player to that marker (kind `arrival`) behind a fade
  *   prompt:<text>     the words shown while it is in reach (e.g. "Climb up")
+ *   use:<instrument>  start using an instrument there (`firefinder`), no fade
  *
  * One is in reach when the eye is inside its volume and the view points at
  * it: within `maxAngleDeg` of its centre, or with the view ray passing within
@@ -21,6 +22,8 @@ export interface Interactable {
   size: number[];
   goto: string | null;
   prompt: string | null;
+  /** An instrument the player starts using (`firefinder`), or null. */
+  use: string | null;
 }
 
 export interface InteractTuning {
@@ -29,15 +32,17 @@ export interface InteractTuning {
 }
 
 /** Parse a trigger's tags; null if it is not interactable. */
-export function parseInteractTags(tags: string[]): { goto: string | null; prompt: string | null } | null {
+export function parseInteractTags(tags: string[]): { goto: string | null; prompt: string | null; use: string | null } | null {
   if (!tags.includes('interact')) return null;
   let goto: string | null = null;
   let prompt: string | null = null;
+  let use: string | null = null;
   for (const t of tags) {
     if (t.startsWith('goto:')) goto = t.slice(5) || null;
     else if (t.startsWith('prompt:')) prompt = t.slice(7) || null;
+    else if (t.startsWith('use:')) use = t.slice(4) || null;
   }
-  return { goto, prompt };
+  return { goto, prompt, use };
 }
 
 /** The level's interactable triggers. Trigger y is a height above the ground at its x, z. */
