@@ -10,7 +10,7 @@ The look is painterly and nearly textureless: golden-hour light, coloured fog, l
 
 - **One world** with three areas, all built together, so the landmarks see each other.
   - **Trail**: a trailhead lot, a trail winding up a forested hill to the lookout tower, and the lake.
-  - **Town**: Main Street with its stores and fire station, residential streets and cul-de-sacs, and a farm road out to the barn.
+  - **Town**: Main Street with its stores and the fire station (a two-bay hall you can walk into, the engine's home) with its training ground beside it (a driving pad with cones, a drafting tank, a burn pit, a drill tower), residential streets and cul-de-sacs, and a farm road out to the barn.
   - **Fire Camp**: a fire road off the highway, past log cabins, to a landing below the fire.
 - **The lookout tower**: climb up and walk round the catwalk and furnished cab.
 - **Wildfire**: authored fires that burn, smoulder and scar the ground and trees, with smoke columns, embers and haze.

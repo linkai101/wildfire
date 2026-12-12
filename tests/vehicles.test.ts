@@ -4,7 +4,7 @@ import { validateLevel } from '../src/world/levelValidate';
 import { fireEngineLayout } from '../src/vehicles/fireEngineLayout';
 import { groundPose } from '../src/vehicles/groundPose';
 import { VehicleState, type VehicleEvents } from '../src/vehicles/VehicleState';
-import { draftSite, hydrantsOf, nearestHydrant } from '../src/vehicles/waterSources';
+import { draftSite, hydrantsOf, nearestHydrant, tankDraftSite, tanksOf, TANK_WALL_GAP } from '../src/vehicles/waterSources';
 
 import { maps } from './worldData';
 
@@ -146,6 +146,42 @@ describe('water sources', () => {
     expect(draftSite([-3, 1, 0], lake, t)).toBeNull();
     expect(draftSite([0, 4, 0], lake, t)).toBeNull();
     expect(draftSite([0, 1, 0], { level: null, depthAt: () => 5 }, t)).toBeNull();
+  });
+  it('says which water and how high its surface stands', () => {
+    expect(draftSite([0, 1, 0], lake, t)).toMatchObject({ source: 'lake', level: 0 });
+  });
+
+  // A 4 x 2 m tank centred at (10, 0) on ground at y = 0.5, 0.7 m of water in it.
+  const size = () => ({ w: 4, d: 2, water: 0.7 });
+  const tankProps = [{ id: 'tank', type: 'dropTank', position: [10, 0, 0], rotationY: 0, params: {} }, ...props];
+  const tanks = tanksOf(tankProps, size, () => 0.5);
+  it('finds the portable tanks among the props, on the ground', () => {
+    expect(tanks).toEqual([{ id: 'tank', x: 10, z: 0, rotY: 0, halfW: 2, halfD: 1, ground: 0.5, water: 0.7 }]);
+  });
+  it('drafts from a tank: the nearest point of its water, inside its walls', () => {
+    const s = tankDraftSite([5, 1, 0], tanks, t)!;
+    expect(s.source).toBe('tank');
+    expect(s.x).toBeCloseTo(8 + TANK_WALL_GAP);
+    expect(s.z).toBeCloseTo(0);
+    expect(s.distance).toBeCloseTo(3 + TANK_WALL_GAP);
+    expect(s.level).toBeCloseTo(1.2);
+    expect(s.lift).toBeCloseTo(-0.2);
+    // From beside a long side, straight across to it.
+    const side = tankDraftSite([10.5, 1, 4], tanks, t)!;
+    expect(side.x).toBeCloseTo(10.5);
+    expect(side.z).toBeCloseTo(1 - TANK_WALL_GAP);
+  });
+  it('refuses a tank out of reach, too far below, or too shallow', () => {
+    expect(tankDraftSite([0, 1, 0], tanks, t)).toBeNull();
+    expect(tankDraftSite([5, 5, 0], tanks, t)).toBeNull();
+    expect(tankDraftSite([5, 1, 0], tanksOf(tankProps, () => ({ w: 4, d: 2, water: 0.3 }), () => 0.5), t)).toBeNull();
+  });
+  it('turns with the tank', () => {
+    // Turned a quarter: its long side runs along z.
+    const turned = tanksOf([{ ...tankProps[0], rotationY: Math.PI / 2 }], size, () => 0);
+    const s = tankDraftSite([10, 1, 6], turned, t)!;
+    expect(s.z).toBeCloseTo(2 - TANK_WALL_GAP);
+    expect(s.x).toBeCloseTo(10);
   });
 });
 

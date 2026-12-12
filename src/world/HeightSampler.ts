@@ -40,7 +40,7 @@ interface PreparedPath {
   profiled: boolean;
   /** Drawn as a mesh (Roads.ts: an unpaved road with a `look`), not painted into the ground. */
   drawn: boolean;
-  /** Square-ended (a parking lot): past its first and last points it reaches no further, as a box would, not round as a road's end does. */
+  /** Square-ended (a parking lot, or a pad: `markings: false`): past its first and last points it reaches no further, as a box would, not round as a road's end does. */
   square: boolean;
   segments: Segment[];
   minX: number; maxX: number; minZ: number; maxZ: number;
@@ -212,7 +212,7 @@ export class HeightSampler {
       minX = Math.min(minX, s.minX); maxX = Math.max(maxX, s.maxX);
       minZ = Math.min(minZ, s.minZ); maxZ = Math.max(maxZ, s.maxZ);
     }
-    return { surface: path.surface ?? 'dirt', halfWidth, curbed, reach, profiled, drawn: !!path.look && path.surface !== 'paved', square: !!path.parking, segments, minX, maxX, minZ, maxZ };
+    return { surface: path.surface ?? 'dirt', halfWidth, curbed, reach, profiled, drawn: !!path.look && path.surface !== 'paved', square: !!path.parking || path.markings === false, segments, minX, maxX, minZ, maxZ };
   }
 
   /**

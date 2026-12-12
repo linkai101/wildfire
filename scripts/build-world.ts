@@ -574,11 +574,31 @@ const CORNER_CLEAR = 9;
 const CUL_R = 11;
 /** The store strip: Main Street between these x, on its north and south sides. */
 const STRIP = { north: [-918, -768] as Vec2, south: [-1030, -768] as Vec2 };
+/** The fire station (prop type firehouse, src/world/props/firehouseLayout.ts): its footprint's centre; it faces Main Street (+z). */
 const FIRE_STATION: Vec2 = [-1040, 71.7];
-/** The fire engine's home spot: on a pad in the yard beside the station, nose to Main Street. */
-const ENGINE_STATION: Vec2 = [-1021, 73];
-/** The open ground east of the fire station, kept clear for the game. */
+/** The open ground east of the fire station: the training ground, kept clear of houses and trees. */
 const FIRE_YARD: Vec2[] = [[-1026, 24], [-924, 24], [-924, 84], [-1026, 84]];
+/**
+ * The training ground (docs/maps.md#the-fire-station-and-training-ground): a paved pad east of the hall
+ * for driving drills (`pad`: from x to x along z, width), cones in a slalom down it, the drafting tank past
+ * its east end with the engine's spot backed up to it, a hydrant and benches on its north edge, the burn pit
+ * (a bare yard with the plywood burn prop, drums and pallets), the drill tower, a hose rack, a storage
+ * container, and a post-and-rail fence round the back (`fence`: x west, x east, z north, z south, the gate's z
+ * on the east side).
+ */
+const TRAINING = {
+  pad: { x: [-1026.9, -971] as Vec2, z: 70, width: 20 },
+  slalom: [-1012, -1005, -998, -991, -984],
+  tank: [-967, 70] as Vec2,
+  hydrant: [-997, 58.2] as Vec2,
+  benches: [[-1012, 58.4], [-1006, 58.4]] as Vec2[],
+  burnPit: { x: [-999, -979] as Vec2, z: 38, width: 15 },
+  propHouse: [-984, 36] as Vec2,
+  drillTower: [-950, 40] as Vec2,
+  hoseRack: [-1016, 51] as Vec2,
+  container: [-1012, 34] as Vec2,
+  fence: { x: [-1026.6, -925.4] as Vec2, z: [29.5, 78] as Vec2, gate: [55, 63] as Vec2 },
+};
 /** The farm north-east of town: the barn at the end of the farm road, in its paddock. */
 const BARN: Vec2 = [-688, -84];
 const PADDOCK: Vec2[] = [[-742, -130], [-648, -130], [-648, -38], [-742, -38]];
@@ -692,6 +712,8 @@ function town(sampler: { height(x: number, z: number): number }, kaykitScale: nu
   const patches = [
     { kind: 'flatten', center: [-900, 80], radius: 300, falloff: 0.6 },
     { kind: 'flatten', center: FIRE_STATION, radius: 30, falloff: 0.5 },
+    // The station's pad: dead level under the hall's floor slab, whatever the paths beside it do.
+    { kind: 'flatten', center: FIRE_STATION, radius: 24, falloff: 0.72, overPaths: true },
   ];
   const sideOuter = WIDTH_TOWN.side / 2 + WIDTH_TOWN.sideWalk;
   if (!streetsJoined) {
@@ -743,11 +765,22 @@ function town(sampler: { height(x: number, z: number): number }, kaykitScale: nu
     }
   }
   const culOuter = CUL_R + WIDTH_TOWN.sideWalk;
-  // The fire station's apron: from the doors to the back of Main Street's sidewalk (not onto the street, so the two never overlap).
-  const apronEnd = mainZ(FIRE_STATION[0]) - WIDTH_TOWN.main / 2 - WIDTH_TOWN.mainWalk + 0.05;
+  // The fire station: the hall's apron, from its doors to the back of Main Street's sidewalk (not onto the street, so the
+  // two never overlap), a walk from the quarters' door, the training pad east of the hall and the burn pit's bare yard.
+  const FH = firehouseLayout(config.buildings.firehouse);
+  const st = (x: number, z: number): Vec2 => [FIRE_STATION[0] + x, FIRE_STATION[1] + z];
+  const apronX = st((FH.hall.x0 + FH.hall.x1) / 2, 0)[0];
+  const apronEnd = mainZ(apronX) - WIDTH_TOWN.main / 2 - WIDTH_TOWN.mainWalk + 0.05;
+  const frontZ = st(0, FH.halfD)[1];
+  if (Math.abs(config.buildings.firehouse.slabTop - config.roads.lift) > 1e-9) throw new Error('The fire station hall\'s floor (slabTop) must be the concrete apron\'s height (roads.lift)');
+  const doorX = st(FH.wing.x1 - 2.4, 0)[0];
+  const P = TRAINING.pad, B = TRAINING.burnPit;
   const paths: Obj[] = [
-    path('fire_station_apron', [[FIRE_STATION[0], 82], [FIRE_STATION[0], apronEnd]], 16, 'paved', { markings: false }),
-    path('fire_station_pad', [[ENGINE_STATION[0], ENGINE_STATION[1] - 7], [ENGINE_STATION[0], apronEnd]], 5, 'paved', { markings: false }),
+    // Concrete from the hall's back wall to the sidewalk: the hall's floor (so no grass grows in it) and its apron.
+    path('fire_station_apron', [[apronX, st(0, FH.inner.z0)[1]], [apronX, apronEnd]], FH.hall.x1 - FH.hall.x0, 'paved', { driveway: true, markings: false }),
+    path('fire_station_walk', [[doorX, frontZ - 0.5], [doorX, mainZ(doorX) - WIDTH_TOWN.main / 2 - WIDTH_TOWN.mainWalk + 0.05]], 1.6, 'paved', { driveway: true }),
+    path('fire_training_pad', [[P.x[0], P.z], [P.x[1], P.z]], P.width, 'paved', { markings: false }),
+    path('fire_burn_pit', [[B.x[0], B.z], [B.x[1], B.z]], B.width, 'dirt', { look: 'yard' }),
   ];
   for (const [id, st] of Object.entries(STREETS)) {
     paths.push(path(id, st.pts, WIDTH_TOWN.side, 'paved', { sidewalk: WIDTH_TOWN.sideWalk }));
@@ -761,7 +794,8 @@ function town(sampler: { height(x: number, z: number): number }, kaykitScale: nu
   paths.push(path('farmyard', [[BARN[0] - FARMYARD.length / 2, yardZ], [BARN[0] + FARMYARD.length / 2, yardZ]], FARMYARD.depth, 'dirt', { look: 'yard' }));
   paths.push(path('farm_road', [...FARM_ROAD, [BARN[0], yardZ]], WIDTH_TOWN.farm, 'dirt', { look: 'grassy' }));
 
-  interface B { id: string; x: number; z: number; rot: number; w: number; d: number; prop: Obj }
+  /** A building's footprint; `open` is a part of it (local x0, x1, z0, z1) one walks into, where views may stand. */
+  interface B { id: string; x: number; z: number; rot: number; w: number; d: number; prop: Obj; open?: [number, number, number, number] }
   const blds: B[] = [];
   const props: Obj[] = [];
   const land = (id: string, role: string, at: Vec2, rot: number, w: number, d: number, params: Obj = {}) => {
@@ -771,7 +805,11 @@ function town(sampler: { height(x: number, z: number): number }, kaykitScale: nu
     const b = modelBox(name, kaykitScale);
     blds.push({ id, x: at[0], z: at[1], rot, w: (b.max[0] - b.min[0]) * s, d: (b.max[2] - b.min[2]) * s, prop: model(id, name, at, rot, s) });
   };
-  land('fire_station', 'fireStation', FIRE_STATION, 0, 26, 17, { label: 'Fire station' });
+  {
+    const [w, d] = config.buildings.firehouse.footprint;
+    const I = FH.inner;
+    blds.push({ id: 'fire_station', x: FIRE_STATION[0], z: FIRE_STATION[1], rot: 0, w, d, open: [I.x0, I.x1, I.z0, FH.halfD], prop: { id: 'fire_station', type: 'firehouse', position: [FIRE_STATION[0], 0, FIRE_STATION[1]], rotationY: 0, scale: 1, params: {} } });
+  }
   // The farm: the barn faces the end of the farm road (south), the trailer beside it.
   landModel('barn', 'barn', BARN, 0, 1.6);
   land('trailer', 'trailer', [BARN[0] + 22, BARN[1] + 6], -0.35, 9, 2.6, { label: 'Trailer' });
@@ -800,7 +838,9 @@ function town(sampler: { height(x: number, z: number): number }, kaykitScale: nu
     blds.find((o) => {
       const c = Math.cos(o.rot), s = Math.sin(o.rot);
       const dx = x - o.x, dz = z - o.z;
-      return Math.abs(dx * c - dz * s) < o.w / 2 + pad && Math.abs(dx * s + dz * c) < o.d / 2 + pad;
+      const lx = dx * c - dz * s, lz = dx * s + dz * c;
+      if (o.open && lx > o.open[0] + pad && lx < o.open[1] - pad && lz > o.open[2] + pad && lz < o.open[3]) return false;
+      return Math.abs(lx) < o.w / 2 + pad && Math.abs(lz) < o.d / 2 + pad;
     });
   function fits(b: { x: number; z: number; rot: number; w: number; d: number }, gap = GAP.building, ignore?: string): boolean {
     const pts = footprintPoints(b);
@@ -1047,7 +1087,49 @@ function town(sampler: { height(x: number, z: number): number }, kaykitScale: nu
     ],
   };
   const mz = (x: number) => mainZ(x);
-  const markers = [spawn('town_spawn', [-880, mz(-880) + 3.6], [-1000, mz(-1000)]), vehicleSpot('engine_station', ENGINE_STATION, [ENGINE_STATION[0], mz(ENGINE_STATION[0])])];
+  // The training ground (TRAINING): its props, and the engine's spots there.
+  const yard: Obj[] = [];
+  const prop = (id: string, type: string, at: Vec2, rot = 0, params: Obj = {}) => yard.push({ id, type, position: [r1(at[0]), 0, r1(at[1])], rotationY: r3(rot), scale: 1, params });
+  {
+    TRAINING.slalom.forEach((x, i) => prop(`training_cone_${i + 1}`, 'trafficCone', [x, P.z]));
+    prop('drafting_tank', 'dropTank', TRAINING.tank);
+    yard.push(model('training_hydrant', 'firehydrant', TRAINING.hydrant, 0));
+    TRAINING.benches.forEach((b2, i) => yard.push(model(`training_bench_${i + 1}`, 'bench', b2, 0)));
+    prop('burn_prop', 'propHouse', TRAINING.propHouse);
+    const ph = TRAINING.propHouse;
+    ([[-7.5, -1.5, 0], [-8.3, -0.4, 1], [-7.0, -0.2, 2], [-9.6, 3.6, 0], [4.2, 4.6, 2]] as const).forEach(([dx, dz, c], i) => prop(`burn_drum_${i + 1}`, 'drum', [ph[0] + dx, ph[1] + dz], i, { color: c, burnt: true }));
+    prop('burn_pallets_1', 'pallets', [ph[0] - 11.5, ph[1] + 6], 0.2, { count: 5 });
+    prop('burn_pallets_2', 'pallets', [ph[0] - 12.2, ph[1] + 7.8], -0.15, { count: 3 });
+    prop('drill_tower', 'drillTower', TRAINING.drillTower);
+    prop('hose_rack', 'hoseRack', TRAINING.hoseRack);
+    prop('gear_container', 'container', TRAINING.container);
+    prop('yard_pallets', 'pallets', [TRAINING.container[0] + 6.5, TRAINING.container[1] - 0.2], 0.1, { count: 6 });
+    ([[4.6, 1.8, 1], [5.4, 2.4, 3], [4.9, 2.9, 1]] as const).forEach(([dx, dz, c], i) => prop(`yard_drum_${i + 1}`, 'drum', [TRAINING.container[0] + dx, TRAINING.container[1] + dz], i, { color: c }));
+    // The fence: down the west side from behind the hall, along the north, down the east with a gate.
+    const F = TRAINING.fence;
+    const run = (id: string, a: Vec2, b2: Vec2) => prop(id, 'railFence', [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2], Math.atan2(-(b2[1] - a[1]), b2[0] - a[0]), { length: r1(Math.hypot(b2[0] - a[0], b2[1] - a[1])) });
+    const midX = (F.x[0] + F.x[1]) / 2;
+    run('yard_fence_west', [F.x[0], FIRE_STATION[1] - FH.halfD - 0.4], [F.x[0], F.z[0]]);
+    run('yard_fence_north_1', [F.x[0], F.z[0]], [midX, F.z[0]]);
+    run('yard_fence_north_2', [midX, F.z[0]], [F.x[1], F.z[0]]);
+    run('yard_fence_east_1', [F.x[1], F.z[0]], [F.x[1], F.gate[0]]);
+    run('yard_fence_east_2', [F.x[1], F.gate[1]], [F.x[1], F.z[1]]);
+    // Out front: the flag and the station's sign on the lawn by the quarters.
+    prop('station_flag', 'flagpole', st(FH.wing.x0 + 1.4, FH.halfD + 3.2));
+    prop('station_sign', 'stationSign', st(FH.wing.x0 + 5.0, FH.halfD + 3.6));
+  }
+  props.push(...yard);
+  const engineHome = st(FH.engine.x, FH.engine.z);
+  // Backed up to the tank, its suction intake (the back of the truck) a short reach from the tank's wall.
+  const tankHalf = config.buildings.training.dropTank.size[0] / 2;
+  const engineDraft: Vec2 = [TRAINING.tank[0] - tankHalf - 1.6 - config.vehicles.fireEngine.length / 2, TRAINING.tank[1]];
+  const engineYard: Vec2 = [P.x[0] + 8, P.z];
+  const markers = [
+    spawn('town_spawn', [-880, mz(-880) + 3.6], [-1000, mz(-1000)]),
+    vehicleSpot('engine_station', engineHome, [engineHome[0], engineHome[1] + 10]),
+    vehicleSpot('engine_drafting', engineDraft, [engineDraft[0] - 10, engineDraft[1]]),
+    vehicleSpot('engine_yard', engineYard, [engineYard[0] + 10, engineYard[1]]),
+  ];
   const views = [
     view('main_street', [-775, mz(-775) + 2.5], [-1000, mz(-1000)]),
     view('main_street_west', [-1010, mz(-1010) - 2.5], [-800, mz(-800)]),
@@ -1055,9 +1137,18 @@ function town(sampler: { height(x: number, z: number): number }, kaykitScale: nu
     view('elm_st', [-905, 60], [-920, -10]),
     view('culdesac', [-1022, 201], [-1049, 189]),
     view('pine_ct', [-862, 172], [-800, 169]),
-    view('fire_station', [-1012, mz(-1012) + 2], FIRE_STATION),
+    view('fire_station', [-1020, mz(-1020) + 3], FIRE_STATION),
+    view('fire_station_front', [-1034, mz(-1034) - 2], st(FH.hall.x0, 0)),
+    { ...view('fire_station_bay', st(2.5, 6.5), st(12, -4)), engine: 'engine_station' },
+    view('fire_station_orientation', st(6.5, -2.5), st(FH.inner.x0, 1.2)),
+    view('fire_station_back', st(11, -6.8), st(2, 7)),
     view('fire_yard', [-930, 80], [-1030, 50]),
-    { ...view('fire_engine', [-1010, mz(-1010) - 6], ENGINE_STATION), engine: 'engine_station' },
+    view('fire_yard_north', [-960, 29], [-1030, 70]),
+    { ...view('fire_engine', [-1024, mz(-1024) - 4], engineHome), engine: 'engine_station' },
+    { ...view('drafting', [-962, 78], engineDraft), engine: 'engine_drafting' },
+    { ...view('training_pad', [-1022, 62], [-975, 74]), engine: 'engine_yard' },
+    view('burn_pit', [-972, 48], TRAINING.propHouse),
+    view('drill_tower', [-965, 58], TRAINING.drillTower, 2.5),
     view('farm_road', [-677, 92], BARN),
     view('barn', [-700, -40], BARN),
     view('to_lookout', [-700, 105.5], TOWER),
@@ -1096,6 +1187,7 @@ const vite = await createServer({ root, server: { middlewareMode: true }, appTyp
 const { HeightSampler, resampleSpline } = await vite.ssrLoadModule('/src/world/HeightSampler.ts');
 const { config } = await vite.ssrLoadModule('/src/config.ts');
 const { lookoutLayout } = await vite.ssrLoadModule('/src/world/props/lookoutLayout.ts');
+const { firehouseLayout } = await vite.ssrLoadModule('/src/world/props/firehouseLayout.ts');
 const { worldSite, validateWorld } = await vite.ssrLoadModule('/src/world/worldDef.ts');
 const { validateLevel } = await vite.ssrLoadModule('/src/world/levelValidate.ts');
 const { formatLevelJson } = await vite.ssrLoadModule('/src/world/levelFormat.ts');

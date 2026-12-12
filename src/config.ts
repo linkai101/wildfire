@@ -397,6 +397,93 @@ export const config = {
     },
     streetLamp: { height: 4.2, post: '#2C3632', glass: '#F6E2AE' },
     /**
+     * The town's fire station (src/world/props/firehouseLayout.ts; mesh and colliders both read that
+     * layout). Station space: origin at the footprint's centre, +Z the front (Main Street), +X east.
+     * A two-bay apparatus hall on the east side, its gable to the street, with roll-up doors (`bays`:
+     * each door's centre x and whether it is open) and a walk-in door in its east wall to the training
+     * ground; the crew's two-storey quarters on the west, set back `wing.front`; a hose tower at the
+     * quarters' back corner. Inside the hall (walkable): the engine's bay (`engineBay`, its centre
+     * `engineZ` along Z, nose to the doors), turnout lockers on the east wall, a hose shelf and a
+     * workbench on the back wall, and the orientation corner in the west bay: a notice board on the
+     * party wall and two rows of chairs facing it. Furniture collides at least `blockHeight` tall.
+     */
+    firehouse: {
+      footprint: [26, 17] as [number, number],
+      wall: 0.3,
+      /**
+       * Top of the hall's floor over the ground (m). The floor is the station's concrete apron (a driveway path,
+       * scripts/build-world.ts) running in under the hall, so this is the road's lift (config.roads.lift): the slab's
+       * collider is level with the concrete drawn, and the engine stands on the same.
+       */
+      slabTop: 0.07,
+      /** The hall: its x span, wall height at the eaves, roof rise per metre of half-span, eave overhang (m). */
+      hall: { x: [-1.5, 13] as [number, number], eave: 6.2, pitch: 0.55, overhang: 0.45 },
+      bays: [
+        { x: 2.3, open: true },
+        { x: 9.2, open: true },
+      ],
+      bayDoor: { width: 4.4, height: 4.4, jamb: 0.25 },
+      /** Which bay the engine lives in, and its centre along Z (front at engineZ + length / 2). */
+      engineBay: 1,
+      engineZ: 1.5,
+      /** The walk-in door in the hall's east wall (open), centre z, width and height. */
+      sideDoor: { z: -4.6, width: 1.2, height: 2.3 },
+      /** The quarters: x span, front wall z (set back from the footprint's front), storeys, wall height, roof. */
+      wing: { x: [-13, -1.5] as [number, number], front: 6.6, storeys: 2, storey: 2.9, pitch: 0.42, overhang: 0.5, porch: 1.5 },
+      /** The hose tower: x and z spans, top of its walls. */
+      tower: { x: [-5.4, -1.5] as [number, number], z: [-8.5, -4.6] as [number, number], top: 15.5 },
+      /** Inside the hall. Sizes are [width along the wall, height, depth out from it] (m). */
+      lockers: { z: [-2.2, 7.6] as [number, number], size: [0.95, 2.0, 0.62] as [number, number, number] },
+      hoseShelf: { x: [-0.9, 5.6] as [number, number], size: [0, 1.9, 0.7] as [number, number, number] },
+      workbench: { x: [6.6, 10.6] as [number, number], size: [0, 0.95, 0.8] as [number, number, number] },
+      board: { z: 0.4, width: 3.2, height: 1.3, bottom: 1.0 },
+      chairs: { x: [2.4, 3.7] as [number, number], z: [-1.0, 0.4, 1.8] as number[], size: 0.5 },
+      blockHeight: 1.1,
+      colors: {
+        brick: '#A8483A',
+        brickDark: '#8A3B31',
+        quarters: '#D9C7A4',
+        trim: '#EFE6D2',
+        roof: '#4A4E5E',
+        door: '#D8CFC0',
+        doorDark: '#B9AE9C',
+        doorGlass: '#3A4452',
+        floor: '#B7B0A4',
+        inside: '#D7CCB8',
+        steel: '#6E7774',
+        locker: '#7F8C87',
+        turnout: '#D7AE45',
+        turnoutPants: '#5E6646',
+        helmet: '#C4472F',
+        hose: '#D9C79A',
+        wood: '#9C7A55',
+        board: '#F1EEE6',
+        boardPins: ['#C4472F', '#3E6C8C', '#D7AE45', '#5E7F55'],
+        chair: '#3E5C6E',
+        lamp: '#F6E2AE',
+        emblem: '#C4472F',
+      },
+    },
+    /**
+     * The training ground's props (src/world/props/training.ts): drill tower, drafting tank, cones, drums,
+     * pallets, hose rack, flagpole, fences, storage container, burn prop and the station's sign.
+     */
+    training: {
+      /** The drill tower: footprint, storeys and storey height, parapet, the stair tower on its east side. */
+      drillTower: { footprint: [6, 6] as [number, number], storeys: 4, storey: 3.2, parapet: 1.0, stairWidth: 2.4, penthouse: [2.4, 2.6] as [number, number], concrete: '#A9A398', concreteDark: '#8C867C', stain: '#6E6A64', opening: '#2E2C30', steel: '#5B605E', pipe: '#C4472F', shutter: '#B8452E' },
+      /** The portable folding tank the engine drafts from: size, wall height, water depth (m). */
+      dropTank: { size: [3.6, 3.6] as [number, number], height: 0.85, water: 0.72, vinyl: '#3F6F96', vinylDark: '#2F5676', frame: '#8E9592', water1: '#5E97A0' },
+      cone: { height: 0.72, radius: 0.19, base: 0.4, orange: '#E2632E', white: '#F1ECE2' },
+      drum: { radius: 0.29, height: 0.88, colors: ['#9A4A36', '#3E6C8C', '#3A3C3E', '#6E7F5A'] },
+      pallet: { size: [1.2, 0.14, 1.0] as [number, number, number], wood: '#B39268' },
+      hoseRack: { length: 3.4, height: 2.0, spread: 1.4, wood: '#8A6A4A', hoses: ['#D9C79A', '#C9B47E', '#D8CDB0'] },
+      flagpole: { height: 9, flag: [1.6, 1.0] as [number, number], pole: '#E4E0D8', red: '#B8392F', white: '#F1ECE2', blue: '#2E3E62', sway: 0.6 },
+      fence: { height: 1.15, postSpacing: 2.5, post: 0.14, rail: 0.08, sink: 0.6, wood: '#9C8466' },
+      container: { size: [6.1, 2.6, 2.44] as [number, number, number], color: '#6E7F5A', dark: '#56654A' },
+      propHouse: { footprint: [3.6, 3.0] as [number, number], height: 2.6, ply: '#D2B88E', char: '#3A3230', frame: '#8A6A4A' },
+      sign: { width: 3.2, height: 1.1, base: 0.6, brick: '#A8483A', board: '#EFE6D2', stripe: '#C4472F' },
+    },
+    /**
      * What the lake's drop left high and dry (src/world/props/lakeside.ts): weathered wood, the old water's stain.
      * The dock: length, width, deck height over its origin on the old shore, how far its piles reach under it,
      * plank width, gap and thickness, the share of planks gone, pile size and spacing, and how far under the deck

@@ -201,6 +201,14 @@
       "falloff": 0.5
     },
     {
+      "area": "town",
+      "kind": "flatten",
+      "center": [-1040, 71.7],
+      "radius": 24,
+      "falloff": 0.72,
+      "overPaths": true
+    },
+    {
       "area": "fire-camp",
       "kind": "raise",
       "center": [-477, -124],
@@ -401,23 +409,46 @@
       "area": "town",
       "id": "fire_station_apron",
       "points": [
-        [-1040, 82],
-        [-1040, 86]
+        [-1034.2, 63.5],
+        [-1034.2, 85.7]
       ],
-      "width": 16,
+      "width": 14.5,
+      "surface": "paved",
+      "driveway": true,
+      "markings": false
+    },
+    {
+      "area": "town",
+      "id": "fire_station_walk",
+      "points": [
+        [-1043.9, 79.7],
+        [-1043.9, 86.3]
+      ],
+      "width": 1.6,
+      "surface": "paved",
+      "driveway": true
+    },
+    {
+      "area": "town",
+      "id": "fire_training_pad",
+      "points": [
+        [-1026.9, 70],
+        [-971, 70]
+      ],
+      "width": 20,
       "surface": "paved",
       "markings": false
     },
     {
       "area": "town",
-      "id": "fire_station_pad",
+      "id": "fire_burn_pit",
       "points": [
-        [-1021, 66],
-        [-1021, 86]
+        [-999, 38],
+        [-979, 38]
       ],
-      "width": 5,
-      "surface": "paved",
-      "markings": false
+      "width": 15,
+      "surface": "dirt",
+      "look": "yard"
     },
     {
       "area": "town",
@@ -3221,15 +3252,11 @@
     {
       "area": "town",
       "id": "fire_station",
-      "type": "structure",
+      "type": "firehouse",
       "position": [-1040, 0, 71.7],
       "rotationY": 0,
       "scale": 1,
-      "params": {
-        "role": "fireStation",
-        "footprint": [26, 17],
-        "label": "Fire station"
-      }
+      "params": {}
     },
     {
       "area": "town",
@@ -5129,7 +5156,7 @@
       "area": "town",
       "id": "streetlight_032",
       "type": "model",
-      "position": [-1028.5, 0, 87.9],
+      "position": [-1006.5, 0, 86.4],
       "rotationY": 1.638,
       "scale": 1,
       "params": {
@@ -5140,17 +5167,6 @@
       "area": "town",
       "id": "streetlight_033",
       "type": "model",
-      "position": [-1006.5, 0, 86.4],
-      "rotationY": 1.638,
-      "scale": 1,
-      "params": {
-        "model": "streetlight"
-      }
-    },
-    {
-      "area": "town",
-      "id": "streetlight_034",
-      "type": "model",
       "position": [-962.5, 0, 84],
       "rotationY": 1.618,
       "scale": 1,
@@ -5160,7 +5176,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_035",
+      "id": "streetlight_034",
       "type": "model",
       "position": [-940.5, 0, 82.9],
       "rotationY": 1.617,
@@ -5171,7 +5187,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_036",
+      "id": "streetlight_035",
       "type": "model",
       "position": [-918.4, 0, 82],
       "rotationY": 1.607,
@@ -5182,7 +5198,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_037",
+      "id": "streetlight_036",
       "type": "model",
       "position": [-896.4, 0, 81.4],
       "rotationY": 1.588,
@@ -5193,7 +5209,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_038",
+      "id": "streetlight_037",
       "type": "model",
       "position": [-874.1, 0, 81.4],
       "rotationY": 1.551,
@@ -5204,7 +5220,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_039",
+      "id": "streetlight_038",
       "type": "model",
       "position": [-851.9, 0, 82.3],
       "rotationY": 1.509,
@@ -5215,7 +5231,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_040",
+      "id": "streetlight_039",
       "type": "model",
       "position": [-807.9, 0, 86.2],
       "rotationY": 1.462,
@@ -5226,7 +5242,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_041",
+      "id": "streetlight_040",
       "type": "model",
       "position": [-786, 0, 88.6],
       "rotationY": 1.46,
@@ -5237,7 +5253,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_042",
+      "id": "streetlight_041",
       "type": "model",
       "position": [-764.1, 0, 91.1],
       "rotationY": 1.448,
@@ -5248,7 +5264,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_043",
+      "id": "streetlight_042",
       "type": "model",
       "position": [-742.2, 0, 94],
       "rotationY": 1.436,
@@ -5259,7 +5275,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_044",
+      "id": "streetlight_043",
       "type": "model",
       "position": [-720.3, 0, 97],
       "rotationY": 1.43,
@@ -5270,7 +5286,7 @@
     },
     {
       "area": "town",
-      "id": "bush_045",
+      "id": "bush_044",
       "type": "model",
       "position": [-887.3, 0, 80.7],
       "rotationY": 1.532,
@@ -5281,7 +5297,7 @@
     },
     {
       "area": "town",
-      "id": "firehydrant_050",
+      "id": "firehydrant_049",
       "type": "model",
       "position": [-1073.1, 0, 78],
       "rotationY": 0,
@@ -5292,7 +5308,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_051",
+      "id": "streetlight_050",
       "type": "model",
       "position": [-1081.5, 0, 69.3],
       "rotationY": -3.035,
@@ -5303,7 +5319,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_052",
+      "id": "streetlight_051",
       "type": "model",
       "position": [-1074.6, 0, 31.6],
       "rotationY": -0.102,
@@ -5314,7 +5330,7 @@
     },
     {
       "area": "town",
-      "id": "firehydrant_053",
+      "id": "firehydrant_052",
       "type": "model",
       "position": [-901.3, 0, 70],
       "rotationY": 0,
@@ -5325,7 +5341,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_054",
+      "id": "streetlight_053",
       "type": "model",
       "position": [-909.2, 0, 61.1],
       "rotationY": 3.136,
@@ -5336,7 +5352,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_055",
+      "id": "streetlight_054",
       "type": "model",
       "position": [-905.5, 0, 22.7],
       "rotationY": 0.214,
@@ -5347,7 +5363,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_056",
+      "id": "streetlight_055",
       "type": "model",
       "position": [-925.2, 0, -10.2],
       "rotationY": -2.593,
@@ -5358,7 +5374,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_057",
+      "id": "streetlight_056",
       "type": "model",
       "position": [-944.2, 0, -43.5],
       "rotationY": 0.814,
@@ -5369,7 +5385,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_058",
+      "id": "streetlight_057",
       "type": "model",
       "position": [-980.1, 0, -57.5],
       "rotationY": -1.954,
@@ -5380,7 +5396,7 @@
     },
     {
       "area": "town",
-      "id": "firehydrant_059",
+      "id": "firehydrant_058",
       "type": "model",
       "position": [-929.3, 0, 12.7],
       "rotationY": 0,
@@ -5391,7 +5407,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_060",
+      "id": "streetlight_059",
       "type": "model",
       "position": [-936.9, 0, 22],
       "rotationY": -1.493,
@@ -5402,7 +5418,7 @@
     },
     {
       "area": "town",
-      "id": "firehydrant_061",
+      "id": "firehydrant_060",
       "type": "model",
       "position": [-824.2, 0, 73],
       "rotationY": 0,
@@ -5413,7 +5429,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_062",
+      "id": "streetlight_061",
       "type": "model",
       "position": [-831.8, 0, 63.8],
       "rotationY": -3.103,
@@ -5424,7 +5440,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_063",
+      "id": "streetlight_062",
       "type": "model",
       "position": [-823.7, 0, 26.3],
       "rotationY": -0.118,
@@ -5435,7 +5451,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_064",
+      "id": "streetlight_063",
       "type": "model",
       "position": [-823, 0, -12.5],
       "rotationY": 2.781,
@@ -5446,7 +5462,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_065",
+      "id": "streetlight_064",
       "type": "model",
       "position": [-799.9, 0, -44],
       "rotationY": -0.435,
@@ -5457,7 +5473,7 @@
     },
     {
       "area": "town",
-      "id": "firehydrant_066",
+      "id": "firehydrant_065",
       "type": "model",
       "position": [-921.4, 0, -38.7],
       "rotationY": 0,
@@ -5468,7 +5484,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_067",
+      "id": "streetlight_066",
       "type": "model",
       "position": [-918.8, 0, -50.4],
       "rotationY": 2.147,
@@ -5479,7 +5495,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_068",
+      "id": "streetlight_067",
       "type": "model",
       "position": [-880.8, 0, -55.9],
       "rotationY": -1.472,
@@ -5490,7 +5506,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_069",
+      "id": "streetlight_068",
       "type": "model",
       "position": [-842.6, 0, -57.9],
       "rotationY": 1.197,
@@ -5501,7 +5517,7 @@
     },
     {
       "area": "town",
-      "id": "firehydrant_070",
+      "id": "firehydrant_069",
       "type": "model",
       "position": [-870, 0, -77.2],
       "rotationY": 0,
@@ -5512,7 +5528,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_071",
+      "id": "streetlight_070",
       "type": "model",
       "position": [-878.6, 0, -85.7],
       "rotationY": -3.071,
@@ -5523,7 +5539,7 @@
     },
     {
       "area": "town",
-      "id": "firehydrant_072",
+      "id": "firehydrant_071",
       "type": "model",
       "position": [-988.2, 0, 107.7],
       "rotationY": 0,
@@ -5534,7 +5550,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_073",
+      "id": "streetlight_072",
       "type": "model",
       "position": [-980.5, 0, 116.8],
       "rotationY": -0.063,
@@ -5545,7 +5561,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_074",
+      "id": "streetlight_073",
       "type": "model",
       "position": [-1004.6, 0, 190.1],
       "rotationY": -0.739,
@@ -5556,7 +5572,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_075",
+      "id": "streetlight_074",
       "type": "model",
       "position": [-1039.8, 0, 205.5],
       "rotationY": 1.945,
@@ -5567,7 +5583,7 @@
     },
     {
       "area": "town",
-      "id": "firehydrant_076",
+      "id": "firehydrant_075",
       "type": "model",
       "position": [-976.3, 0, 167],
       "rotationY": 0,
@@ -5578,7 +5594,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_077",
+      "id": "streetlight_076",
       "type": "model",
       "position": [-965.6, 0, 161.8],
       "rotationY": 1.337,
@@ -5589,7 +5605,7 @@
     },
     {
       "area": "town",
-      "id": "firehydrant_078",
+      "id": "firehydrant_077",
       "type": "model",
       "position": [-884.4, 0, 103.8],
       "rotationY": 0,
@@ -5600,7 +5616,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_079",
+      "id": "streetlight_078",
       "type": "model",
       "position": [-876.7, 0, 113],
       "rotationY": -0.02,
@@ -5611,7 +5627,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_080",
+      "id": "streetlight_079",
       "type": "model",
       "position": [-882.4, 0, 151.2],
       "rotationY": -3.022,
@@ -5622,7 +5638,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_081",
+      "id": "streetlight_080",
       "type": "model",
       "position": [-869.7, 0, 187.7],
       "rotationY": 0.194,
@@ -5633,7 +5649,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_082",
+      "id": "streetlight_081",
       "type": "model",
       "position": [-867.1, 0, 226.1],
       "rotationY": -2.852,
@@ -5644,7 +5660,7 @@
     },
     {
       "area": "town",
-      "id": "firehydrant_083",
+      "id": "firehydrant_082",
       "type": "model",
       "position": [-858, 0, 177.6],
       "rotationY": 0,
@@ -5655,7 +5671,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_084",
+      "id": "streetlight_083",
       "type": "model",
       "position": [-850.2, 0, 168.4],
       "rotationY": 1.707,
@@ -5666,7 +5682,7 @@
     },
     {
       "area": "town",
-      "id": "firehydrant_085",
+      "id": "firehydrant_084",
       "type": "model",
       "position": [-774.2, 0, 112.8],
       "rotationY": 0,
@@ -5677,7 +5693,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_086",
+      "id": "streetlight_085",
       "type": "model",
       "position": [-766.3, 0, 121.8],
       "rotationY": 0.101,
@@ -5688,7 +5704,7 @@
     },
     {
       "area": "town",
-      "id": "streetlight_087",
+      "id": "streetlight_086",
       "type": "model",
       "position": [-765.5, 0, 160.1],
       "rotationY": -2.927,
@@ -5699,7 +5715,7 @@
     },
     {
       "area": "town",
-      "id": "sign_stop_088",
+      "id": "sign_stop_087",
       "type": "model",
       "position": [-1081.6, 0, 80.7],
       "rotationY": 3.089,
@@ -5710,7 +5726,7 @@
     },
     {
       "area": "town",
-      "id": "sign_stop_089",
+      "id": "sign_stop_088",
       "type": "model",
       "position": [-909.6, 0, 73.2],
       "rotationY": -3.113,
@@ -5721,7 +5737,7 @@
     },
     {
       "area": "town",
-      "id": "sign_stop_090",
+      "id": "sign_stop_089",
       "type": "model",
       "position": [-832.8, 0, 75.3],
       "rotationY": 3.047,
@@ -5732,7 +5748,7 @@
     },
     {
       "area": "town",
-      "id": "sign_stop_091",
+      "id": "sign_stop_090",
       "type": "model",
       "position": [-979.9, 0, 104.3],
       "rotationY": 0.06,
@@ -5743,7 +5759,7 @@
     },
     {
       "area": "town",
-      "id": "sign_stop_092",
+      "id": "sign_stop_091",
       "type": "model",
       "position": [-875.9, 0, 100.9],
       "rotationY": -0.008,
@@ -5754,7 +5770,7 @@
     },
     {
       "area": "town",
-      "id": "sign_stop_093",
+      "id": "sign_stop_092",
       "type": "model",
       "position": [-765.5, 0, 110.7],
       "rotationY": -0.126,
@@ -5765,7 +5781,7 @@
     },
     {
       "area": "town",
-      "id": "sign_speed_25_094",
+      "id": "sign_speed_25_093",
       "type": "model",
       "position": [-1125, 0, 98.3],
       "rotationY": -1.571,
@@ -5776,7 +5792,7 @@
     },
     {
       "area": "town",
-      "id": "sign_speed_25_095",
+      "id": "sign_speed_25_094",
       "type": "model",
       "position": [-666, 0, 102.3],
       "rotationY": 1.571,
@@ -5787,7 +5803,7 @@
     },
     {
       "area": "town",
-      "id": "sign_stop_096",
+      "id": "sign_stop_095",
       "type": "model",
       "position": [-683.3, 0, 100.7],
       "rotationY": 3.142,
@@ -5798,7 +5814,7 @@
     },
     {
       "area": "town",
-      "id": "dumpster_097",
+      "id": "dumpster_096",
       "type": "model",
       "position": [-899.4, 0, 105],
       "rotationY": 1.59,
@@ -5809,7 +5825,7 @@
     },
     {
       "area": "town",
-      "id": "dumpster_098",
+      "id": "dumpster_097",
       "type": "model",
       "position": [-821.7, 0, 108.4],
       "rotationY": 1.47,
@@ -5820,7 +5836,7 @@
     },
     {
       "area": "town",
-      "id": "dumpster_099",
+      "id": "dumpster_098",
       "type": "model",
       "position": [-959.3, 0, 107.4],
       "rotationY": 1.618,
@@ -6370,7 +6386,7 @@
     },
     {
       "area": "town",
-      "id": "car_main_45",
+      "id": "car_main_44",
       "type": "model",
       "position": [-849, 0.1, 84.2],
       "rotationY": 4.647,
@@ -6381,7 +6397,7 @@
     },
     {
       "area": "town",
-      "id": "car_main_46",
+      "id": "car_main_45",
       "type": "model",
       "position": [-812, 0.1, 87.5],
       "rotationY": 4.606,
@@ -6392,7 +6408,7 @@
     },
     {
       "area": "town",
-      "id": "car_main_47",
+      "id": "car_main_46",
       "type": "model",
       "position": [-789.1, 0.1, 90],
       "rotationY": 4.601,
@@ -6403,7 +6419,7 @@
     },
     {
       "area": "town",
-      "id": "car_main_48",
+      "id": "car_main_47",
       "type": "model",
       "position": [-778.2, 0.1, 91.2],
       "rotationY": 4.603,
@@ -6411,6 +6427,328 @@
       "params": {
         "model": "car_sedan"
       }
+    },
+    {
+      "area": "town",
+      "id": "training_cone_1",
+      "type": "trafficCone",
+      "position": [-1012, 0, 70],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {}
+    },
+    {
+      "area": "town",
+      "id": "training_cone_2",
+      "type": "trafficCone",
+      "position": [-1005, 0, 70],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {}
+    },
+    {
+      "area": "town",
+      "id": "training_cone_3",
+      "type": "trafficCone",
+      "position": [-998, 0, 70],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {}
+    },
+    {
+      "area": "town",
+      "id": "training_cone_4",
+      "type": "trafficCone",
+      "position": [-991, 0, 70],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {}
+    },
+    {
+      "area": "town",
+      "id": "training_cone_5",
+      "type": "trafficCone",
+      "position": [-984, 0, 70],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {}
+    },
+    {
+      "area": "town",
+      "id": "drafting_tank",
+      "type": "dropTank",
+      "position": [-967, 0, 70],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {}
+    },
+    {
+      "area": "town",
+      "id": "training_hydrant",
+      "type": "model",
+      "position": [-997, 0, 58.2],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "model": "firehydrant"
+      }
+    },
+    {
+      "area": "town",
+      "id": "training_bench_1",
+      "type": "model",
+      "position": [-1012, 0, 58.4],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "model": "bench"
+      }
+    },
+    {
+      "area": "town",
+      "id": "training_bench_2",
+      "type": "model",
+      "position": [-1006, 0, 58.4],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "model": "bench"
+      }
+    },
+    {
+      "area": "town",
+      "id": "burn_prop",
+      "type": "propHouse",
+      "position": [-984, 0, 36],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {}
+    },
+    {
+      "area": "town",
+      "id": "burn_drum_1",
+      "type": "drum",
+      "position": [-991.5, 0, 34.5],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "color": 0,
+        "burnt": true
+      }
+    },
+    {
+      "area": "town",
+      "id": "burn_drum_2",
+      "type": "drum",
+      "position": [-992.3, 0, 35.6],
+      "rotationY": 1,
+      "scale": 1,
+      "params": {
+        "color": 1,
+        "burnt": true
+      }
+    },
+    {
+      "area": "town",
+      "id": "burn_drum_3",
+      "type": "drum",
+      "position": [-991, 0, 35.8],
+      "rotationY": 2,
+      "scale": 1,
+      "params": {
+        "color": 2,
+        "burnt": true
+      }
+    },
+    {
+      "area": "town",
+      "id": "burn_drum_4",
+      "type": "drum",
+      "position": [-993.6, 0, 39.6],
+      "rotationY": 3,
+      "scale": 1,
+      "params": {
+        "color": 0,
+        "burnt": true
+      }
+    },
+    {
+      "area": "town",
+      "id": "burn_drum_5",
+      "type": "drum",
+      "position": [-979.8, 0, 40.6],
+      "rotationY": 4,
+      "scale": 1,
+      "params": {
+        "color": 2,
+        "burnt": true
+      }
+    },
+    {
+      "area": "town",
+      "id": "burn_pallets_1",
+      "type": "pallets",
+      "position": [-995.5, 0, 42],
+      "rotationY": 0.2,
+      "scale": 1,
+      "params": {
+        "count": 5
+      }
+    },
+    {
+      "area": "town",
+      "id": "burn_pallets_2",
+      "type": "pallets",
+      "position": [-996.2, 0, 43.8],
+      "rotationY": -0.15,
+      "scale": 1,
+      "params": {
+        "count": 3
+      }
+    },
+    {
+      "area": "town",
+      "id": "drill_tower",
+      "type": "drillTower",
+      "position": [-950, 0, 40],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {}
+    },
+    {
+      "area": "town",
+      "id": "hose_rack",
+      "type": "hoseRack",
+      "position": [-1016, 0, 51],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {}
+    },
+    {
+      "area": "town",
+      "id": "gear_container",
+      "type": "container",
+      "position": [-1012, 0, 34],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {}
+    },
+    {
+      "area": "town",
+      "id": "yard_pallets",
+      "type": "pallets",
+      "position": [-1005.5, 0, 33.8],
+      "rotationY": 0.1,
+      "scale": 1,
+      "params": {
+        "count": 6
+      }
+    },
+    {
+      "area": "town",
+      "id": "yard_drum_1",
+      "type": "drum",
+      "position": [-1007.4, 0, 35.8],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "color": 1
+      }
+    },
+    {
+      "area": "town",
+      "id": "yard_drum_2",
+      "type": "drum",
+      "position": [-1006.6, 0, 36.4],
+      "rotationY": 1,
+      "scale": 1,
+      "params": {
+        "color": 3
+      }
+    },
+    {
+      "area": "town",
+      "id": "yard_drum_3",
+      "type": "drum",
+      "position": [-1007.1, 0, 36.9],
+      "rotationY": 2,
+      "scale": 1,
+      "params": {
+        "color": 1
+      }
+    },
+    {
+      "area": "town",
+      "id": "yard_fence_west",
+      "type": "railFence",
+      "position": [-1026.6, 0, 46.2],
+      "rotationY": 1.571,
+      "scale": 1,
+      "params": {
+        "length": 33.3
+      }
+    },
+    {
+      "area": "town",
+      "id": "yard_fence_north_1",
+      "type": "railFence",
+      "position": [-1001.3, 0, 29.5],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "length": 50.6
+      }
+    },
+    {
+      "area": "town",
+      "id": "yard_fence_north_2",
+      "type": "railFence",
+      "position": [-950.7, 0, 29.5],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {
+        "length": 50.6
+      }
+    },
+    {
+      "area": "town",
+      "id": "yard_fence_east_1",
+      "type": "railFence",
+      "position": [-925.4, 0, 42.3],
+      "rotationY": -1.571,
+      "scale": 1,
+      "params": {
+        "length": 25.5
+      }
+    },
+    {
+      "area": "town",
+      "id": "yard_fence_east_2",
+      "type": "railFence",
+      "position": [-925.4, 0, 70.5],
+      "rotationY": -1.571,
+      "scale": 1,
+      "params": {
+        "length": 15
+      }
+    },
+    {
+      "area": "town",
+      "id": "station_flag",
+      "type": "flagpole",
+      "position": [-1051.6, 0, 83.4],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {}
+    },
+    {
+      "area": "town",
+      "id": "station_sign",
+      "type": "stationSign",
+      "position": [-1048, 0, 83.8],
+      "rotationY": 0,
+      "scale": 1,
+      "params": {}
     },
     {
       "area": "fire-camp",
@@ -7328,8 +7666,22 @@
       "area": "town",
       "id": "engine_station",
       "kind": "vehicleSpot",
-      "position": [-1021, 0, 73],
+      "position": [-1030.8, 0, 73.2],
       "rotationY": -3.142
+    },
+    {
+      "area": "town",
+      "id": "engine_drafting",
+      "kind": "vehicleSpot",
+      "position": [-974.5, 0, 70],
+      "rotationY": 1.571
+    },
+    {
+      "area": "town",
+      "id": "engine_yard",
+      "kind": "vehicleSpot",
+      "position": [-1018.9, 0, 70],
+      "rotationY": -1.571
     },
     {
       "area": "fire-camp",

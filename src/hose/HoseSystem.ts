@@ -66,7 +66,7 @@ export class HoseSystem {
   /** Where the stream lands this step (null when shut or nothing in reach). */
   impact: Impact | null = null;
   /** Where the hard suction's strainer sits in the water, while connected. */
-  suctionSite: { x: number; z: number } | null = null;
+  suctionSite: { x: number; z: number; level: number; source: 'lake' | 'tank' } | null = null;
 
   private mat = createStylisedMaterial({});
   private hose = new TubeMesh(this.mat, config.hose.radius, config.hose.color);
@@ -262,7 +262,8 @@ export class HoseSystem {
   /** What E does at a target now, in plain words (also shown as its prompt). */
   prompt(id: HoseTarget): string {
     if (id === 'engine:reel') return this.holding ? 'Stow hose' : 'Deploy hose';
-    return this.suctionSite ? 'Stop filling from lake' : 'Fill tank from lake';
+    const from = (this.suctionSite ?? this.vehicles.draftSource(INTAKE))?.source === 'tank' ? 'the drafting tank' : 'lake';
+    return this.suctionSite ? `Stop filling from ${from}` : `Fill tank from ${from}`;
   }
 
   /** E at a target. */
@@ -288,7 +289,7 @@ export class HoseSystem {
         // One step: the hard suction into the water, then prime the pump.
         const site = this.vehicles.draftSource(INTAKE);
         if (site && st.startDraft(INTAKE).ok) {
-          this.suctionSite = { x: site.x, z: site.z };
+          this.suctionSite = { x: site.x, z: site.z, level: site.level, source: site.source };
           st.startPriming();
         }
       }
@@ -562,8 +563,7 @@ export class HoseSystem {
     if (this.suctionSite && this.engine.present) {
       const intake = this.engine.anchor(INTAKE, _a)!;
       const out = this.engine.anchorDirection(INTAKE, _b)!;
-      const s = this.world.sampler;
-      const level = s.waterLevel ?? this.groundAt(this.suctionSite.x, this.suctionSite.z);
+      const level = this.suctionSite.level;
       const end = _c.set(this.suctionSite.x, level - 0.45, this.suctionSite.z);
       const p1 = _d.copy(intake).addScaledVector(out, 0.35);
       const midX = (p1.x + end.x) / 2, midZ = (p1.z + end.z) / 2;

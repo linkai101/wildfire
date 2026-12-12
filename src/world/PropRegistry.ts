@@ -17,6 +17,12 @@ import { buildRock } from './props/rocks';
 import { buildDock, buildLakeGauge, dockSize, gaugeSize } from './props/lakeside';
 import { cabFurnitureCollision, lookoutCollision, lookoutLayout } from './props/lookoutLayout';
 import { buildPlaceholder, placeholderSpec, placeholderTop } from './props/placeholders';
+import { buildFirehouse, paramsBays } from './props/firehouse';
+import { firehouseColliders, firehouseLayout, type Box } from './props/firehouseLayout';
+import {
+  buildCone, buildContainer, buildDrillTower, buildDropTank, buildDrum, buildFlagpole, buildHoseRack, buildPallets, buildPropHouse, buildRailFence, buildStationSign,
+  drillTowerSize, dropTankSize, palletStack,
+} from './props/training';
 import { townModel } from './town/TownModels';
 import { townModels } from './town/townManifest';
 import { BoxGeometry } from 'three';
@@ -105,6 +111,17 @@ function townBuilding(kind: TownBuildingKind, build: PropDef['build'], porchDept
     },
   };
 }
+
+/** A layout box as a collider. */
+const boxShape = (b: Box): ColliderShape => ({
+  kind: 'box',
+  center: [(b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, (b.min[2] + b.max[2]) / 2],
+  half: [(b.max[0] - b.min[0]) / 2, (b.max[1] - b.min[1]) / 2, (b.max[2] - b.min[2]) / 2],
+});
+/** A box collider standing on the ground: w x h x d, centred on (x, z). */
+const standing = (w: number, h: number, d: number, x = 0, z = 0): ColliderShape => ({ kind: 'box', center: [x, h / 2, z], half: [w / 2, h / 2, d / 2] });
+/** A post or round thing standing on the ground. */
+const post = (r: number, h: number): ColliderShape => ({ kind: 'cylinder', center: [0, h / 2, 0], radius: r, halfHeight: h / 2 });
 
 /** The tower's pier corners: it stands on the lowest ground under them. */
 function towerFootings(): [number, number][] {
@@ -253,6 +270,113 @@ export const propTypes: Record<string, PropDef> = {
     collision: () => ({ surface: 'wood', shapes: lookoutCollision(lookoutLayout(config.buildings.lookout), { catwalk: config.buildings.lookout.catwalkBlock, furniture: config.buildings.lookout.interior.blockHeight }) }),
     footings: towerFootings,
     glass: () => buildLookoutGlass(),
+  },
+  /**
+   * The town's fire station (props/firehouse.ts): the apparatus hall (walkable inside), the quarters and the hose
+   * tower. `params.doors` ([true, false]) opens or shuts each bay door.
+   */
+  firehouse: {
+    build: buildFirehouse,
+    clearRadius: () => Math.hypot(...config.buildings.firehouse.footprint) / 2 + 1,
+    castShadow: true,
+    collision: (_geo, p) => {
+      const c = config.buildings.firehouse;
+      return { surface: 'paved', shapes: firehouseColliders(firehouseLayout(paramsBays(c, p)), c.blockHeight).map(boxShape) };
+    },
+  },
+  // The training ground (props/training.ts).
+  drillTower: {
+    build: buildDrillTower,
+    clearRadius: (p) => {
+      const s = drillTowerSize(p);
+      return Math.hypot(s.w + s.stair * 2, s.d) / 2 + 1;
+    },
+    castShadow: true,
+    collision: (_geo, p) => {
+      const s = drillTowerSize(p);
+      const h = s.height + config.buildings.training.drillTower.parapet;
+      return { surface: 'rock', shapes: [standing(s.w, h, s.d), standing(s.stair, h, s.d, s.w / 2 + s.stair / 2)] };
+    },
+  },
+  /** A portable tank of water to draft from (vehicles/waterSources.ts finds it). */
+  dropTank: {
+    build: buildDropTank,
+    clearRadius: (p) => Math.hypot(dropTankSize(p).w, dropTankSize(p).d) / 2 + 1,
+    castShadow: true,
+    collision: (_geo, p) => {
+      const s = dropTankSize(p);
+      return { surface: 'rock', shapes: [standing(s.w + 0.1, s.height, s.d + 0.1)] };
+    },
+  },
+  trafficCone: {
+    build: () => buildCone(),
+    clearRadius: 0.4,
+    castShadow: true,
+    collision: () => ({ surface: 'rock', shapes: [post(config.buildings.training.cone.base / 2, config.buildings.training.cone.height)] }),
+  },
+  drum: {
+    build: buildDrum,
+    clearRadius: 0.5,
+    castShadow: true,
+    collision: () => ({ surface: 'rock', shapes: [post(config.buildings.training.drum.radius, config.buildings.training.drum.height)] }),
+  },
+  pallets: {
+    build: buildPallets,
+    clearRadius: 1,
+    castShadow: true,
+    collision: (_geo, p) => {
+      const s = palletStack(p);
+      return { surface: 'wood', shapes: [standing(s.w, Math.max(s.h, config.buildings.firehouse.blockHeight), s.d)] };
+    },
+  },
+  hoseRack: {
+    build: buildHoseRack,
+    clearRadius: 2.5,
+    castShadow: true,
+    collision: () => {
+      const c = config.buildings.training.hoseRack;
+      return { surface: 'wood', shapes: [standing(c.length, c.height, c.spread * 0.6)] };
+    },
+  },
+  flagpole: {
+    build: buildFlagpole,
+    clearRadius: 1,
+    castShadow: true,
+    collision: () => ({ surface: 'rock', shapes: [post(0.12, config.buildings.training.flagpole.height)] }),
+  },
+  /** A straight run of post-and-rail fence, `params.length` m along local X. */
+  railFence: {
+    build: buildRailFence,
+    clearRadius: 0.5,
+    castShadow: true,
+    collision: (_geo, p) => ({ surface: 'wood', shapes: [standing(Number(p.length ?? 10), config.buildings.training.fence.height, 0.25)] }),
+  },
+  container: {
+    build: buildContainer,
+    clearRadius: 4,
+    castShadow: true,
+    collision: () => {
+      const [l, h, w] = config.buildings.training.container.size;
+      return { surface: 'rock', shapes: [standing(l, h, w)] };
+    },
+  },
+  propHouse: {
+    build: buildPropHouse,
+    clearRadius: 3,
+    castShadow: true,
+    collision: () => {
+      const c = config.buildings.training.propHouse;
+      return { surface: 'wood', shapes: [standing(c.footprint[0], c.height, c.footprint[1])] };
+    },
+  },
+  stationSign: {
+    build: buildStationSign,
+    clearRadius: 2.5,
+    castShadow: true,
+    collision: () => {
+      const c = config.buildings.training.sign;
+      return { surface: 'rock', shapes: [standing(c.width + 0.6, c.base + c.height, 0.6)] };
+    },
   },
   /** The cab's furniture and its desk lamp's light: placed with the tower (same position and rotation), so a scene can swap it. */
   lookoutInterior: {

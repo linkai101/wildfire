@@ -127,7 +127,28 @@
  {
   "map": "town",
   "id": "fire_station",
-  "cam": [ -1012, 1.65, 94.3, 0.891 ]
+  "cam": [ -1020, 1.65, 95.8, 0.693 ]
+ },
+ {
+  "map": "town",
+  "id": "fire_station_front",
+  "cam": [ -1034, 1.65, 91.6, 0.36 ]
+ },
+ {
+  "map": "town",
+  "id": "fire_station_bay",
+  "cam": [ -1037.5, 1.65, 78.2, -0.735 ],
+  "engine": "engine_station"
+ },
+ {
+  "map": "town",
+  "id": "fire_station_orientation",
+  "cam": [ -1033.5, 1.65, 69.2, 2.019 ]
+ },
+ {
+  "map": "town",
+  "id": "fire_station_back",
+  "cam": [ -1029, 1.65, 64.9, 2.564 ]
  },
  {
   "map": "town",
@@ -136,9 +157,36 @@
  },
  {
   "map": "town",
+  "id": "fire_yard_north",
+  "cam": [ -960, 1.65, 29, 2.101 ]
+ },
+ {
+  "map": "town",
   "id": "fire_engine",
-  "cam": [ -1010, 1.65, 86.2, 0.695 ],
+  "cam": [ -1024, 1.65, 89, 0.406 ],
   "engine": "engine_station"
+ },
+ {
+  "map": "town",
+  "id": "drafting",
+  "cam": [ -962, 1.65, 78, 1.001 ],
+  "engine": "engine_drafting"
+ },
+ {
+  "map": "town",
+  "id": "training_pad",
+  "cam": [ -1022, 1.65, 62, -1.821 ],
+  "engine": "engine_yard"
+ },
+ {
+  "map": "town",
+  "id": "burn_pit",
+  "cam": [ -972, 1.65, 48, 0.785 ]
+ },
+ {
+  "map": "town",
+  "id": "drill_tower",
+  "cam": [ -965, 2.5, 58, -0.695 ]
  },
  {
   "map": "town",

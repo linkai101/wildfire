@@ -34,7 +34,8 @@ When the sequencer exists, a sequence is a JSON document in `src/data/sequences/
 ## Polish and performance
 
 - An integrated-GPU performance pass (see [performance.md](performance.md)).
-- Real models for the placeholder `structure` buildings (fire station, ranger station and others).
+- Real models for the placeholder `structure` buildings (ranger station and others).
+- The fire station's quarters inside (it is solid now), climbing the drill tower, and a hydrant hook-up at the engine's side intake (the state has `connectHydrant`; the hose has no step for it yet).
 - Input rebinding UI (actions are already data).
 
 ## Later (not scheduled)

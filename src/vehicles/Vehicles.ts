@@ -27,7 +27,8 @@ import { fireEngineLayout, type FireEngineLayout } from './fireEngineLayout';
 import { groundPose } from './groundPose';
 import { VehicleState, type VehicleEmit } from './VehicleState';
 import { CAPABILITIES } from './vehicleTypes';
-import { draftSite, hydrantsOf, nearestHydrant, type Hydrant } from './waterSources';
+import { draftSite, hydrantsOf, nearestHydrant, tankDraftSite, tanksOf, type DraftSite, type DraftTank, type Hydrant } from './waterSources';
+import { dropTankSize } from '../world/props/training';
 
 interface Model {
   layout: FireEngineLayout;
@@ -38,7 +39,7 @@ interface Model {
 /** Named points besides the ports. */
 export type VehicleAnchor = 'driverDoor' | 'driverEye';
 
-export type WaterSource = { kind: 'hydrant'; hydrant: Hydrant; distance: number } | { kind: 'draft'; x: number; z: number; distance: number; lift: number };
+export type WaterSource = { kind: 'hydrant'; hydrant: Hydrant; distance: number } | ({ kind: 'draft' } & DraftSite);
 
 export class Vehicle {
   readonly group = new Group();
@@ -203,6 +204,8 @@ export class Vehicles {
   readonly spots: LevelMarker[];
   private mat = createStylisedMaterial({});
   private hydrants: Hydrant[];
+  /** Portable tanks to draft from (the training ground's). */
+  private tanks: DraftTank[];
   readonly root = new Group();
 
   constructor(
@@ -215,6 +218,7 @@ export class Vehicles {
     this.root.name = 'vehicles';
     scene.add(this.root);
     this.hydrants = hydrantsOf(level.props);
+    this.tanks = tanksOf(level.props, dropTankSize, (x, z) => world.sampler.height(x, z));
     this.spots = level.markers.filter((m) => m.kind === 'vehicleSpot');
     const heightAt = (x: number, z: number) => Math.max(world.sampler.height(x, z), world.roads.heightAt(x, z) ?? -Infinity);
     const layout = fireEngineLayout(config.vehicles.fireEngine);
@@ -264,8 +268,7 @@ export class Vehicles {
     const h = nearestHydrant(this.hydrants, at.x, at.z, w.hydrantReach);
     if (h) return { kind: 'hydrant', ...h };
     if (!port.suction) return null;
-    const s = this.world.sampler;
-    const site = draftSite([at.x, at.y, at.z], { level: s.waterLevel, depthAt: (x, z) => s.waterDepth(x, z) }, w);
+    const site = this.draftSource(portId, v);
     return site ? { kind: 'draft', ...site } : null;
   }
 
@@ -273,12 +276,17 @@ export class Vehicles {
    * Water to draft from in reach of a suction intake (the hard suction's
    * length and lift), or null. Hydrants do not count here.
    */
-  draftSource(portId: string, v: Vehicle = this.engine): { x: number; z: number; distance: number; lift: number } | null {
+  draftSource(portId: string, v: Vehicle = this.engine): DraftSite | null {
     const port = v.layout.ports.find((p) => p.id === portId);
     if (!v.present || port?.kind !== 'intake' || !port.suction) return null;
     const at = v.anchor(portId, _v)!;
     const s = this.world.sampler;
-    return draftSite([at.x, at.y, at.z], { level: s.waterLevel, depthAt: (x, z) => s.waterDepth(x, z) }, config.vehicles.water);
+    const w = config.vehicles.water;
+    const intake: [number, number, number] = [at.x, at.y, at.z];
+    // The nearer of the lake and a portable tank.
+    const tank = tankDraftSite(intake, this.tanks, w);
+    const lake = draftSite(intake, { level: s.waterLevel, depthAt: (x, z) => s.waterDepth(x, z) }, w);
+    return lake && (!tank || lake.distance < tank.distance) ? lake : tank;
   }
 
   /** A fixed simulation step. */
