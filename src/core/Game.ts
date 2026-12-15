@@ -56,10 +56,10 @@ import { DRIVE_TARGET, DriveSystem } from '../vehicles/DriveSystem';
 import { PartHighlight } from '../vehicles/PartHighlight';
 import type { VehicleEvents } from '../vehicles/VehicleState';
 import { SceneDirector } from '../story/SceneDirector';
-import type { WorldChange } from '../story/scene';
+import type { SceneDef, WorldChange } from '../story/scene';
 import { FireFinder } from '../lookout/FireFinder';
-import { chapterNumbers, pickScene, unlocked } from '../story/campaign';
-import { sceneById, sceneOrder, scenes } from '../story/scenes';
+import { chapterNumbers, pickScene, sceneLabel, unlocked } from '../story/campaign';
+import { extraScenes, sceneById, sceneOrder, scenes } from '../story/scenes';
 
 /** The scene editor, as the game sees it (src/editor/SceneEditor.ts). */
 export interface EditorHook {
@@ -292,11 +292,15 @@ export class Game {
     this.menu = new Menu(this.input);
     this.menu.onOpen = () => this.listScenes();
     // Back to play, through a fade into what was picked (the menu has closed).
-    this.menu.onScene = (id) =>
+    this.menu.onScene = (id) => {
+      // Free roam from the main menu starts where the menu's view stands, with the engine nearby.
+      const fromMain = this.backdrop;
       this.story.switchTo(id ? (sceneById(id) ?? null) : null, undefined, false, () => {
+        if (!id && fromMain) this.freeRoamStart();
         this.menuBackdrop(false);
         this.urlWorld();
       });
+    };
     this.menu.onMainMenu = () => {
       // The scene stops where it is, and the world goes back to how the game opens.
       this.story.stopNow();
@@ -362,10 +366,19 @@ export class Game {
   private menuBackdrop(on: boolean): void {
     if (on === this.backdrop) return;
     this.backdrop = on;
+    // Held still: the mouse does not look about while the menu fades into play (the pointer is already captured).
+    this.rig.freeControls = !on;
     if (on) {
       const [x, h, z, yaw, pitch] = config.menu.view;
       this.rig.setFreePose(x, this.world.sampler.height(x, z) + h, z, yaw, pitch);
     } else this.rig.setMode('player', 0);
+  }
+
+  /** Free roam picked from the main menu: the player stands where its view does (eyes at its height), facing its way, the engine nearby. */
+  private freeRoamStart(): void {
+    const [x, h, z, yaw] = config.menu.view;
+    this.arriveAt({ id: '', kind: 'arrival', position: [x, h - config.camera.eyeHeight, z], rotationY: yaw });
+    this.setWorld({ engine: config.menu.freeRoamEngine });
   }
 
   /** What the address asks for, which wins over a scene's setup (looking at a scene at another time of day, with a fire). */
@@ -412,17 +425,22 @@ export class Game {
     if (c.actors !== undefined) this.actors.set(c.actors);
   }
 
-  /** The menu's scene list, and what its Continue plays (?scene=, else the saved progress). */
+  /** The menu's scene list (the story's scenes open so far, then the extras), and what its Continue plays (?scene=, else the saved progress). */
   private listScenes(): void {
     const s = this.story;
-    const open = unlocked(sceneOrder, s.save, config.story.unlockAll);
+    const open = [...unlocked(sceneOrder, s.save, config.story.unlockAll), ...extraScenes];
     const chapters = chapterNumbers(scenes);
-    const next = pickScene(sceneOrder, s.save, this.params.get('scene'));
+    const asked = this.params.get('scene');
+    const next = asked && extraScenes.includes(asked) ? asked : pickScene(sceneOrder, s.save, asked);
     const def = next ? sceneById(next) : undefined;
+    const entry = (d: SceneDef) => {
+      const chapter = chapters.get(d.id) ?? null;
+      return { id: d.id, title: d.title, chapter, label: sceneLabel(d.kind, chapter), extra: d.kind === 'extra' };
+    };
     this.menu.setScenes(
-      open.map((id) => ({ id, title: sceneById(id)!.title, chapter: chapters.get(id) ?? null, done: s.save.completed.includes(id), playing: s.def?.id === id })),
+      open.map((id) => ({ ...entry(sceneById(id)!), done: s.save.completed.includes(id), playing: s.def?.id === id })),
       !s.def,
-      def ? { id: def.id, title: def.title, chapter: chapters.get(def.id) ?? null, fresh: !s.save.current && !s.save.completed.length } : null,
+      def ? { ...entry(def), fresh: !s.save.current && !s.save.completed.length } : null,
     );
   }
 

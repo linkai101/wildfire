@@ -811,6 +811,18 @@ export const config = {
       /** Grown beyond the model's own size: across (x, z) and in height (more across, so the door stays door-sized). */
       grow: [1.4, 1.15] as [number, number],
       turn: 0,
+      /** The front door: `shut`, `open` (swung into the cabin on its hinge by `doorSwing` degrees) or `none` (an open doorway). */
+      door: 'open' as 'shut' | 'open' | 'none',
+      doorSwing: 100,
+      /** With the door open or gone, a plank floor inside: width and depth, and its top, in the model's units (cm, before `grow`). */
+      floor: [476, 476, 4] as [number, number, number],
+      /**
+       * Its collider, in the model's units (cm, before `grow`; the door's wall at +z): the walls' outer half-width and
+       * thickness, the doorway's half-width and top, the walls' top, and the roof's top (a box over the walls, under
+       * the gable). The doorway is filled with a block the player cannot pass and the hose's water can, so the water
+       * reaches inside where the door was.
+       */
+      collider: { half: 268, wall: 36, doorHalf: 47, doorTop: 193, wallTop: 215, roofTop: 330, base: -22 },
       colors: { logs: '#A9794B', logEnds: '#C49866', planks: '#6E4A33', panels: '#5E5A57', door: '#5A3A28', window: '#3E4652' } as Record<string, string>,
       regions: [
         { part: 'panels', box: [0.375, 0, 1, 0.535] },
@@ -1509,9 +1521,10 @@ export const config = {
   /**
    * The main and pause menus (src/ui/Menu.ts). Behind the main menu the world shows from `view`, held still (x,
    * height above the ground, z, yaw, pitch in radians: on the lake's old dock, looking across the water to the
-   * lookout on its hill; no scene plays until one is picked). Panels fade over `fade` s.
+   * lookout on its hill; no scene plays until one is picked). Panels fade over `fade` s. Free roam picked from the
+   * main menu starts there, the player on the dock where the view stands, with the engine at `freeRoamEngine`.
    */
-  menu: { view: [-277, 3.24, -15, -1.07, 0.05] as [number, number, number, number, number], fade: 0.35 },
+  menu: { view: [-277, 3.24, -15, -1.07, 0.05] as [number, number, number, number, number], fade: 0.35, freeRoamEngine: 'engine_lake' },
   ui: {
     /**
      * The control hints at the bottom centre (src/ui/hintDock.ts), stacked: `bottom` % up from the screen's foot,

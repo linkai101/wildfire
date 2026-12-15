@@ -264,6 +264,12 @@
   "engine": "engine_lake"
  },
  {
+  "map": "fire-camp",
+  "id": "engine_staging",
+  "cam": [ -396.5, 1.65, -166, 0.015 ],
+  "engine": "engine_staging"
+ },
+ {
   "map": "trail",
   "id": "trail_fence",
   "cam": [ 63.3, 1.65, -239.6, -1.423 ]

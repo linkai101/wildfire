@@ -25,6 +25,7 @@ import {
 } from './props/training';
 import { townModel } from './town/TownModels';
 import { townModels } from './town/townManifest';
+import { cabinColliders } from './town/cabinCollider';
 import { BoxGeometry } from 'three';
 
 /** A loaded town model's geometry (a copy), or a small marker box before the models load. */
@@ -45,8 +46,10 @@ function townBox(params: Record<string, unknown>): { min: [number, number, numbe
 
 export interface PropDef {
   build(pal: LinearPalette, params: Record<string, unknown>): BufferGeometry;
-  /** Keep scatter this far from the prop's origin (m), before its scale. */
+  /** Keep scatter this far from the prop's origin (m), before its scale (or from `clearCenter`). */
   clearRadius: number | ((params: Record<string, unknown>) => number);
+  /** Where that clearance is centred (prop-local x, z, before scale), for a prop that reaches out from its origin (the dock). */
+  clearCenter?(params: Record<string, unknown>): [number, number];
   castShadow: boolean;
   /** Static collision in prop-local space (geometry passed for hull shapes). */
   collision?(geo: BufferGeometry, params: Record<string, unknown>): PropCollision;
@@ -87,6 +90,14 @@ export function footingsOf(def: PropDef, params: Record<string, unknown>, pos: [
   const c = Math.cos(rotY), s = Math.sin(rotY);
   // Three.js rotation about +Y, as transformShape.
   return pts.map(([x, z]) => [pos[0] + (x * c + z * s) * scale, pos[1] + (-x * s + z * c) * scale]);
+}
+
+/** Where a prop's scatter clearance is centred in the world: its origin, or its `clearCenter` placed as the prop is. */
+export function clearCenterOf(def: PropDef, params: Record<string, unknown>, pos: [number, number], rotY: number, scale: number): [number, number] {
+  const p = def.clearCenter?.(params);
+  if (!p) return pos;
+  const c = Math.cos(rotY), s = Math.sin(rotY);
+  return [pos[0] + (p[0] * c + p[1] * s) * scale, pos[1] + (-p[0] * s + p[1] * c) * scale];
 }
 
 /** A prop's scatter clearance for its params and scale. */
@@ -153,6 +164,11 @@ export const propTypes: Record<string, PropDef> = {
         const [px, pz] = kind === 'sign' ? [0, 0] : [c[0], c[2]];
         return { surface: 'rock', shapes: [{ kind: 'cylinder', center: [px, half[1], pz], radius: Math.max(0.1, r), halfHeight: half[1] }] };
       }
+      // The log cabin: its walls round the doorway, which the hose's water goes through when the door is open.
+      if (townModels[String(p.model)]?.pack === 'cabin' && townModel(String(p.model))) {
+        const c = config.town.logCabin;
+        return { surface: 'wood', shapes: cabinColliders(c.collider, c.scale, c.grow, c.door !== 'shut') };
+      }
       // Buildings, cars and furniture: their box, shrunk a little so eaves and mirrors do not catch the player.
       const k = config.town.colliderShrink;
       if (kind === 'furniture' && p.interior) {
@@ -212,7 +228,9 @@ export const propTypes: Record<string, PropDef> = {
   // Left high and dry by the lake's drop.
   dock: {
     build: (_pal, p) => buildDock(p),
+    // Round its middle: the deck runs out along local +z from its shore end.
     clearRadius: (p) => dockSize(p).length / 2 + 1,
+    clearCenter: (p) => [0, dockSize(p).length / 2],
     castShadow: true,
     // The deck to walk on (the piles are thin).
     collision: (_geo, p) => {

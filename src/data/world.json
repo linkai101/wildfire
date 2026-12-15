@@ -1966,6 +1966,30 @@
     },
     {
       "area": "fire-camp",
+      "id": "cabin_floor",
+      "points": [
+        [-455.3, -154],
+        [-448.7, -154]
+      ],
+      "width": 6.6,
+      "surface": "dirt",
+      "look": "yard",
+      "markings": false
+    },
+    {
+      "area": "fire-camp",
+      "id": "landing_cabin_floor",
+      "points": [
+        [-420.3, -240],
+        [-413.7, -240]
+      ],
+      "width": 6.6,
+      "surface": "dirt",
+      "look": "yard",
+      "markings": false
+    },
+    {
+      "area": "fire-camp",
       "id": "lake_road",
       "points": [
         [-408.6, -2],
@@ -7677,6 +7701,13 @@
       "kind": "vehicleSpot",
       "position": [-260, 0, -28],
       "rotationY": 1.571
+    },
+    {
+      "area": "fire-camp",
+      "id": "engine_staging",
+      "kind": "vehicleSpot",
+      "position": [-402, 0, -168],
+      "rotationY": -0.047
     }
   ],
   "triggers": [

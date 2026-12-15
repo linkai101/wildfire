@@ -58,7 +58,7 @@ The minimap (`src/debug/Minimap.ts`) shows `minimap.viewSpan` (400 m) around the
 - `?biome=californiaFoothills` overrides the level biome.
 - `?cam=x,h,z,yaw,pitch` is a deterministic capture from any position. `h` is the height above the ground and pitch is in degrees.
 - `?debug=1` turns on the debug tools: the debug panel, the stats overlay, the minimap and free fly.
-- `?fire=hill-fire` loads a wildfire scene from `src/data/fire-scenes.json` at start: `smoke-report`, `cabin-fire`, `hill-fire` or `aftermath` (all at the fire camp; see [Wildfire](gameplay.md#wildfire)).
+- `?fire=hill-fire` loads a wildfire scene from `src/data/fire-scenes.json` at start: `smoke-report`, `cabin-fire`, `training-burn` (the fire station's yard), `hill-fire`, `camp-blaze` or `aftermath` (all but `training-burn` at the fire camp; see [Wildfire](gameplay.md#wildfire)).
 - `?engine=engine_station` parks the fire engine at that vehicle spot at start (see [Vehicles](gameplay.md#vehicles)).
 - A scene's world (its `setup` and the `set` of the waypoints before where it starts: time of day, fire, engine) is applied as it begins; `?preset=`, `?fire=` and `?engine=` are applied after it, so they win (see [story.md](story.md#the-world-time-of-day-fire-engine)). `?scene=first-smoke` starts First Smoke at the foot of the tower.
 - `?edit` (dev only) opens the scene editor, on the first scene; `?edit=trail` on that one (see [story.md](story.md#the-scene-editor)).

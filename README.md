@@ -16,6 +16,7 @@ The look is painterly and nearly textureless: golden-hour light, coloured fog, l
 - **Wildfire**: authored fires that burn, smoulder and scar the ground and trees, with smoke columns, embers and haze.
 - **A fire engine** you can drive in third person, with a hose to put out spot fires (straight stream or fog) and a suction hose to refill the tank from the lake.
 - **The story so far**: a prologue told in words on a field of color, with a few choices; Orientation, your first morning at the fire station with Captain Hank (who knows who you are, and what the town is up against: a thin crew, no rain since August, and seventy degrees in December) until the call that the fire cameras are down; The Trail, the hike up to the lookout with Hank on the radio; and First Smoke, your first evening in the tower.
+- **Fire on the Hill**, an extra outside the story: free roam at the fire camp with the engine, the landing cabin and the hill above it on fire.
 - Six times of day (morning to night, plus a smoky orange sky).
 
 ## Getting started

@@ -41,6 +41,19 @@
       ]
     },
     {
+      "id": "camp-blaze",
+      "name": "Camp blaze (the landing cabin burning, the hill above it ablaze, burned ground behind)",
+      "wind": { "direction": 170, "speed": 6 },
+      "haze": 0.35,
+      "areas": [
+        { "id": "landing-cabin", "shape": { "kind": "circle", "center": [-417, -240], "radius": 6 }, "state": "burning", "intensity": 0.95, "coverage": 0.9, "flameScale": 2.6, "extinguishable": true, "resistance": 2.5, "edge": 1.5, "fringe": 5, "smoke": 0.9 },
+        { "id": "knoll", "shape": { "kind": "polygon", "points": [[-414, -270], [-408, -290], [-392, -302], [-374, -296], [-368, -280], [-374, -264], [-392, -258], [-408, -260]] }, "state": "burning", "intensity": 0.75, "coverage": 0.85, "extinguishable": true, "resistance": 1.5, "edge": 3, "fringe": 6, "smoke": 0.55 },
+        { "id": "hill", "shape": { "kind": "polygon", "points": [[-500, -322], [-440, -310], [-395, -316], [-345, -310], [-285, -322], [-245, -370], [-250, -420], [-300, -436], [-380, -440], [-460, -436], [-515, -405]] }, "state": "burning", "intensity": 1, "coverage": 0.85, "edge": 8, "smoke": 1.5 },
+        { "id": "smouldering", "shape": { "kind": "polygon", "points": [[-515, -405], [-460, -436], [-380, -440], [-300, -436], [-250, -420], [-225, -460], [-300, -490], [-460, -490], [-525, -455]] }, "state": "smouldering", "intensity": 0.7, "smoke": 0.5, "edge": 8 },
+        { "id": "burned-back", "shape": { "kind": "polygon", "points": [[-525, -455], [-460, -490], [-300, -490], [-225, -460], [-195, -570], [-320, -650], [-505, -630]] }, "state": "burned", "edge": 12 }
+      ]
+    },
+    {
       "id": "aftermath",
       "name": "Aftermath (the burned knoll and hill)",
       "wind": { "direction": 60, "speed": 2 },

@@ -33,6 +33,8 @@ export class PhysicsWorld {
   readonly R = RAPIER;
   world: RAPIER.World;
   private surfaces = new Map<number, Surface>();
+  /** Colliders the hose's water goes through (`passWater` boxes: a doorway). */
+  private passWater = new Set<number>();
   terrainHandle = -1;
   private sources: CollisionSource[] = [];
   private streamed = new Map<number, RAPIER.Collider>();
@@ -59,6 +61,7 @@ export class PhysicsWorld {
     this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     this.world.timestep = 1 / 60;
     this.surfaces.clear();
+    this.passWater.clear();
     this.streamed.clear();
     this.boundsColliders = [];
     this.terrain = null;
@@ -185,6 +188,7 @@ export class PhysicsWorld {
     if (!desc) return null;
     const c = this.world.createCollider(desc.setCollisionGroups(collisionGroups), parent);
     this.surfaces.set(c.handle, surface);
+    if (s.kind === 'box' && s.passWater) this.passWater.add(c.handle);
     return c;
   }
 
@@ -241,7 +245,7 @@ export class PhysicsWorld {
       groups(Group.PLAYER, Group.WORLD),
       undefined,
       undefined,
-      (c) => c.shape.type !== RAPIER.ShapeType.HeightField && this.surfaces.has(c.handle) && this.surfaces.get(c.handle) !== 'water',
+      (c) => c.shape.type !== RAPIER.ShapeType.HeightField && this.surfaces.has(c.handle) && this.surfaces.get(c.handle) !== 'water' && !this.passWater.has(c.handle),
     );
     return hit ? hit.timeOfImpact : null;
   }

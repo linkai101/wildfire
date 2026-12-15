@@ -29,7 +29,7 @@ import { Ridgelines } from './Ridgelines';
 import { Vegetation, type Clearance } from './Vegetation';
 import { Grass } from './Grass';
 import { GroundCover } from './GroundCover';
-import { clearRadiusOf, footingsOf, propTypes, treePropTypes } from './PropRegistry';
+import { clearCenterOf, clearRadiusOf, footingsOf, propTypes, treePropTypes } from './PropRegistry';
 import type { ScatterInstance } from './scatter';
 import { transformShape, type PropCollision } from '../physics/shapes';
 import { resampleSpline } from './HeightSampler';
@@ -170,7 +170,8 @@ export class World {
       // y in level data is an offset above the ground at (x, z), or under the lowest footing.
       const feet = def.footings ? Math.min(...footingsOf(def, p.params ?? {}, [x, z], p.rotationY, p.scale).map(([fx, fz]) => this.sampler.height(fx, fz))) : ground;
       const pos: [number, number, number] = [x, Math.min(ground, feet) + y, z];
-      clearances.push({ x, z, r: clearRadiusOf(def, p.params ?? {}, p.scale) });
+      const [cx, cz] = clearCenterOf(def, p.params ?? {}, [x, z], p.rotationY, p.scale);
+      clearances.push({ x: cx, z: cz, r: clearRadiusOf(def, p.params ?? {}, p.scale) });
       if (def.collision) {
         const c = def.collision(geo, p.params ?? {});
         this.staticCollision.push({ surface: c.surface, shapes: c.shapes.map((s) => transformShape(s, pos, p.rotationY, p.scale)) });

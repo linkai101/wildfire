@@ -81,7 +81,17 @@ export function unlocked(order: string[], save: CampaignSave, unlockAll: boolean
 /** What the menu and the title card need to number a scene. */
 export interface Chaptered {
   id: string;
-  kind: 'mission' | 'scene';
+  kind: 'mission' | 'scene' | 'extra';
+}
+
+/** The scenes of the story, in order (extras left out: they are not progress). */
+export function storyOrder(scenes: Chaptered[]): string[] {
+  return scenes.filter((s) => s.kind !== 'extra').map((s) => s.id);
+}
+
+/** What the menu and the title card say over a scene's title: "Chapter One", "Extra", or null (a prologue). */
+export function sceneLabel(kind: Chaptered['kind'], chapter: number | null): string | null {
+  return kind === 'extra' ? 'Extra' : chapterLabel(chapter);
 }
 
 /** Each scene's chapter number, in campaign order: missions counted 1, 2, 3…; other scenes (a prologue) none. */

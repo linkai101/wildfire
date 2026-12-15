@@ -1,0 +1,8 @@
+{
+  "id": "fire-on-the-hill",
+  "title": "Fire on the Hill",
+  "kind": "extra",
+  "pace": 2.4,
+  "setup": {"preset": "smokeOrange", "fire": "camp-blaze", "engine": "engine_staging"},
+  "waypoints": [{"at": [-396.5, -166], "type": "end", "look": [-398, 6, -263]}]
+}

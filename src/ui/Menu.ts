@@ -21,7 +21,6 @@ import { config } from '../config';
 import { applyQuality, matchesQuality, resolveQuality, type QualityLevel } from '../core/quality';
 import type { Input } from '../core/Input';
 import type { ContextToken } from '../core/InputContexts';
-import { chapterLabel } from '../story/campaign';
 
 const KEY = 'wildfire.settings.v1';
 
@@ -70,8 +69,12 @@ const CONTROLS: [string[], string][] = [
 export interface MenuScene {
   id: string;
   title: string;
-  /** Its chapter number, or null (a prologue). */
+  /** Its chapter number, or null (a prologue, an extra). */
   chapter: number | null;
+  /** Over its title: "Chapter One", "Extra", or null. */
+  label: string | null;
+  /** Outside the story: listed after it, set a little apart. */
+  extra: boolean;
   done: boolean;
   /** Being played now. */
   playing: boolean;
@@ -82,6 +85,8 @@ export interface MenuContinue {
   id: string;
   title: string;
   chapter: number | null;
+  label: string | null;
+  extra: boolean;
   /** Nothing played yet: it reads "Begin". */
   fresh: boolean;
 }
@@ -167,6 +172,7 @@ export class Menu {
         .wf-menu .chapters .mark{font-size:18px;font-weight:400;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
         .wf-menu .chapters .mark.done{color:#b9dcb0}
         .wf-menu .chapters .mark.playing{color:#f2b46f}
+        .wf-menu .chapters li.extras{margin-top:8px;padding-top:12px;border-top:1px solid rgba(246,231,207,.12)}
         .wf-menu .controls{display:grid;grid-template-columns:max-content 1fr;gap:9px 16px;align-items:center;font-size:18px}
         .wf-menu .keys{display:inline-flex;gap:4px}
         .wf-menu kbd{font:inherit;font-size:15px;font-weight:700;color:#2a1d24;background:#f2b46f;border-radius:2px;
@@ -336,13 +342,15 @@ export class Menu {
       this.nav.append(b);
     });
     this.chapters.innerHTML = '';
-    for (const s of this.list) {
+    this.list.forEach((s, i) => {
       const li = document.createElement('li');
+      // The extras, after the story, set apart by a rule.
+      if (s.extra && i > 0 && !this.list[i - 1].extra) li.className = 'extras';
       const b = document.createElement('button');
       if (s.playing) b.className = 'playing';
       const num = s.chapter === null ? '—' : String(s.chapter).padStart(2, '0');
       const mark = s.playing ? 'playing' : s.done ? 'done' : '';
-      b.innerHTML = `<span class="num">${num}</span><span class="t"><b>${esc(s.title)}</b>${s.chapter === null ? '' : `<span>${esc(chapterLabel(s.chapter)!)}</span>`}</span>` +
+      b.innerHTML = `<span class="num">${num}</span><span class="t"><b>${esc(s.title)}</b>${s.label === null ? '' : `<span>${esc(s.label)}</span>`}</span>` +
         `<span class="mark ${mark}">${mark === 'playing' ? 'Playing' : mark === 'done' ? 'Done' : ''}</span>`;
       b.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -351,7 +359,7 @@ export class Menu {
       });
       li.append(b);
       this.chapters.append(li);
-    }
+    });
     this.showPanel();
   }
 
@@ -383,4 +391,4 @@ export class Menu {
 }
 
 /** "Chapter One · Orientation", or the title alone. */
-const named = (s: { title: string; chapter: number | null }) => [chapterLabel(s.chapter), s.title].filter(Boolean).join(' · ');
+const named = (s: { title: string; label: string | null }) => [s.label, s.title].filter(Boolean).join(' · ');

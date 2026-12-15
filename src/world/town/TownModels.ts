@@ -14,7 +14,7 @@
  * share one textured material and still merge into chunked meshes. A sign is
  * its plate set on the pack's post (config.town.signs).
  */
-import { BufferAttribute, BufferGeometry, CanvasTexture, Color, ImageLoader, LoadingManager, Mesh, SRGBColorSpace, Vector3, type Material, type MeshStandardMaterial, type Texture } from 'three';
+import { Box3, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, ImageLoader, LoadingManager, Matrix4, Mesh, SRGBColorSpace, Vector3, type Object3D, type Material, type MeshStandardMaterial, type Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { config } from '../../config';
@@ -77,6 +77,7 @@ export function loadTownModels(base = `${import.meta.env.BASE_URL}models/town/`)
             const [across, up] = config.town.logCabin.grow;
             group.scale.set(across, up, across);
             group.rotation.y = config.town.logCabin.turn;
+            cabinDoor(group);
             library.set(name, bake(name, group, config.town.logCabin.scale, pixels, null, cabinPaint));
             return;
           }
@@ -225,10 +226,47 @@ function cabinLoader(): FBXLoader {
   return new FBXLoader(manager);
 }
 
+/**
+ * The log cabin's front door (config.town.logCabin.door): left shut, swung open into the cabin on its hinge (the
+ * door's right edge, seen from outside, at the wall's inner face: its handle is on the left) by `doorSwing` degrees,
+ * or taken out of its doorway.
+ */
+function cabinDoor(group: Object3D): void {
+  const c = config.town.logCabin;
+  if (c.door === 'shut') return;
+  let door: Mesh | null = null;
+  group.traverse((o) => {
+    if (o instanceof Mesh && /door/i.test(o.name)) door = o;
+  });
+  if (!door) return;
+  const d = door as Mesh;
+  // Seen through the doorway: a plank floor inside the walls (the model has none). Its pad keeps the grass out (build-world.ts).
+  const [fw, fd, fy] = c.floor;
+  const floor = new Mesh(new BoxGeometry(fw, 2, fd).translate(0, fy - 1, 0));
+  floor.name = 'cabin_floor';
+  group.add(floor);
+  if (c.door === 'none') return void d.removeFromParent();
+  group.updateMatrixWorld(true);
+  const box = new Box3().setFromObject(d);
+  const hinge = new Vector3(box.max.x, 0, box.min.z);
+  // Into the group's own space: the door's place, swung about the hinge, the group's own transform undone.
+  const swing = new Matrix4()
+    .makeTranslation(hinge.x, 0, hinge.z)
+    .multiply(new Matrix4().makeRotationY((-c.doorSwing * Math.PI) / 180))
+    .multiply(new Matrix4().makeTranslation(-hinge.x, 0, -hinge.z));
+  const m = group.matrixWorld.clone().invert().multiply(swing).multiply(d.matrixWorld);
+  d.geometry = (d.geometry as BufferGeometry).clone().applyMatrix4(m);
+  d.removeFromParent();
+  d.position.set(0, 0, 0);
+  d.rotation.set(0, 0, 0);
+  d.scale.set(1, 1, 1);
+  group.add(d);
+}
+
 /** The log cabin's flat colour for a triangle: by mesh (door, windows), else by where its UVs fall in the texture's layout. */
 function cabinPaint(mesh: string, u: number, v: number, out: Color): Color {
   const c = config.town.logCabin;
-  const part = /door/i.test(mesh) ? 'door' : /window/i.test(mesh) ? 'window' : (c.regions.find((r) => u >= r.box[0] && v >= r.box[1] && u <= r.box[2] && v <= r.box[3])?.part ?? 'logs');
+  const part = /door/i.test(mesh) ? 'door' : /window/i.test(mesh) ? 'window' : /floor/i.test(mesh) ? 'planks' : (c.regions.find((r) => u >= r.box[0] && v >= r.box[1] && u <= r.box[2] && v <= r.box[3])?.part ?? 'logs');
   return out.set(c.colors[part] ?? c.colors.logs).convertSRGBToLinear();
 }
 

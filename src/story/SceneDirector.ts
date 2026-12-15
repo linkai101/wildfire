@@ -20,7 +20,7 @@ import { Subtitles } from '../ui/Subtitles';
 import { TitleCard } from '../ui/TitleCard';
 import { resampleSpline, type HeightSampler } from '../world/HeightSampler';
 import type { Level, LevelMarker } from '../world/levelTypes';
-import { begin, chapterLabel, chapterNumbers, complete, loadSave, writeSave, type CampaignSave, type FlagValue } from './campaign';
+import { begin, chapterNumbers, complete, sceneLabel, loadSave, writeSave, type CampaignSave, type FlagValue } from './campaign';
 import { PathTrack, type Vec2 } from './pathProgress';
 import { FreeWatch } from './freeWatch';
 import { HintMarker } from './HintMarker';
@@ -184,7 +184,8 @@ export class SceneDirector {
     this.def = def;
     this.trial = trial;
     this.time = 0;
-    if (!trial) {
+    // An extra is outside the story: it is never where the campaign stands.
+    if (!trial && def.kind !== 'extra') {
       this.save = begin(this.save, def.id);
       writeSave(localStorage, this.save);
     }
@@ -194,7 +195,7 @@ export class SceneDirector {
       // Straight on from pages, the screen of them is still holding and fading out: the title and the radio wait for it.
       const p = config.story.pages;
       const lead = this.pageScreen.covering ? p.outHold + p.out : 0;
-      this.card.play(def.title, lead, chapterLabel(chapterNumbers(scenes).get(def.id) ?? null));
+      this.card.play(def.title, lead, sceneLabel(def.kind, chapterNumbers(scenes).get(def.id) ?? null));
       // The radio waits while the title shows, and comes in as it fades.
       const c = config.story.titleCard;
       this.radio.hold(lead + c.delay + c.fadeIn + c.hold);
@@ -291,8 +292,8 @@ export class SceneDirector {
     return r;
   }
 
-  /** End the scene being played, leaving the game as it is (no fade). */
-  private stop(): void {
+  /** End the scene being played, leaving the game as it is (no fade); `keepTitle`: its title card plays out. */
+  private stop(keepTitle = false): void {
     this.run = null;
     this.def = null;
     this.radio.clear();
@@ -304,7 +305,7 @@ export class SceneDirector {
     this.deps.input.mute([]);
     this.stillLeft = 0;
     this.deps.rig.lookHeld = false;
-    this.card.clear();
+    if (!keepTitle) this.card.clear();
     this.setHint(null);
   }
 
@@ -358,11 +359,12 @@ export class SceneDirector {
   private complete(): void {
     const def = this.def;
     if (!def) return;
-    if (!this.trial) {
+    if (!this.trial && def.kind !== 'extra') {
       this.save = complete(this.save, sceneOrder, def.id);
       writeSave(localStorage, this.save);
     }
-    this.stop();
+    // A scene can end while its title still shows (an extra that only sets the world up): let the title finish.
+    this.stop(true);
     // What its end says follows: that scene straight on from here, or after a fade; or nothing (free roam).
     const n = def.file?.waypoints.at(-1)?.next;
     const next = this.trial || !n ? undefined : sceneById(n.scene);

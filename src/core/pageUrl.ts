@@ -11,7 +11,7 @@ import { biomes } from '../art/palette';
 import { config } from '../config';
 import { fireScenes } from '../fire/fireScenes';
 import { FREE_ROAM } from '../story/campaign';
-import { sceneOrder } from '../story/scenes';
+import { sceneIds } from '../story/scenes';
 import { cleanQuery, numbers, oneOf, type QueryRules } from './query';
 
 /** What the game reads from the query, and the values it takes (`dev`: the dev server's too, such as ?edit). */
@@ -27,9 +27,9 @@ export function queryRules(dev: boolean): QueryRules {
     debug: oneOf(['', '1', 'true']),
     fire: oneOf(fireScenes.map((s) => s.id)),
     engine: oneOf(spots),
-    scene: oneOf([...sceneOrder, FREE_ROAM]),
+    scene: oneOf([...sceneIds, FREE_ROAM]),
   };
-  if (dev) rules.edit = (v) => v === '' || sceneOrder.includes(v);
+  if (dev) rules.edit = (v) => v === '' || sceneIds.includes(v);
   return rules;
 }
 

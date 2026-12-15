@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { config } from '../src/config';
-import { FREE_ROAM, SAVE_KEY, chapterLabel, chapterNumbers, complete, emptySave, loadSave, pickScene, unlocked, writeSave } from '../src/story/campaign';
+import { FREE_ROAM, SAVE_KEY, chapterLabel, chapterNumbers, complete, emptySave, loadSave, pickScene, sceneLabel, storyOrder, unlocked, writeSave } from '../src/story/campaign';
 import { buildRoute } from '../src/story/guide';
 import { PathTrack, type Vec2 } from '../src/story/pathProgress';
 import { RadioQueue, type Conversation } from '../src/story/radio';
 import { PageReader } from '../src/story/pages';
 import { arriveFade, edgePointer, mote, moteCount, type SceneHint } from '../src/story/hints';
 import type { SceneContext, SceneMarker, WorldChange } from '../src/story/scene';
-import { sceneOrder, scenes } from '../src/story/scenes';
+import { extraScenes, sceneIds, sceneOrder, scenes } from '../src/story/scenes';
 import { sceneFiles } from '../src/story/scenes';
 import { edgeDistance, followOn, formatScene, sceneTalks, validateScene, type SceneFile, type Talk, type Waypoint } from '../src/story/sceneFile';
 import { ScriptRun, sceneFromFile, worldBefore } from '../src/story/sceneScript';
@@ -355,6 +355,23 @@ describe('campaign progress', () => {
     expect(real.get('orientation')).toBe(1);
   });
 
+  it('keeps extras out of the story: not numbered, not in its order, labelled "Extra"', () => {
+    const list = [
+      { id: 'a', kind: 'mission' as const },
+      { id: 'x', kind: 'extra' as const },
+      { id: 'b', kind: 'mission' as const },
+    ];
+    expect(storyOrder(list)).toEqual(['a', 'b']);
+    expect([...chapterNumbers(list)]).toEqual([['a', 1], ['x', null], ['b', 2]]);
+    expect(sceneLabel('extra', null)).toBe('Extra');
+    expect(sceneLabel('mission', 2)).toBe('Chapter Two');
+    expect(sceneLabel('scene', null)).toBeNull();
+    // The real list: the extras after the story, and none of them progress.
+    expect(sceneIds).toEqual([...sceneOrder, ...extraScenes]);
+    expect(extraScenes).toContain('fire-on-the-hill');
+    expect(sceneOrder).not.toContain('fire-on-the-hill');
+  });
+
   const order = ['a', 'b', 'c'];
   const store = () => {
     const m = new Map<string, string>();
@@ -403,7 +420,7 @@ describe('campaign progress', () => {
   });
 
   it('lists every scene once', () => {
-    expect(new Set(sceneOrder).size).toBe(scenes.length);
+    expect(new Set(sceneIds).size).toBe(scenes.length);
   });
 });
 
@@ -1434,5 +1451,47 @@ describe('the Prologue and Orientation', () => {
 
   it('says all of Hank’s lines in person', () => {
     for (const t of sceneTalks(orientation)) expect(t.talk.inPerson, t.talk.name).toBe(true);
+  });
+});
+
+describe('Fire on the Hill (an extra)', () => {
+  const hill = sceneFiles.find((f) => f.id === 'fire-on-the-hill')!;
+  const blaze = fireScenes.find((f) => f.id === 'camp-blaze')!;
+  const start = hill.waypoints[0].at;
+  const area = (id: string) => blaze.areas.find((a) => a.id === id)!;
+  const centre = (id: string): Vec2 => {
+    const s = area(id).shape;
+    if (s.kind === 'circle') return s.center as Vec2;
+    const pts = s.points as Vec2[];
+    return [pts.reduce((t, p) => t + p[0], 0) / pts.length, pts.reduce((t, p) => t + p[1], 0) / pts.length];
+  };
+  const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+  it('sets up a smoky sky, the camp ablaze and the engine, then leaves the player free', () => {
+    expect(hill.kind).toBe('extra');
+    expect(hill.setup).toEqual({ preset: 'smokeOrange', fire: 'camp-blaze', engine: 'engine_staging' });
+    const { ctx, log, run } = fakeContext();
+    run(new ScriptRun(ctx, hill), 2);
+    expect(log.completed).toBe(true);
+    expect(log.placed[0]).toEqual(start);
+    expect(log.world[0]).toMatchObject(hill.setup!);
+  });
+
+  it('burns the landing cabin and the hill above it, with burned ground behind', () => {
+    expect(area('landing-cabin').state).toBe('burning');
+    expect(area('hill').state).toBe('burning');
+    expect(area('burned-back').state).toBe('burned');
+    // Behind: the burned ground lies past the burning hill, seen from the start.
+    expect(dist(start, centre('burned-back'))).toBeGreaterThan(dist(start, centre('hill')) + 100);
+  });
+
+  it('starts in the Fire Camp beside the engine, clear of the fire', () => {
+    const camp = worldDoc.areas.find((a) => a.id === 'fire-camp')!;
+    expect(Math.max(Math.abs(start[0] - camp.center![0]), Math.abs(start[1] - camp.center![1]))).toBeLessThan(camp.size / 2);
+    const spot = marker('engine_staging').position;
+    const d = dist(start, [spot[0], spot[2]]);
+    expect(d).toBeGreaterThan(config.vehicles.fireEngine.bodyWidth / 2 + 1);
+    expect(d).toBeLessThan(10);
+    for (const a of blaze.areas.filter((q) => q.state === 'burning')) expect(dist(start, centre(a.id)), a.id).toBeGreaterThan(40);
   });
 });

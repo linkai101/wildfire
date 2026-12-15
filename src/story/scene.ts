@@ -8,7 +8,7 @@ import type { FlagValue } from './campaign';
 import type { SceneHint } from './hints';
 import type { RadioQueue } from './radio';
 import type { PageReader } from './pages';
-import type { SceneFile, WorldState } from './sceneFile';
+import type { SceneFile, SceneKind, WorldState } from './sceneFile';
 
 export type Vec3 = [number, number, number];
 
@@ -104,7 +104,7 @@ export interface SceneDef {
   id: string;
   /** Shown on the title card and in the menu. */
   title: string;
-  kind: 'mission' | 'scene';
+  kind: SceneKind;
   /** The scene file it plays (src/data/scenes/), if it is one. */
   file?: SceneFile;
   create(ctx: SceneContext, start?: SceneStart): SceneRun;

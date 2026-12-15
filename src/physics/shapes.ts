@@ -8,7 +8,8 @@ import type { HeightSampler } from '../world/HeightSampler';
 export type Surface = 'grass' | 'dirt' | 'gravel' | 'paved' | 'rock' | 'wood' | 'water';
 
 export type ColliderShape =
-  | { kind: 'box'; center: [number, number, number]; half: [number, number, number]; rotY?: number }
+  /** `passWater`: the hose's water goes through it (a doorway the player cannot walk through). */
+  | { kind: 'box'; center: [number, number, number]; half: [number, number, number]; rotY?: number; passWater?: boolean }
   | { kind: 'cylinder'; center: [number, number, number]; radius: number; halfHeight: number }
   | { kind: 'ball'; center: [number, number, number]; radius: number }
   /** Convex hull of the given points (x,y,z triples). */
@@ -73,7 +74,7 @@ export function transformShape(s: ColliderShape, pos: [number, number, number], 
   ];
   switch (s.kind) {
     case 'box':
-      return { kind: 'box', center: tp(s.center), half: [s.half[0] * scale, s.half[1] * scale, s.half[2] * scale], rotY: (s.rotY ?? 0) + rotY };
+      return { kind: 'box', center: tp(s.center), half: [s.half[0] * scale, s.half[1] * scale, s.half[2] * scale], rotY: (s.rotY ?? 0) + rotY, ...(s.passWater ? { passWater: true } : {}) };
     case 'cylinder':
       return { kind: 'cylinder', center: tp(s.center), radius: s.radius * scale, halfHeight: s.halfHeight * scale };
     case 'ball':

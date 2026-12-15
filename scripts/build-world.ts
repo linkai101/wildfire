@@ -442,6 +442,12 @@ const LANDING_CABIN: Vec2 = [-417, -240];
  */
 const ENGINE_LANDING: Vec2 = [-388, -247];
 const ENGINE_LAKE: Vec2 = [-260, -28];
+/**
+ * Up the fire road short of the landing, nose to the fire site (the extra "Fire on the Hill",
+ * src/data/scenes/fire-on-the-hill.json, starts here with the player beside it, `STAGING_PLAYER`).
+ */
+const ENGINE_STAGING: Vec2 = [-402, -168];
+const STAGING_PLAYER: Vec2 = [-396.5, -166];
 /** The landing's level ground, under the turnaround and the landing cabin. */
 const LANDING_PAD = { center: [-404, -242] as Vec2, radius: 40, falloff: 0.35, height: 9 };
 /** The knoll the fire site stands on, just north of the landing. */
@@ -462,6 +468,8 @@ const LAKE_PULLOUT: Vec2[] = [[-291, -24], [-291, -6]];
 const LAKE_DOCK = { at: [-285.3, -15] as Vec2, length: 18, pileDepth: 3 };
 const LAKE_GAUGE = { at: [-267.6, -13.3] as Vec2, height: 2.8, stain: 1.85 };
 /** The cabin's yard: a bare dirt pad off its front (east) wall, which the drive comes into. */
+/** The bare pad under each log cabin (m square): its floor's footprint (config.town.logCabin.floor, grown). */
+const CABIN_FLOOR = 6.6;
 const CABIN_YARD: Vec2[] = [[-441.5, -160.5], [-441.5, -148]];
 /**
  * The dried lakebed, all round between the old shore and the water (offsets inward, from the old shoreline;
@@ -501,6 +509,10 @@ function fireCamp() {
     path('turnaround', loop, 5, 'gravel', { look: 'stony' }),
     path('cabin_yard', CABIN_YARD, 12, 'dirt', { look: 'yard' }),
     path('cabin_drive', [[-438, -153], [-425, -152.5], [-404, -150]], WIDTH.track, 'dirt', { look: 'grassy' }),
+    // Under each log cabin, so no grass grows up through its floor (seen through its open door, config.town.logCabin.door).
+    ...([['cabin_floor', CABIN], ['landing_cabin_floor', LANDING_CABIN]] as [string, Vec2][]).map(([id, at]) =>
+      path(id, [[at[0] - CABIN_FLOOR / 2, at[1]], [at[0] + CABIN_FLOOR / 2, at[1]]], CABIN_FLOOR, 'dirt', { look: 'yard', markings: false }),
+    ),
     path('lake_road', LAKE_ROAD, WIDTH.lakeRoad, 'dirt', { smooth: LAKE_ROAD_SMOOTH, look: 'grassy' }),
     path('lake_pullout', LAKE_PULLOUT, 11, 'dirt', { look: 'yard' }),
   ];
@@ -536,6 +548,7 @@ function fireCamp() {
     spawn('camp_spawn', [-392, 100], [-404, 60]),
     vehicleSpot('engine_landing', ENGINE_LANDING, [ENGINE_LANDING[0], FIRE_SITE[1]]),
     vehicleSpot('engine_lake', ENGINE_LAKE, [ENGINE_LAKE[0] - 10, ENGINE_LAKE[1]]),
+    vehicleSpot('engine_staging', ENGINE_STAGING, [-400.5, -200]),
   ];
   const views = [
     view('junction', [-380, 112], [-405, 40]),
@@ -551,6 +564,8 @@ function fireCamp() {
     // The fire engine parked at each spot (the view opens with ?engine=).
     { ...view('engine_landing', [-377, -239], ENGINE_LANDING), engine: 'engine_landing' },
     { ...view('engine_lake', [-273, -36], ENGINE_LAKE), engine: 'engine_lake' },
+    // Where "Fire on the Hill" starts: beside the engine, looking up the road to the fire.
+    { ...view('engine_staging', STAGING_PLAYER, FIRE_SITE), engine: 'engine_staging' },
   ];
   const triggers = [
     { id: 'fire_site', shape: 'sphere', position: [FIRE_SITE[0], 1, FIRE_SITE[1]], size: [14], tags: ['fireSite'] },

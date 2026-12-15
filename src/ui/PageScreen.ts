@@ -54,7 +54,7 @@ export class PageScreen {
       .page-screen .opt{font-family:var(--font-text);font-size:22px;line-height:1.3;padding:4px 32px 5px 12px;white-space:nowrap;transition:background-color .15s ease;
         clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%)}
       .page-screen .opt.on{background:${c.accent};color:#2a1d24}
-      .page-screen .keys{position:absolute;left:28px;bottom:24px;font-size:19px;font-weight:400;letter-spacing:.16em;text-transform:uppercase;
+      .page-screen .keys{position:absolute;left:50%;transform:translateX(-50%);bottom:${config.ui.dock.bottom}%;white-space:nowrap;font-size:19px;font-weight:400;letter-spacing:.16em;text-transform:uppercase;
         display:flex;align-items:center;gap:10px;opacity:0;transition:opacity .4s ease}
       .page-screen .keys.ready{opacity:.75}
       .page-screen kbd{font:inherit;font-size:14px;letter-spacing:.04em;color:#2a1d24;background:${c.accent};border-radius:2px;padding:2px 6px}

@@ -21,6 +21,10 @@
  * Its end says what follows (`next`): the scene to go on to, straight on from
  * where the player is or after a fade; with none, free roam.
  *
+ * Its `kind`: a `mission` (numbered as a chapter), a `scene` (in the story,
+ * not numbered: the prologue) or an `extra` (outside the story: listed after
+ * it in the menus, never saved as progress; free roam in a world it sets up).
+ *
  * A waypoint can show pages first (`pages`: words on a field of colour, the
  * world out of sight, src/story/pages.ts): a prologue. A conversation can be
  * said in person (`inPerson`: no radio on screen), by someone stood in the
@@ -36,7 +40,7 @@ export interface SceneFile {
   id: string;
   /** Shown on the title card and in the menu. */
   title: string;
-  kind: 'mission' | 'scene';
+  kind: SceneKind;
   /** A level path the legs follow (where both their waypoints are on it). */
   path?: string;
   /** The guided walking pace (m/s, before the slope's effect). */
@@ -45,6 +49,10 @@ export interface SceneFile {
   setup?: WorldState;
   waypoints: Waypoint[];
 }
+
+/** A mission (a numbered chapter), a scene in the story (not numbered), or an extra (outside the story). */
+export type SceneKind = 'mission' | 'scene' | 'extra';
+export const SCENE_KINDS: SceneKind[] = ['mission', 'scene', 'extra'];
 
 /**
  * What follows a scene, said at its end (the last waypoint's `next`): the scene to go on to, and how.
@@ -207,7 +215,7 @@ export function validateScene(f: SceneFile, world: WorldRefs = {}): string[] {
   if (!f || typeof f !== 'object') return ['scene: not an object'];
   if (!/^[a-z0-9][a-z0-9-_]*$/.test(f.id ?? '')) err('id', 'lowercase letters, digits, - and _ only');
   if (!f.title?.trim()) err('title', 'missing');
-  if (f.kind !== 'mission' && f.kind !== 'scene') err('kind', 'mission or scene');
+  if (!SCENE_KINDS.includes(f.kind)) err('kind', SCENE_KINDS.join(', '));
   const { minPace, maxPace } = config.story.guide;
   if (!isNum(f.pace) || f.pace < minPace || f.pace > maxPace) err('pace', `${minPace} to ${maxPace} m/s (a walk is ${config.player.walkSpeed})`);
   if (f.path !== undefined && world.paths && !world.paths.has(f.path)) err('path', `no path "${f.path}"`);
