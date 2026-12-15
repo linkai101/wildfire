@@ -721,6 +721,36 @@ function pick(weights: Record<string, number>): string {
   return Object.keys(weights)[0];
 }
 const model = (id: string, name: string, at: Vec2, rot: number, scale = 1) => ({ id, type: 'model', position: [r1(at[0]), 0, r1(at[1])], rotationY: r3(rot), scale: r3(scale), params: { model: name } });
+/** A decoration (christmas pack): `up` m above the ground, placed to the millimetre (a wreath hangs flush on a wall). */
+const deco = (id: string, name: string, at: Vec2, rot: number, up = 0) => ({ id, type: 'model', position: [r3(at[0]), r3(up), r3(at[1])], rotationY: r3(rot), scale: 1, params: { model: name } });
+/** The Christmas tree: its pot and ornaments, and its boughs (two models of one file, at the same spot). */
+const xmasTree = (id: string, at: Vec2, rot: number, up = 0) => [deco(id, 'xmas_tree', at, rot, up), deco(`${id}_boughs`, 'xmas_tree_boughs', at, rot, up)];
+/**
+ * The fire station's decorations, in station space (FIRE_STATION; +Z toward Main Street). Wall things hang with
+ * their back on the face named (their origin is on their back, at the bottom).
+ */
+const STATION_DECOR = {
+  /** Wreaths on the three piers of the hall's front, `up` m to their bottom, just proud of the quoins. */
+  pierWreaths: { x: [-0.82, 5.75, 12.33], up: 2.6, z: 8.56 },
+  /** Garland along each bay door's casing header: pieces `step` m apart, on its face, hanging a little below it. */
+  garland: { step: 0.98, pieces: 5, z: 8.67, up: 4.38 },
+  /** A wreath on the quarters' front door. */
+  doorWreath: { x: -3.9, z: 6.72, up: 1.2 },
+  /** The tree in the empty bay's front corner (by the party wall), seen through the open door; presents under it. */
+  tree: { at: [-0.33, 7.28] as Vec2, rot: 0.3 },
+  gifts: [['xmas_gift_red', 0.45, 6.85, 0.4], ['xmas_gift_green', -0.95, 6.35, -0.2], ['xmas_gift_blue', 0.15, 6.2, 1.1]] as [string, number, number, number][],
+  /** The crew's stockings on the party wall past the notice board. */
+  stockings: { x: -1.17, z: [3.0, 3.55, 4.1], up: 1.25 },
+  /** Cookies and milk on the workbench. */
+  cookies: { at: [9.2, -7.8] as Vec2, up: 0.95 },
+};
+/** Main Street's lamps: a wreath on each pole, facing the road, `up` m to its bottom, `out` m from the pole's centre. */
+const LAMP_WREATH = { up: 2.4, out: 0.13 };
+/**
+ * The church's tree, beside its front corner on the west (the lawn in front is too shallow, Main Street's sidewalk
+ * close): `beside` m out from its west side, `back` m behind its front, presents on the street side of it.
+ */
+const CHURCH_TREE = { beside: 2.5, back: 1.3, gifts: [['xmas_gift_blue', 0.7, 0.9, 0.3], ['xmas_gift_red', -0.6, 1.0, -0.5]] as [string, number, number, number][] };
 
 function inPolygon(poly: Vec2[], x: number, z: number): boolean {
   let inside = false;
@@ -838,6 +868,13 @@ function town(sampler: { height(x: number, z: number): number }, kaykitScale: nu
   landModel('barn', 'barn', BARN, 0, 1.6);
   // Beside the fire station's yard: the church facing Main Street, the town's water tower behind the yard's back fence.
   landModel('church', 'church', CHURCH, 0, 1.6);
+  {
+    // The church's tree on its front lawn, presents under it.
+    const b = modelBox('church', kaykitScale);
+    const t: Vec2 = [CHURCH[0] + b.min[0] * 1.6 - CHURCH_TREE.beside, CHURCH[1] + b.max[2] * 1.6 - CHURCH_TREE.back];
+    props.push(...xmasTree('church_tree', t, 0.8));
+    CHURCH_TREE.gifts.forEach(([name, dx, dz, rot], i) => props.push(deco(`church_gift_${i + 1}`, name, [t[0] + dx, t[1] + dz], rot)));
+  }
   landModel('water_tower', 'watertower', WATER_TOWER, 0.4, 2.6);
   land('trailer', 'trailer', [BARN[0] + 22, BARN[1] + 6], -0.35, 9, 2.6, { label: 'Trailer' });
 
@@ -1018,7 +1055,12 @@ function town(sampler: { height(x: number, z: number): number }, kaykitScale: nu
       for (let s = 6; s < wk.length - 4; s += 22) {
         const p = wk.at(s);
         const c = at(p, side, mainHalf + 0.55);
-        if (clearOf(c, 1.5, 'main_street')) put('streetlight', c, lampYaw(-p.tz * side, p.tx * side));
+        if (clearOf(c, 1.5, 'main_street')) {
+          put('streetlight', c, lampYaw(-p.tz * side, p.tx * side));
+          // A wreath on the pole, facing the road.
+          const nx = p.tz * side, nz = -p.tx * side;
+          furniture.push(deco(`lamp_wreath_${String(fN).padStart(3, '0')}`, 'xmas_wreath', [c[0] + nx * LAMP_WREATH.out, c[1] + nz * LAMP_WREATH.out], facing(nx, nz), LAMP_WREATH.up));
+        }
       }
       const [x0, x1] = side > 0 ? STRIP.south : STRIP.north;
       for (let s = 0; s < wk.length; s += 1) {
@@ -1136,6 +1178,17 @@ function town(sampler: { height(x: number, z: number): number }, kaykitScale: nu
     // Out front: the flag and the station's sign on the lawn by the quarters.
     prop('station_flag', 'flagpole', st(FH.wing.x0 + 1.4, FH.halfD + 3.2));
     prop('station_sign', 'stationSign', st(FH.wing.x0 + 5.0, FH.halfD + 3.6));
+    // Decorated for Christmas (STATION_DECOR), though nobody expects snow.
+    const D = STATION_DECOR, floor = config.buildings.firehouse.slabTop;
+    D.pierWreaths.x.forEach((x, i) => yard.push(deco(`station_wreath_${i + 1}`, 'xmas_wreath', st(x, D.pierWreaths.z), 0, D.pierWreaths.up)));
+    FH.doors.forEach((d, i) => {
+      for (let k = 0; k < D.garland.pieces; k++) yard.push(deco(`station_garland_${i + 1}_${k + 1}`, 'xmas_garland', st(d.x + (k - (D.garland.pieces - 1) / 2) * D.garland.step, D.garland.z), 0, D.garland.up));
+    });
+    yard.push(deco('station_door_wreath', 'xmas_wreath', st(D.doorWreath.x, D.doorWreath.z), 0, config.buildings.plinthHeight + D.doorWreath.up));
+    yard.push(...xmasTree('station_tree', st(...D.tree.at), D.tree.rot, floor));
+    D.gifts.forEach(([name, x, z, rot], i) => yard.push(deco(`station_gift_${i + 1}`, name, st(x, z), rot, floor)));
+    D.stockings.z.forEach((z, i) => yard.push(deco(`station_stocking_${i + 1}`, 'xmas_stocking', st(D.stockings.x, z), facing(1, 0), floor + D.stockings.up)));
+    yard.push(deco('station_cookies', 'xmas_cookies', st(...D.cookies.at), 0, floor + D.cookies.up));
   }
   props.push(...yard);
   const engineHome = st(FH.engine.x, FH.engine.z);

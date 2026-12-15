@@ -18,7 +18,7 @@ import { Box3, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Colo
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { config } from '../../config';
-import { CARTOON_ATLAS, CARTOON_TURN, CARTOON_UNITS_PER_METRE, isCartoonPack, isTexturedPack, SIGN_POST, townModelFile, townModels, townModelTexture } from './townManifest';
+import { CARTOON_ATLAS, CARTOON_TURN, CARTOON_UNITS_PER_METRE, CHRISTMAS_IMAGES, isCartoonPack, isTexturedPack, keepsPart, SIGN_POST, townModelFile, townModels, townModelTexture } from './townManifest';
 
 export interface TownModel {
   name: string;
@@ -58,6 +58,12 @@ export function loadTownModels(base = `${import.meta.env.BASE_URL}models/town/`)
     const textured = new Map<string, TexturedPart[]>();
     let post: Promise<TexturedPart[]> | null = null;
     const images = new ImageLoader();
+    // Cut-out models' own images (the christmas tree's boughs and bark), loaded once each.
+    const ownImages = new Map<string, Promise<HTMLImageElement>>();
+    const ownImage = (file: string) => {
+      if (!ownImages.has(file)) ownImages.set(file, images.loadAsync(`${base}${file}`));
+      return ownImages.get(file)!;
+    };
     await Promise.all(
       Object.entries(townModels).map(async ([name, def]) => {
         try {
@@ -84,7 +90,18 @@ export function loadTownModels(base = `${import.meta.env.BASE_URL}models/town/`)
           if (isCartoonPack(def.pack)) {
             const group = await fbx.loadAsync(`${base}${townModelFile(name)}`);
             group.rotation.y = CARTOON_TURN;
-            library.set(name, bake(name, group, 1 / CARTOON_UNITS_PER_METRE, pixels, atlases.get(def.pack) ?? null));
+            if (def.cutout) {
+              // Drawn through the town atlas with the mesh's own image (leaf cards, cut out by their alpha).
+              group.scale.setScalar(1 / CARTOON_UNITS_PER_METRE);
+              const palette = atlases.get(def.pack) as HTMLImageElement | null;
+              const imageFor = async (mesh: string) => {
+                const key = Object.keys(CHRISTMAS_IMAGES).find((k) => mesh.endsWith(k));
+                return key ? ownImage(CHRISTMAS_IMAGES[key]) : palette;
+              };
+              textured.set(name, await cutoutParts(name, group, imageFor));
+              return;
+            }
+            library.set(name, bake(name, group, 1 / CARTOON_UNITS_PER_METRE, pixels, atlases.get(def.pack) ?? null, undefined, { keep: (mesh) => keepsPart(name, mesh), ground: !def.parts }));
             return;
           }
           const gltf = await loader.loadAsync(`${base}${townModelFile(name)}`);
@@ -140,6 +157,41 @@ function texturedParts(scene: { updateMatrixWorld(force?: boolean): void; traver
     }
     parts.push(part);
   });
+  return parts;
+}
+
+/**
+ * A cut-out model's meshes (those its `parts` keep) as textured parts, each with its own image: FBX texture
+ * coordinates turned to glTF's (v = 0 at the image's top, as the atlas reads them), and every triangle drawn from
+ * both sides (a leaf card is one quad).
+ */
+async function cutoutParts(name: string, group: Object3D, imageFor: (mesh: string) => Promise<CanvasImageSource | null>): Promise<TexturedPart[]> {
+  group.updateMatrixWorld(true);
+  const meshes: Mesh[] = [];
+  group.traverse((o) => {
+    if (o instanceof Mesh && keepsPart(name, o.name)) meshes.push(o);
+  });
+  const parts: TexturedPart[] = [];
+  for (const o of meshes) {
+    const image = await imageFor(o.name);
+    const g = (o.geometry as BufferGeometry).index ? (o.geometry as BufferGeometry).toNonIndexed() : (o.geometry as BufferGeometry);
+    const p = g.getAttribute('position'), n = g.getAttribute('normal'), t = g.getAttribute('uv');
+    if (!image || !t) continue;
+    const part: TexturedPart = { pos: [], nrm: [], uv: [], image };
+    const put = (i: number, flip: number) => {
+      _v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+      part.pos.push(_v.x, _v.y, _v.z);
+      if (n) _n.fromBufferAttribute(n, i).transformDirection(o.matrixWorld).multiplyScalar(flip);
+      else _n.set(0, flip, 0);
+      part.nrm.push(_n.x, _n.y, _n.z);
+      part.uv.push(t.getX(i), 1 - t.getY(i));
+    };
+    for (let i = 0; i + 2 < p.count; i += 3) {
+      put(i, 1), put(i + 1, 1), put(i + 2, 1);
+      put(i, -1), put(i + 2, -1), put(i + 1, -1);
+    }
+    parts.push(part);
+  }
   return parts;
 }
 
@@ -206,7 +258,7 @@ function finishTextured(name: string, parts: TexturedPart[], place: (img: Canvas
   }
   let minY = Infinity;
   for (let i = 1; i < pos.length; i += 3) minY = Math.min(minY, pos[i]);
-  for (let i = 1; i < pos.length; i += 3) pos[i] -= minY;
+  if (!townModels[name]?.parts) for (let i = 1; i < pos.length; i += 3) pos[i] -= minY;
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
   geometry.setAttribute('normal', new BufferAttribute(new Float32Array(nrm), 3));
@@ -281,13 +333,14 @@ function bake(
   pixels: Map<unknown, ImageData | null>,
   atlas: unknown = null,
   paint?: (mesh: string, u: number, v: number, out: Color) => Color,
+  opts: { keep?: (mesh: string) => boolean; ground?: boolean } = {},
 ): TownModel {
   scene.updateMatrixWorld(true);
   const pos: number[] = [];
   const nrm: number[] = [];
   const col: number[] = [];
   scene.traverse((o) => {
-    if (!(o instanceof Mesh)) return;
+    if (!(o instanceof Mesh) || (opts.keep && !opts.keep(o.name))) return;
     const g = (o.geometry as BufferGeometry).index ? (o.geometry as BufferGeometry).toNonIndexed() : (o.geometry as BufferGeometry);
     const p = g.getAttribute('position');
     const n = g.getAttribute('normal');
@@ -323,9 +376,10 @@ function bake(
   });
   // Stand every model on y = 0: KayKit cars hang their wheels below the origin and
   // its stores start at the top of the base tile they were cut from.
+  // (A model of some of a file's parts keeps them where they are: the parts of one file line up.)
   let minY = Infinity;
   for (let i = 1; i < pos.length; i += 3) minY = Math.min(minY, pos[i]);
-  for (let i = 1; i < pos.length; i += 3) pos[i] -= minY;
+  if (opts.ground !== false) for (let i = 1; i < pos.length; i += 3) pos[i] -= minY;
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
   geometry.setAttribute('normal', new BufferAttribute(new Float32Array(nrm), 3));

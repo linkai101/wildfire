@@ -23,6 +23,11 @@
 - Licence (from the pack's README): commercial use allowed in your projects; no reselling or redistributing the files. **Not CC0**: used at the project owner's request. Do not publish these files on their own, for example in a public repository.
 - The suburb houses, the church and the barn. Copied as they are (GLB with vertex colours) with `node scripts/import-town.ts`.
 
+## `town/christmas/`: Christmas - Cartoon Christmas Pack (Free)
+
+- Licence (from the pack's README): use in personal or commercial projects and change them freely; credit not required; no reselling or sharing the files themselves, on their own or in another pack or library. **Not CC0**: used at the project owner's request. Do not publish these files on their own, for example in a public repository.
+- Christmas decorations for the town and the fire station: the tree, three presents, the wreath, the garland, a stocking, and cookies and milk (none of the pack's snowy ones: no snow has fallen). Copied as they are (FBX, the palette, and the tree's bough and bark images) with `node scripts/import-town.ts`; the game bakes the palette into vertex colours at load, and draws the tree's boughs and trunk with their own images through the town atlas.
+
 ## `town/office/`: Office - Cartoon Office Pack (Free)
 
 - Licence (from the pack's README): use in personal or commercial projects and change them freely; credit not required; no reselling or sharing the files themselves, on their own or in another pack or library. **Not CC0**: used at the project owner's request. Do not publish these files on their own, for example in a public repository.

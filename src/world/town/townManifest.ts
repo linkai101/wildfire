@@ -11,7 +11,14 @@
  *    fronts toward -X, one palette atlas): furniture for the lookout cab.
  *  - `food`: Cartoon Food Pack (free; same maker and layout as the office
  *    pack): the lookout cab's kitchen, cookware and food.
- *    Both are loaded with three's FBXLoader, scaled to metres and turned to face +Z.
+ *  - `christmas`: Cartoon Christmas Pack (free; same maker and layout): the
+ *    town's and the fire station's decorations, none with snow on them (it has
+ *    not snowed: December in a drought). The tree comes as two models from one
+ *    file: its pot and ornaments (baked from the palette), and its boughs and
+ *    trunk, which keep their own images (cut-out leaf cards, drawn through the
+ *    town atlas, both sides). Wall things (wreath, garland, stocking) have their
+ *    origin on their back, at the bottom.
+ *    All three are loaded with three's FBXLoader, scaled to metres and turned to face +Z.
  *  - `signs`, `parking`, `dirt`: Atomic Realm's "Modular Roads" add-on packs
  *    (Road Signs, Parking, Dirt roads; GLB, metres, each with its own texture,
  *    `texture` naming another of the pack's images where wanted). These keep
@@ -29,7 +36,7 @@
  * chair seat), origin at the base. A `model` prop places one: `{ "type": "model", "params": { "model": "cottage_red" } }`.
  */
 
-export type TownPack = 'village' | 'kaykit' | 'furniture' | 'office' | 'food' | 'signs' | 'parking' | 'dirt' | 'cabin';
+export type TownPack = 'village' | 'kaykit' | 'furniture' | 'office' | 'food' | 'christmas' | 'signs' | 'parking' | 'dirt' | 'cabin';
 /**
  * What a model is: buildings block the player with their footprint box, small
  * props and signs with a post, cars with their body, furniture and fixtures
@@ -48,6 +55,10 @@ export interface TownModelDef {
   file?: string;
   /** Textured packs: another of the pack's images to use instead of the one in the file (a colour variant). */
   texture?: string;
+  /** Only the file's meshes whose names end in one of these ("Body", "Leaves|Trunk"); the model is not stood on y = 0 (its parts stay where they are in the file). */
+  parts?: string;
+  /** A cartoon pack's model drawn with its meshes' own images (CHRISTMAS_IMAGES), cut out by their alpha and seen from both sides: leaf cards. */
+  cutout?: boolean;
 }
 
 export const townModels: Record<string, TownModelDef> = {
@@ -135,10 +146,20 @@ export const townModels: Record<string, TownModelDef> = {
   kitchen_tomato: { pack: 'food', kind: 'tabletop', label: 'Tomato', file: 'Tomato' },
   kitchen_cheese: { pack: 'food', kind: 'tabletop', label: 'Cheese', file: 'Cheese_Block' },
   kitchen_egg: { pack: 'food', kind: 'tabletop', label: 'Egg', file: 'Egg' },
+  // Decorations for the town and the fire station (christmas pack; none of its snowy ones).
+  xmas_tree: { pack: 'christmas', kind: 'fixture', label: 'Christmas tree: pot and ornaments', file: 'Christmas_Tree', parts: 'Body' },
+  xmas_tree_boughs: { pack: 'christmas', kind: 'tabletop', label: 'Christmas tree: boughs and trunk', file: 'Christmas_Tree', parts: 'Leaves|Trunk', cutout: true },
+  xmas_gift_red: { pack: 'christmas', kind: 'fixture', label: 'Present, red', file: 'Gift_Cube_Red' },
+  xmas_gift_green: { pack: 'christmas', kind: 'fixture', label: 'Present, tall green', file: 'Gift_Tall_Green' },
+  xmas_gift_blue: { pack: 'christmas', kind: 'fixture', label: 'Present, wide blue', file: 'Gift_Wide_Blue' },
+  xmas_wreath: { pack: 'christmas', kind: 'tabletop', label: 'Wreath', file: 'Wreath' },
+  xmas_garland: { pack: 'christmas', kind: 'tabletop', label: 'Garland (1 m)', file: 'Garland' },
+  xmas_stocking: { pack: 'christmas', kind: 'tabletop', label: 'Stocking', file: 'Stocking_Red' },
+  xmas_cookies: { pack: 'christmas', kind: 'tabletop', label: 'Cookies and milk', file: 'Cookies_Milk' },
 };
 
 /**
- * The two cartoon packs (office, food) share a layout: studs per metre, and the
+ * The cartoon packs (office, food, christmas) share a layout: studs per metre, and the
  * turn (about +Y) that brings their fronts to +Z. The office pack's README says
  * fronts face -X, but as FBXLoader reads them they face +X (checked in the
  * screenshots: a desk's drawers, a chair's seat, a stove's knobs).
@@ -146,11 +167,22 @@ export const townModels: Record<string, TownModelDef> = {
 export const CARTOON_UNITS_PER_METRE = 4.5;
 export const CARTOON_TURN = -Math.PI / 2;
 /** Each cartoon pack's palette atlas, under public/models/town/. */
-export const CARTOON_ATLAS: Record<'office' | 'food', string> = {
+export const CARTOON_ATLAS: Record<'office' | 'food' | 'christmas', string> = {
   office: 'office/Cartoon_Office_Pack_Atlas.png',
   food: 'food/Cartoon_Food_Pack_Atlas.png',
+  christmas: 'christmas/Cartoon_Christmas_Pack_Palette.png',
 };
-export const isCartoonPack = (p: TownPack): p is 'office' | 'food' => p === 'office' || p === 'food';
+export const isCartoonPack = (p: TownPack): p is 'office' | 'food' | 'christmas' => p === 'office' || p === 'food' || p === 'christmas';
+/** The christmas pack's own images for a cut-out model's meshes, by the end of the mesh's name (else the palette). */
+export const CHRISTMAS_IMAGES: Record<string, string> = {
+  Leaves: 'christmas/Cartoon_Christmas_Pack_Pine_Bough.png',
+  Trunk: 'christmas/Cartoon_Christmas_Pack_Pine_Bark.png',
+};
+/** Does a model keep this mesh (its `parts`, by the end of the mesh's name)? */
+export const keepsPart = (name: string, mesh: string): boolean => {
+  const parts = townModels[name]?.parts;
+  return !parts || parts.split('|').some((p) => mesh.endsWith(p));
+};
 /** Packs whose models keep their own texture (drawn through the town atlas, not baked). */
 export const isTexturedPack = (p: TownPack): p is 'signs' | 'parking' | 'dirt' => p === 'signs' || p === 'parking' || p === 'dirt';
 /** The post every sign plate stands on (signs pack). */
