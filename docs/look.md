@@ -11,7 +11,7 @@ The look aims at the feel of Firewatch (painterly, nearly textureless, golden ho
 - **Colour fog** that takes the sky's hue with distance, and **layered ridgelines**, each lighter and less saturated than the one in front.
 - **Trees simplify with distance** so far forest reads as graphic silhouettes; close trees stay chunky.
 - **Shadows are coloured** (violet and teal), never black. Strong rim light from a low sun.
-- **Sparse screen** in play: no health, minimap or waypoints. On-screen text is the interact prompt, the short controls hint while holding the hose or driving (and the walk keys for a moment each time the player is let go), the radio's subtitles and a scene's title card ([story.md](story.md)).
+- **Sparse screen** in play: no health or waypoints, and a minimap only in free roam (bottom left, with its M key hint over it; [dev-tools.md](dev-tools.md)). On-screen text is the interact prompt, the short controls hint while holding the hose or driving (and the walk keys for a moment each time the player is let go), the radio's subtitles and a scene's title card ([story.md](story.md)).
 - **Time-of-day presets** in `src/data/art-presets.json`: `morning`, `midday`, `goldenHour` (default), `dusk`, `night`, `smokeOrange`.
 
 ## How the look is built

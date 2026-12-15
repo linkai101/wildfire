@@ -138,7 +138,7 @@ export class DebugPanel {
     };
     toggle('Free fly', '`', hooks.freeFly);
     toggle('Stats overlay', 'F3', hooks.stats);
-    toggle('Minimap', 'M', hooks.minimap);
+    toggle('Minimap in scenes', null, hooks.minimap);
     toggle('Collider lines', null, hooks.colliders);
 
     // Time of day.

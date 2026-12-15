@@ -14,6 +14,7 @@ _For agents. Movement, wildfire, the fire engine, driving and hoses._
 | Nozzle: straight stream / fog | R or right mouse |
 | Driving: drive / reverse (S brakes first), steer, look round | W / S, A / D, mouse |
 | Exit the engine (when nearly stopped) | E |
+| Hide or show the minimap (free roam only; its hint sits over it) | M |
 | Pause (controls, map, graphics, volume, sensitivity) | Esc |
 
 On-screen text in play is the interact prompt (`interact.prompt: false` hides it), the controls hint while you hold the hose or drive, and the radio's subtitles ([story.md](story.md)).

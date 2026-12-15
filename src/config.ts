@@ -1574,10 +1574,13 @@ export const config = {
     lookSensitivity: 0.0022,
   },
 
-  /** Debug minimap (?debug=1, then M): the land around the viewer, who stays in the middle; north (-Z) up. */
+  /** Minimap, shown in free roam (M puts it away and brings it back; the debug panel holds it on anywhere): the land around the viewer, who stays in the middle; north (-Z) up. */
   minimap: {
-    /** On-screen edge in CSS pixels. */
+    /** On-screen edge in CSS pixels, its gap to the screen's corner, and the key hint's gap over it and opacity. */
     size: 240,
+    edge: 8,
+    hintGap: 6,
+    hintOpacity: 0.85,
     /** Metres shown across the map. */
     viewSpan: 400,
     /** The walkable world and this much around it (m) is baked, at `metresPerPixel`. */

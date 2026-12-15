@@ -48,9 +48,10 @@ npm run shots        # screenshots of every map into screenshots/ (Playwright)
 | Drive / reverse, steer | W / S, A / D (mouse looks round) |
 | Get out of the engine | E, when nearly stopped |
 | Dialog and pages: continue / answer | Space / up and down arrows to pick an answer, then Space |
+| Hide or show the minimap (free roam only) | M |
 | Pause (chapters, free roam, settings and controls, back to the main menu) | Esc |
 
-Add `?debug=1` to the URL for developer tools: H opens the debug panel (time of day, fire scenes, placing the fire engine), F3 shows stats, M a minimap, and backquote toggles free flight. Other options, such as `?preset=dusk`, are listed in [docs/dev-tools.md](docs/dev-tools.md).
+Add `?debug=1` to the URL for developer tools: H opens the debug panel (time of day, fire scenes, placing the fire engine), F3 shows stats, and backquote toggles free flight. Other options, such as `?preset=dusk`, are listed in [docs/dev-tools.md](docs/dev-tools.md).
 
 Scenes are edited in the scene editor: run `npm run dev` and open `/?edit` (or `/?edit=trail`). See [docs/story.md](docs/story.md#the-scene-editor).
 

@@ -12,7 +12,7 @@
  *   ?scene=<id>           play a scene (src/story/scenes/), or `free` for free roam; else the saved one
  *   ?edit[=<id>]          dev only: the scene editor (src/editor/), on a scene
  *   ?debug=1              enable debug tools: the debug panel (H), stats (F3),
- *                         minimap (M) and free fly (`); fire (I, F) and engine (G) testing
+ *                         the minimap held on in scenes (panel) and free fly (`); fire (I, F) and engine (G) testing
  */
 import { Vector3 } from 'three';
 import type { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
@@ -23,7 +23,7 @@ import type { Post } from '../art/Post';
 import { AudioBus } from '../audio/AudioBus';
 import { Footsteps } from '../audio/Footsteps';
 import { DebugPanel } from '../debug/DebugPanel';
-import { Minimap } from '../debug/Minimap';
+import { Minimap } from '../ui/Minimap';
 import { Overlay } from '../debug/Overlay';
 import { PhysicsWorld } from '../physics/PhysicsWorld';
 import { CameraRig } from '../player/CameraRig';
@@ -105,7 +105,10 @@ export class Game {
   readonly rig: CameraRig;
   /** Null unless the page was opened with ?debug=1. */
   readonly panel: DebugPanel | null = null;
-  readonly minimap: Minimap | null = null;
+  /** The map at the bottom left, shown in free roam (src/ui/Minimap.ts). */
+  readonly minimap: Minimap;
+  /** Debug (the panel): the minimap shown in scenes too, not only in free roam. */
+  private mapForced = false;
   readonly menu: Menu;
   readonly audio = new AudioBus();
   /** Wildfire: the API stages and tools use (src/fire/FireDirector.ts). */
@@ -216,13 +219,13 @@ export class Game {
     const engineParam = this.params.get('engine');
     if (engineParam && !this.vehicles.placeAtSpot(engineParam)) console.warn(`No vehicle spot "${engineParam}" (spots: ${this.vehicles.spots.map((s) => s.id).join(', ') || 'none'})`);
 
+    this.minimap = new Minimap(this.world);
     if (this.debug) {
-      const map = (this.minimap = new Minimap(this.world));
       this.panel = new DebugPanel(this.art, {
         syncConfig: () => this.syncConfig(),
         freeFly: { get: () => this.rig.mode === 'free', set: (on) => this.setFreeFly(on) },
         stats: { get: () => this.overlay.visible, set: (on) => this.overlay.setVisible(on) },
-        minimap: { get: () => map.visible, set: (on) => map.setVisible(on) },
+        minimap: { get: () => this.mapForced, set: (on) => this.forceMap(on) },
         colliders: { get: () => this.physics.debugLines.visible, set: (on) => (this.physics.debugLines.visible = on) },
         fire: {
           scenes: fireScenes.map((s) => ({ id: s.id, name: s.id })),
@@ -372,6 +375,12 @@ export class Game {
       const [x, h, z, yaw, pitch] = config.menu.view;
       this.rig.setFreePose(x, this.world.sampler.height(x, z) + h, z, yaw, pitch);
     } else this.rig.setMode('player', 0);
+  }
+
+  /** Debug: show the minimap in scenes too (on), or only in free roam (off); either way it is out, not put away. */
+  private forceMap(on: boolean): void {
+    this.mapForced = on;
+    this.minimap.setFolded(false);
   }
 
   /** Free roam picked from the main menu: the player stands where its view does (eyes at its height), facing its way, the engine nearby. */
@@ -596,6 +605,11 @@ export class Game {
     const mapKey = i.pressed('toggleMinimap');
     const spotKey = i.pressed('debugSpotFire');
     const engineKey = i.pressed('debugPlaceEngine');
+    // M puts the minimap away, or brings it back (only while it shows: free roam).
+    if (mapKey && this.minimap.visible) {
+      this.minimap.setFolded(!this.minimap.folded);
+      panel?.refreshTools();
+    }
     if (!panel) return;
     if (spotKey) this.debugSpotFire();
     if (engineKey) this.debugPlaceEngine();
@@ -612,10 +626,6 @@ export class Game {
       panel.refreshTools();
     }
     if (flyKey) this.setFreeFly(this.rig.mode !== 'free');
-    if (mapKey && this.minimap) {
-      this.minimap.toggle();
-      panel.refreshTools();
-    }
   }
 
   /**
@@ -726,7 +736,10 @@ export class Game {
     this.physics.updateDebug();
     this.fireView.update(dt, cam);
     this.stage.render(dt, this.time);
-    if (this.minimap?.visible) {
+    // The minimap is for free roam (no scene playing, not in the scene editor), and never over a menu or in shots.
+    const freeRoam = !this.story.def && !this.editor;
+    this.minimap.setVisible((freeRoam || this.mapForced) && !this.menu.isOpen && !this.backdrop && !this.shotMode);
+    if (this.minimap.drawn) {
       this.camera.getWorldDirection(_fwd);
       this.minimap.update({ x: cam.x, z: cam.z, fx: _fwd.x, fz: _fwd.z });
     }

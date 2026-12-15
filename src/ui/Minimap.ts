@@ -1,7 +1,8 @@
 /**
  * Top-down map around the viewer (north = -Z up, east = +X right), the
- * viewer always in the middle. Used by the game's debug tools (?debug=1,
- * then M).
+ * viewer always in the middle, at the bottom left, with a key hint over it
+ * (M: hide map, or show map while it is put away). Shown in free roam (no
+ * scene playing, no menu open); the debug panel can hold it on in scenes.
  *
  * The walkable world (WorldFields.walkable) and `minimap.margin` around it
  * are baked once into two images, and each frame draws the window of
@@ -34,13 +35,21 @@ export interface MapView {
 }
 
 const STYLE = `
-.minimap{position:fixed;z-index:15;padding:4px;background:rgba(30,24,40,.6);line-height:0}
-.minimap[hidden]{display:none}
+.minimap{position:fixed;z-index:15;pointer-events:none;display:flex;flex-direction:column;align-items:flex-start}
+.minimap[hidden],.minimap .box[hidden]{display:none}
+.minimap .box{padding:4px;background:rgba(30,24,40,.6);line-height:0}
 .minimap canvas{display:block}
+.minimap .hint{display:inline-flex;align-items:center;gap:9px;font-family:var(--font);font-size:15px;letter-spacing:.04em;
+  color:#f6e7cf;text-shadow:0 1px 6px rgba(20,14,26,.85);opacity:${config.minimap.hintOpacity}}
+.minimap kbd{font:inherit;font-weight:700;color:#2a1d24;background:#f2b46f;border-radius:2px;box-sizing:border-box;
+  min-width:21px;height:21px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;line-height:1}
 `;
 
 export class Minimap {
   readonly el: HTMLDivElement;
+  /** The map itself (the hint sits above it). */
+  private box: HTMLDivElement;
+  private label: HTMLSpanElement;
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private ground: HTMLCanvasElement;
@@ -79,7 +88,15 @@ export class Minimap {
     this.el = document.createElement('div');
     this.el.className = 'minimap';
     this.el.hidden = true;
-    this.el.style.bottom = this.el.style.left = '8px';
+    this.el.style.bottom = this.el.style.left = `${m.edge}px`;
+    this.el.style.gap = `${m.hintGap}px`;
+    const hint = document.createElement('div');
+    hint.className = 'hint';
+    hint.innerHTML = '<kbd>M</kbd>';
+    this.label = document.createElement('span');
+    hint.append(this.label);
+    this.box = document.createElement('div');
+    this.box.className = 'box';
 
     this.canvas = document.createElement('canvas');
     this.ctx = this.canvas.getContext('2d')!;
@@ -92,7 +109,9 @@ export class Minimap {
     this.trees.width = this.w * m.treeScale;
     this.trees.height = this.h * m.treeScale;
     this.resize();
-    this.el.append(this.canvas);
+    this.box.append(this.canvas);
+    this.el.append(hint, this.box);
+    this.setFolded(false);
     document.body.appendChild(this.el);
   }
 
@@ -101,11 +120,23 @@ export class Minimap {
   }
 
   setVisible(on: boolean): void {
+    if (this.el.hidden === !on) return;
     this.el.hidden = !on;
   }
 
-  toggle(): void {
-    this.setVisible(!this.visible);
+  /** The map put away by the player (M): only its hint stays, to bring it back. */
+  get folded(): boolean {
+    return this.box.hidden === true;
+  }
+
+  setFolded(on: boolean): void {
+    this.box.hidden = on;
+    this.label.textContent = on ? 'Show map' : 'Hide map';
+  }
+
+  /** The map is on screen (shown and not folded away). */
+  get drawn(): boolean {
+    return !this.el.hidden && !this.box.hidden;
   }
 
   /** The world was rebuilt: redraw tree dots (the ground only changes with terrain, which is not edited). */
@@ -115,7 +146,7 @@ export class Minimap {
 
   /** Draw a frame around the viewer (no-op while hidden). */
   update(view: MapView): void {
-    if (this.el.hidden) return;
+    if (!this.drawn) return;
     const m = config.minimap;
     this.resize();
     if (!this.baked) this.bakeSome(view);
