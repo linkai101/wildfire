@@ -10,89 +10,102 @@
       "type": "end",
       "look": [-1037.7, 1.6, 76.6],
       "pages": [
-        {"color": "#24203A", "text": "Your name is Dani."},
+        {"color": "#6E5A2E", "text": "Your name is Dani."},
         {
-          "text": "The year you turned twenty, you were 500 miles away from home, studying at your state college."
+          "text": "The year you turned twenty, you lived five hundred miles from home, at a state college where you could see the parking lot from your dorm window."
         },
         {
           "name": "major",
-          "text": "Your major was",
+          "text": "You were studying…",
           "choices": [
             {
               "text": "Nursing.",
+              "fill": "nursing.",
               "then": [
-                "You liked the idea of being useful the minute something went wrong. Your mom said that sounded like you."
+                "You liked being useful the minute something went wrong. Your mom said that sounded exactly like you."
               ]
             },
             {
               "text": "Civil engineering.",
+              "fill": "civil engineering.",
               "then": [
-                "Bridges, mostly. Your mom said that you'd been playing with Legos since you could walk."
+                "Bridges, mostly. Your mom said you'd been stacking blocks since before you could walk, and it figured you'd end up holding things up for a living."
               ]
             },
             {
               "text": "Still undecided.",
-              "then": ["You still had time. Your mom would reassure you, at least, over the phone."]
+              "fill": "… still undecided.",
+              "then": ["You had time. Your mom told you so every week, and sounded like she meant it."]
             }
           ]
         },
         {"text": "She called every Sunday at seven."},
         {
           "name": "sunday",
-          "text": "Mostly, she talked about",
+          "text": "Mostly, she talked about…",
           "choices": [
             {
               "text": "her garden.",
+              "fill": "her garden.",
               "then": [
-                "She was growing a small garden in the backyard. The bunnies kept eating the tomatoes. She was going to put up a fence someday."
+                "The tomatoes. The rabbits kept eating them. She was going to put up a fence someday, any weekend now."
               ]
             },
             {
               "text": "the neighbors.",
-              "then": ["The neighbors had moved out. You still remember playing with their dog."]
+              "fill": "the neighbors.",
+              "then": [
+                "They had moved out in the fall, and she missed their dog more than she missed them. You grew up playing with that dog."
+              ]
             },
             {
               "text": "nothing at all.",
-              "then": ["You'd hang up and not remember a word of it. School was busy."]
+              "fill": "nothing at all.",
+              "then": [
+                "You'd hang up and not remember a word of it. School was busy. There was always next Sunday."
+              ]
             }
           ]
         },
-        {"color": "#3B2228", "text": "The call came in on a Tuesday afternoon."},
-        {
-          "text": "A fire broke out at the house. It was three in the morning. It started in the kitchen, and the rest went very fast."
-        },
-        {"text": "Your mom didn't make it out. The fire department was too late."},
+        {"text": "The call came on a Tuesday, a little after two in the afternoon."},
+        {"text": "The fire had started in the kitchen at three that morning. After that, it went fast."},
+        {"text": "Your mom didn't make it out. The fire department got there too late."},
+        {"text": "It took them until afternoon to find your number. Her phone had been in the kitchen."},
         {
           "name": "after",
-          "color": "#2C2A30",
-          "text": "In the weeks after, you",
+          "text": "In the weeks after, you…",
           "choices": [
             {
               "text": "kept busy.",
-              "then": ["You made the calls. Signed the forms. You felt overwhelmed. And alone."]
+              "fill": "kept busy.",
+              "then": [
+                "You made the calls. You signed the forms. You were overwhelmed, and so alone you stopped noticing."
+              ]
             },
             {
               "text": "fell apart.",
+              "fill": "fell apart.",
               "then": [
-                "You slept back in your dorm, staying inside for days at a time. Figured it would keep your mind off it all, but it didn't."
+                "You slept in your dorm with the blinds shut, days at a time. You figured sleep would keep your mind off it. It didn't."
               ]
             }
           ]
         },
         {
-          "text": "You found out that the insurance stopped covering house fires in your town a couple of months ago."
+          "text": "Then you learned the insurance had lapsed in January, when the company quit writing policies in your town."
         },
+        {"text": "She never mentioned it. Not once, on any Sunday."},
         {
-          "text": "In May, you withdrew from the school and moved back home. You spent the remainder of the college fund rebuilding whatever you could."
+          "text": "In May you withdrew and moved back. You spent what was left of the college fund rebuilding whatever could be rebuilt."
         },
+        {"text": "You tried not to think about the fire. Then you thought about it all the time."},
         {
-          "color": "#4A3A34",
-          "text": "You tried not to think about the fire. Then you thought about it all the time."
+          "text": "Late that November, you found a flyer stapled to the corkboard outside the post office. The local fire station wanted seasonal recruits. No experience necessary."
         },
         {
           "name": "flyer",
-          "text": "Later that November, you came across a flyer. The local fire station was looking for seasonal recruits, no experience needed.",
-          "choices": [{"text": "You applied.", "then": ["Today is your first day."]}]
+          "text": "Nobody else was hiring.",
+          "choices": [{"text": "Call the number.", "then": ["Today is your first day."]}]
         }
       ],
       "next": {"scene": "orientation", "transition": "here"}

@@ -153,6 +153,8 @@ export interface Waypoint {
   /** Arriving while the radio still talks: hold the player here until it is quiet, then start this waypoint's
    * conversations. Without it they queue behind what is on the radio and the walk goes on. */
   wait?: boolean;
+  /** Walk: hold the player here until this waypoint's conversations (those on arriving) are over, then walk on. */
+  stay?: boolean;
   /** Turn the view to this point (x, height above the ground, z) here and on the way to the next waypoint. */
   look?: [number, number, number];
   /** Pages shown on arriving, the world out of sight (a prologue); the waypoint's conversations start after them. */
@@ -234,7 +236,8 @@ export function validateScene(f: SceneFile, world: WorldRefs = {}): string[] {
     if (s.engine != null) known(`${where}.engine`, 'vehicle spot', s.engine, world.spots);
     if (s.lock !== undefined) {
       if (!Array.isArray(s.lock)) err(`${where}.lock`, 'a list of trigger ids');
-      else s.lock.forEach((id, i) => known(`${where}.lock[${i}]`, 'trigger', id, world.triggers));
+      // A trigger, an engine part or a person (`actor:hank`: not to be talked to).
+      else s.lock.forEach((id, i) => (OTHER_TARGETS.includes(id) ? null : known(`${where}.lock[${i}]`, 'trigger', id, world.triggers)));
     }
     if (s.actors !== undefined) {
       if (!s.actors || typeof s.actors !== 'object' || Array.isArray(s.actors)) err(`${where}.actors`, 'an object: person -> actorSpawn marker (or null)');
@@ -300,6 +303,7 @@ export function validateScene(f: SceneFile, world: WorldRefs = {}): string[] {
             else
               pg.choices.forEach((ch, k) => {
                 if (!ch?.text?.trim()) err(`${at}.choices[${k}]`, 'no text');
+                if (ch.fill !== undefined && (typeof ch.fill !== 'string' || !ch.fill.trim())) err(`${at}.choices[${k}].fill`, 'the words it types in');
                 (ch.then ?? []).forEach((t, m) => typeof t === 'string' && t.trim() ? null : err(`${at}.choices[${k}].then[${m}]`, 'no text'));
               });
             if (!/^[A-Za-z0-9][A-Za-z0-9-_]*$/.test(pg.name ?? '')) err(`${at}.name`, 'a page with choices has a name (letters, digits, - and _)');
@@ -309,6 +313,7 @@ export function validateScene(f: SceneFile, world: WorldRefs = {}): string[] {
         });
     }
     if (p.up !== undefined && (!isNum(p.up) || p.up < 0)) err(`${w}.up`, '0 or more metres');
+    if (p.stay !== undefined && (p.type !== 'walk' || typeof p.stay !== 'boolean')) err(`${w}.stay`, 'true or false, on a walk waypoint');
     if (p.near !== undefined && (p.type !== 'free' || !isNum(p.near) || p.near <= 0)) err(`${w}.near`, 'more than 0 m, on a free waypoint');
     if (p.next !== undefined) {
       const n = p.next;

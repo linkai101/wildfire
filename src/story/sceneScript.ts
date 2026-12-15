@@ -159,6 +159,11 @@ export class ScriptRun implements SceneRun {
     const settled = quiet || ctx.radio.lastLine;
     switch (wp.type) {
       case 'walk': {
+        // Staying: held here until what was said on arriving is over.
+        if (wp.stay && !quiet) {
+          this.guide.hold();
+          break;
+        }
         if (this.guide.walk(this.route.at[i + 1], this.stopAt(i), this.file.pace)) this.arrive(i + 1);
         break;
       }
@@ -169,6 +174,8 @@ export class ScriptRun implements SceneRun {
           ctx.hint(this.hintAt(i));
         }
         if (this.goalMet(dt, quiet, settled)) {
+          // Done what was asked: its nudges still on the radio are stale (Hank's call to come in, as he is talked to).
+          ctx.radio.cut((wp.talk ?? []).filter((t) => t.after !== undefined || t.edge).map((t) => t.name));
           this.guide.jump(this.route.at[i + 1]);
           this.arrive(i + 1);
         }
@@ -354,12 +361,12 @@ export class ScriptRun implements SceneRun {
     this.ctx.radio.enqueue(conv);
   }
 
-  /** Where a walk from waypoint `i` must be able to stop: the first waypoint on that is not walked through. */
+  /** Where a walk from waypoint `i` must be able to stop: the first waypoint on that is not walked through (one that waits, or stays to talk). */
   private stopAt(i: number): number {
     const wps = this.file.waypoints;
     let j = i + 1;
     // A cut is walked through too: it fades while the player is on the move.
-    while (j < wps.length - 1 && (wps[j].type === 'walk' || wps[j].type === 'cut') && !wps[j].wait) j++;
+    while (j < wps.length - 1 && (wps[j].type === 'walk' || wps[j].type === 'cut') && !wps[j].wait && !(wps[j].stay && wps[j].talk?.length)) j++;
     return this.route.at[j];
   }
 

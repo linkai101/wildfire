@@ -304,6 +304,10 @@ describe('path progress', () => {
     // Only the stretch asked for: a point by the second leg, searched on the first.
     expect(t.projectBetween(5, 11, 0, 8).s).toBe(8);
     expect(t.projectBetween(5, 11, 0, 20).s).toBe(15);
+    // A route that turns back on itself: a point by the way back is not taken as past the turn.
+    const back = new PathTrack([[0, 0], [0, 4], [0, 2]]);
+    expect(back.projectBetween(0, 3, 0, 4).s).toBe(3);
+    expect(back.projectBetween(0, 3, 0, 6).s).toBe(3);
   });
 
   it('routes through waypoints, following the path where both ends of a leg are on it', () => {
@@ -1296,6 +1300,30 @@ describe('pages', () => {
     expect(seen).toEqual(['After B.', 'More B.', 'End.']);
   });
 
+  it('types an answer with words of its own into the sentence, the page staying up until it is read', () => {
+    const r = new PageReader({ ...o, typePerChar: 0.1 });
+    r.start([
+      { text: 'You were studying…', name: 'major', choices: [{ text: 'Nursing.', fill: 'nursing.', then: ['After.'] }, { text: 'Still undecided.', fill: '… still undecided.' }] },
+      { text: 'End.' },
+    ]);
+    const index = r.view!.index;
+    r.update(0.5);
+    r.choose(0);
+    expect(r.view).toMatchObject({ text: 'You were studying nursing.', choices: null, index, shown: 'You were studying '.length, ready: false });
+    r.update(0.45);
+    expect(r.view!.shown).toBe('You were studying nurs'.length);
+    expect(r.advance()).toBe(false);
+    r.update(0.4 + o.readBase);
+    expect(r.view!.ready).toBe(true);
+    r.advance();
+    expect(r.view!.text).toBe('After.');
+    const k = new PageReader(o);
+    k.start([{ text: 'You were studying…', name: 'major', choices: [{ text: 'Still undecided.', fill: '… still undecided.' }] }]);
+    k.update(0.5);
+    k.choose(0);
+    expect(k.view!.text).toBe('You were studying… still undecided.');
+  });
+
   it('holds a waypoint (its conversations and what follows) until they are read', () => {
     const { ctx, log, pages, run } = fakeContext({ read: false });
     const f: SceneFile = {
@@ -1409,6 +1437,8 @@ describe('the Prologue and Orientation', () => {
     // The first answer's own page was read.
     expect(log.texts).toContain(prologue.waypoints[0].pages![2].choices![0].then![0]);
     expect(log.texts.at(-1)).toBe('Today is your first day.');
+    // An answer types itself into the sentence.
+    expect(log.texts).toContain('You were studying nursing.');
   });
 
   it('stands Hank in the empty bay, clear of the engine', () => {
@@ -1446,7 +1476,48 @@ describe('the Prologue and Orientation', () => {
     // The orientation breaks off mid-sentence for the phone, and ends on the way to the trailhead.
     expect(log.texts.join(' ')).toMatch(/what I want you to do is—/);
     expect(log.heard.indexOf('drills')).toBeLessThan(log.heard.indexOf('cameras'));
-    expect(log.texts.at(-1)).toMatch(/drive you to the trailhead/);
+    expect(log.texts.join(' ')).toMatch(/drive you to the trailhead/);
+    expect(log.texts.at(-1)).toMatch(/when the cameras are back/);
+  });
+
+  it('cuts Hank’s call short as he is talked to, offers him no more, and walks Dani up to him, held while he talks', () => {
+    const { ctx, log, player, run } = fakeContext({ read: false, answer: false });
+    const scene = new ScriptRun(ctx, orientation);
+    run(scene, 4);
+    expect(ctx.radio.view?.conversation).toBe('callOut'); // still up, waiting for Space
+    // E on Hank from the doorway.
+    Object.assign(player, { x: -1036.8, z: 81.2 });
+    scene.onEvent({ kind: 'use', trigger: 'actor:hank' });
+    run(scene, 0.1);
+    expect(ctx.radio.view?.conversation).not.toBe('callOut');
+    expect(log.world.some((c) => c.lock?.includes('actor:hank'))).toBe(true);
+    // Walked up to him; there, held still (not walked on to the doors) while he talks, the view on him.
+    run(scene, 8);
+    const spot = ow[2].at;
+    expect(scene.index).toBe(2);
+    expect(Math.hypot(player.x - spot[0], player.z - spot[1])).toBeLessThan(0.6);
+    expect(ctx.radio.idle).toBe(false);
+    const view = log.looks.at(-1)!, eye = [player.x, player.z];
+    const hank = marker('hank_bay').position;
+    const off = Math.atan2(hank[0] - eye[0], hank[2] - eye[1]) - Math.atan2(view[0] - eye[0], view[2] - eye[1]);
+    expect(Math.abs(Math.atan2(Math.sin(off), Math.cos(off)))).toBeLessThan(0.1);
+  });
+
+  it('moves Hank to the doors behind Dani, out of sight as she looks at the hills, and turns her to him for the call', () => {
+    const door = marker('hank_door').position;
+    expect(marker('hank_door').kind).toBe('actorSpawn');
+    const at = ow.findIndex((w) => w.set?.actors?.hank === 'hank_door');
+    const w = ow[at];
+    expect(w.type).toBe('walk');
+    expect(w.stay).toBe(true);
+    // Well behind the view out at the hills (past the soft look limit and half the field of view).
+    const toHank = Math.atan2(door[0] - w.at[0], door[2] - w.at[1]);
+    const toHills = Math.atan2(w.look![0] - w.at[0], w.look![2] - w.at[1]);
+    const off = Math.abs(Math.atan2(Math.sin(toHank - toHills), Math.cos(toHank - toHills)));
+    expect(off).toBeGreaterThan(config.story.view.yaw + (55 * Math.PI) / 180);
+    // The call: looking at him, where he now stands.
+    const end = ow.at(-1)!;
+    expect([end.look![0], end.look![2]]).toEqual([door[0], door[2]]);
   });
 
   it('says all of Hank’s lines in person', () => {

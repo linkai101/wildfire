@@ -612,8 +612,11 @@ const TRAINING = {
   drillTower: [-996, 44] as Vec2,
   hoseRack: [-1023, 57] as Vec2,
   fence: { x: [-1026.6, -988.5] as Vec2, z: [37.5, 80] as Vec2 },
-  /** Where Hank stands (src/data/scenes/orientation.json): in the empty bay, looking out at the street. */
-  hank: { bay: [-1037.7, 76.6] as Vec2 },
+  /**
+   * Where Hank stands (src/data/scenes/orientation.json): in the empty bay, looking out at the street; then in its
+   * open door, a step behind Dani's shoulder as they look out at the hills (he is moved there out of their sight).
+   */
+  hank: { bay: [-1037.7, 76.6] as Vec2, door: [-1038.6, 79.4] as Vec2 },
 };
 /** Beside the fire station's yard: a church on Main Street east of it, the town's water tower behind its back fence. */
 const CHURCH: Vec2 = [-972, 70];
@@ -1141,6 +1144,7 @@ function town(sampler: { height(x: number, z: number): number }, kaykitScale: nu
     vehicleSpot('engine_station', engineHome, [engineHome[0], engineHome[1] + 10]),
     // Where Hank stands through the recruit's first morning (src/data/scenes/orientation.json): in the empty bay, looking out.
     actorSpot('hank_bay', TRAINING.hank.bay, [TRAINING.hank.bay[0], TRAINING.hank.bay[1] + 10]),
+    actorSpot('hank_door', TRAINING.hank.door, [TRAINING.hank.door[0], TRAINING.hank.door[1] + 10]),
   ];
   const views = [
     view('main_street', [-775, mz(-775) + 2.5], [-1000, mz(-1000)]),

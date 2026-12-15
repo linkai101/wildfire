@@ -49,7 +49,10 @@ export class PathTrack {
       const [ax, az] = p[i], [bx, bz] = p[i + 1];
       const ux = bx - ax, uz = bz - az;
       const len2 = ux * ux + uz * uz;
-      const t = len2 > 0 ? Math.min(1, Math.max(0, ((x - ax) * ux + (z - az) * uz) / len2)) : 0;
+      // Only the part of the segment inside [from, to]: a segment past `to` that touches it is not projected onto whole.
+      const span = S[i + 1] - S[i];
+      const t0 = span > 0 ? Math.max(0, (from - S[i]) / span) : 0, t1 = span > 0 ? Math.min(1, (to - S[i]) / span) : 0;
+      const t = len2 > 0 ? Math.min(t1, Math.max(t0, ((x - ax) * ux + (z - az) * uz) / len2)) : 0;
       const dx = ax + ux * t - x, dz = az + uz * t - z;
       const d2 = dx * dx + dz * dz;
       if (d2 < best) {

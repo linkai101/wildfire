@@ -5,6 +5,7 @@
  * words in a list, the picked one on an accent tag (the up and down arrows
  * pick it, Space takes it); "Space Continue" once a page has been read. The
  * words are always centred in the screen: the answers hang below them,
+ * an answer typed into the sentence comes letter by letter in place,
  * taking no room, so a page with answers sits where one without does. As the
  * last page goes, the screen fades out onto the world. Timings and colours in
  * config.story.pages.
@@ -27,6 +28,7 @@ export class PageScreen {
   private choices: HTMLDivElement;
   private hint: HTMLDivElement;
   private index = -1;
+  private shownText = '';
   private shownChoices = '';
   private on = false;
 
@@ -45,6 +47,7 @@ export class PageScreen {
       .page-screen .words p{margin:0 0 .8em}
       .page-screen .words p:last-child{margin-bottom:0}
       .page-screen .words em{font-style:italic;opacity:.85}
+      .page-screen .words .ghost{visibility:hidden}
       .page-screen .answers{position:absolute;top:100%;left:50%;transform:translateX(-50%);
         display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:26px;border-left:2px solid ${c.text}cc;padding:3px 0;
         opacity:0;transition:opacity .5s ease}
@@ -86,10 +89,14 @@ export class PageScreen {
       this.index = v.index;
       // The words come in afresh: off, then (next frame) fading in.
       this.text.classList.remove('in');
-      this.text.innerHTML = words(v.text);
+      this.text.innerHTML = this.shownText = this.render(v);
       void this.text.offsetWidth;
       this.text.classList.add('in');
       this.shownChoices = '';
+    } else {
+      // The same page: an answer typing itself into it.
+      const html = this.render(v);
+      if (html !== this.shownText) this.text.innerHTML = this.shownText = html;
     }
     const n = v.choices?.length ?? 0;
     const opts = (v.choices ?? []).map((o, i) => `<span class="opt ${i === v.highlight ? 'on' : ''}">${esc(o)}</span>`).join('');
@@ -104,6 +111,12 @@ export class PageScreen {
       : `<kbd>Space</kbd><span>Continue</span>`;
     if (this.hint.innerHTML !== keys) this.hint.innerHTML = keys;
     this.hint.classList.toggle('ready', v.ready);
+  }
+
+  /** A page's words; one being typed into holds the room for what is still to come (nothing moves as it types). */
+  private render(v: PageView): string {
+    if (v.shown === undefined || v.shown >= v.text.length) return words(v.text);
+    return `<p>${esc(v.text.slice(0, v.shown))}<span class="ghost">${esc(v.text.slice(v.shown))}</span></p>`;
   }
 
   /** Gone at once, with no fade (another scene put in its place while the screen is dark). */

@@ -89,11 +89,15 @@ export class Guide {
     this.s = from;
   }
 
-  /** Follow the player: the nearest point of the route a little either side of the last (a switchback is never skipped). */
-  follow(): void {
+  /**
+   * Follow the player: the nearest point of the route a little either side of the last (a switchback is never
+   * skipped), and not past `upTo` (where the walk must stop: a route that turns back on itself, indoors, is not
+   * taken as walked).
+   */
+  follow(upTo = Infinity): void {
     const p = this.ctx.player();
     const w = config.story.guide.window;
-    this.s = Math.max(this.s, this.route.track.projectBetween(p.x, p.z, this.s - w, this.s + w).s);
+    this.s = Math.max(this.s, this.route.track.projectBetween(p.x, p.z, this.s - w, Math.max(this.s, Math.min(this.s + w, upTo))).s);
   }
 
   /** Put the progress at `s` (after a cut). */
@@ -107,7 +111,7 @@ export class Guide {
    */
   walk(target: number, stop: number, pace: number): boolean {
     const g = config.story.guide;
-    this.follow();
+    this.follow(stop);
     const left = stop - this.s;
     const speed = left <= g.arrive ? 0 : Math.max(g.creep, Math.min(pace, Math.sqrt(2 * g.decel * left)));
     const aim = this.route.track.at(Math.min(this.s + g.pursuit, Math.max(target, this.s)));
@@ -119,9 +123,8 @@ export class Guide {
     return this.s >= target - g.arrive;
   }
 
-  /** Hold the player still, the view aimed as here. */
+  /** Hold the player still, the view aimed as here (where they are held: going no further along). */
   hold(): void {
-    this.follow();
     this.ctx.walk({ x: 0, z: 0, speed: 0 });
     this.ctx.look(this.view());
   }

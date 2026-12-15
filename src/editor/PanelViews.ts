@@ -194,6 +194,15 @@ function waypointProps(ctx: EditorCtx, i: number): HTMLElement {
         else delete w.wait;
         ctx.changed(true);
       }),
+      ...(w.type === 'walk'
+        ? [
+            checkbox(!!w.stay, (on) => {
+              if (on) w.stay = true;
+              else delete w.stay;
+              ctx.changed(true);
+            }, 'Stays while it talks', 'The player is held here until this waypoint’s conversations are over, then walked on'),
+          ]
+        : []),
     ),
   );
 

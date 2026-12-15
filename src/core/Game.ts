@@ -505,13 +505,15 @@ export class Game {
       const e = this.camera.position;
       this.camera.getWorldDirection(_fwd);
       const eye: [number, number, number] = [e.x, e.y, e.z], fwd: [number, number, number] = [_fwd.x, _fwd.y, _fwd.z];
-      if (this.interactables.length) target = pickInteractable(this.locked.size ? this.interactables.filter((it) => !this.locked.has(it.id)) : this.interactables, eye, fwd, config.interact);
+      // What a scene has locked is not offered (a person already being talked to, too).
+      const open = (list: Interactable[]) => (this.locked.size ? list.filter((it) => !this.locked.has(it.id)) : list);
+      if (this.interactables.length) target = pickInteractable(open(this.interactables), eye, fwd, config.interact);
       // People stood about for a scene.
-      target ??= pickInteractable(this.actors.interactables(), eye, fwd, config.interact);
+      target ??= pickInteractable(open(this.actors.interactables()), eye, fwd, config.interact);
       // The fire engine's hose and intake (close together: a tighter focus).
-      target ??= pickInteractable(this.hose.interactables(), eye, fwd, { maxAngleDeg: config.interact.maxAngleDeg, focusRadius: config.hose.focusRadius });
+      target ??= pickInteractable(open(this.hose.interactables()), eye, fwd, { maxAngleDeg: config.interact.maxAngleDeg, focusRadius: config.hose.focusRadius });
       // The driver's door is big and away from the rest: a looser focus.
-      target ??= pickInteractable(this.drive.interactables(), eye, fwd, { maxAngleDeg: config.interact.maxAngleDeg, focusRadius: config.vehicles.driving.focus });
+      target ??= pickInteractable(open(this.drive.interactables()), eye, fwd, { maxAngleDeg: config.interact.maxAngleDeg, focusRadius: config.vehicles.driving.focus });
     }
     this.prompt.setLow(!!this.story.radio.view);
     this.prompt.show(config.interact.prompt && target ? (target.prompt ?? 'Use') : null);

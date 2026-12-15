@@ -258,6 +258,19 @@ export class RadioQueue {
     return true;
   }
 
+  /**
+   * Cut short the conversations named: the one playing stops where it is (a call broken off as the player answers
+   * it), those queued are dropped. Each still counts as played. True if anything was cut.
+   */
+  cut(ids: string[]): boolean {
+    const n = this.queue.length;
+    this.queue = this.queue.filter((c) => !ids.includes(c.id));
+    if (!this.playing || !ids.includes(this.playing.conv.id)) return this.queue.length < n;
+    this.playing = null;
+    this.wait = this.opts.gap;
+    return true;
+  }
+
   /** Stop at once: nothing shows and nothing waits (what is queued is dropped, still counted as played). */
   clear(): void {
     this.queue = [];

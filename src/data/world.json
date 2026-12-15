@@ -7682,6 +7682,13 @@
       "rotationY": -3.142
     },
     {
+      "area": "town",
+      "id": "hank_door",
+      "kind": "actorSpawn",
+      "position": [-1038.6, 0, 79.4],
+      "rotationY": -3.142
+    },
+    {
       "area": "fire-camp",
       "id": "camp_spawn",
       "kind": "playerSpawn",

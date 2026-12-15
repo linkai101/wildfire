@@ -67,6 +67,8 @@ function settleEnd(f: SceneFile): void {
 /** Change a waypoint's type, dropping what only a free waypoint has (its bounds, hint, and talk at the edge). */
 export function setType(w: Waypoint, type: WaypointType): void {
   w.type = type;
+  // Only a walk stays while it talks.
+  if (type !== 'walk') delete w.stay;
   if (type === 'free') return;
   delete w.bounds;
   delete w.hint;

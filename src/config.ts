@@ -1752,9 +1752,9 @@ export const config = {
      * Pages (src/story/pages.ts, src/ui/PageScreen.ts): words on a field of colour. Reading time before Space goes
      * on (base + per character, at most max, s); choices show `choiceDelay` s before one can be taken. The screen:
      * its own colour (a page can give another, `colorFade` s to change), the words' colour, each page's words fading
-     * in over `textIn` s, and the screen, as the last page is gone on from, holding `outHold` s and then fading out over `out` s (a scene that runs on from pages waits for it before its title and radio).
+     * in over `textIn` s, an answer typing itself into its sentence at `typePerChar` s a letter, and the screen, as the last page is gone on from, holding `outHold` s and then fading out over `out` s (a scene that runs on from pages waits for it before its title and radio).
      */
-    pages: { readBase: 1.1, readPerChar: 0.03, readMax: 4, choiceDelay: 0.9, color: '#2A2131', text: '#F3E3CA', accent: '#F2B46F', colorFade: 2.2, textIn: 1.1, out: 5.5, outHold: 1.8 },
+    pages: { readBase: 1.1, readPerChar: 0.03, readMax: 4, choiceDelay: 0.9, typePerChar: 0.055, color: '#2A2131', text: '#F3E3CA', accent: '#F2B46F', colorFade: 2.2, textIn: 1.1, out: 5.5, outHold: 1.8 },
     /**
      * People in the world (src/story/Actors.ts), stood at `actorSpawn` markers by a scene's world state, and talked
      * to with E (the trigger `actor:<id>`): the name in the prompt, standing height (m), how close the prompt shows
