@@ -80,7 +80,7 @@ export function buildFirehouse(pal: LinearPalette, params: Record<string, unknow
     fill({ min: [I.x1 - skin, L.sideDoor.height, sa], max: [I.x1, inH, sb] }, C.inside);
     fill({ min: [I.x1 - skin, c.slabTop, sb], max: [I.x1, inH, I.z1] }, C.inside);
   }
-  for (const w of L.walls) if (w.min[2] >= I.z1 - 1e-6) fill({ min: [w.min[0], Math.max(w.min[1], c.slabTop), I.z1 - skin], max: [w.max[0], inH, I.z1] }, C.inside);
+  for (const w of L.walls) if (w.min[2] >= I.z1 - 1e-6) fill({ min: [Math.max(w.min[0], I.x0), Math.max(w.min[1], c.slabTop), I.z1 - skin], max: [Math.min(w.max[0], I.x1), inH, I.z1] }, C.inside);
   // Plinth under the walls (not across the door openings), a soldier course at the eaves, quoins at the corners.
   const ph = config.buildings.plinthHeight;
   for (const w of L.walls) {
@@ -88,14 +88,17 @@ export function buildFirehouse(pal: LinearPalette, params: Record<string, unknow
     const isFront = w.min[2] >= I.z1 - 1e-6;
     fill({ min: [w.min[0] - 0.06, -sink, w.min[2] - (isFront ? 0 : 0.06)], max: [w.max[0] + 0.06, ph, w.max[2] + 0.06] }, C.brickDark);
   }
-  for (const [x0, x1, z0, z1] of [[H.x0, H.x1, H.z1 - 0.01, H.z1 + 0.08], [H.x0, H.x1, H.z0 - 0.08, H.z0 + 0.01], [H.x1 - 0.01, H.x1 + 0.08, H.z0, H.z1]] as const)
-    fill({ min: [x0, H.eave - 0.45, z0], max: [x1, H.eave - 0.2, z1] }, C.trim);
+  // (Front and back wrap the east corner and stand a hair proud of the west face, so no face of it lies flush with another's.)
+  const soldier = { y0: H.eave - 0.45, y1: H.eave - 0.2 };
+  for (const [x0, x1, z0, z1] of [[H.x0 - 0.005, H.x1 + 0.08, H.z1 - 0.01, H.z1 + 0.08], [H.x0 - 0.005, H.x1 + 0.08, H.z0 - 0.08, H.z0 + 0.01], [H.x1 - 0.01, H.x1 + 0.08, H.z0, H.z1]] as const)
+    fill({ min: [x0, soldier.y0, z0], max: [x1, soldier.y1, z1] }, C.trim);
   // Quoins: blocks alternating long and short round each corner, standing just proud of both faces.
   for (const x of [H.x0, H.x1]) for (const z of [H.z0, H.z1]) {
     const sx = x === H.x0 ? 1 : -1, sz = z === H.z0 ? 1 : -1;
     for (let k = 0; k < 8; k++) {
       const y = ph + 0.3 + k * 0.7;
-      if (y > H.eave - 0.5) break;
+      // Stop short of the soldier course (a block running into it would flicker where their faces meet).
+      if (y + 0.32 > soldier.y0 - 0.02) break;
       const [ax, az] = k % 2 === 0 ? [0.7, 0.4] : [0.4, 0.7];
       // On the front or back face (along x), then on the side face (along z).
       fill({ min: [Math.min(x, x + sx * ax), y, Math.min(z, z - sz * 0.04)], max: [Math.max(x, x + sx * ax), y + 0.32, Math.max(z, z - sz * 0.04)] }, C.brickDark);
@@ -104,19 +107,20 @@ export function buildFirehouse(pal: LinearPalette, params: Record<string, unknow
   }
 
   // Bay doors: a trim casing; open doors show their rolled-up drum, shut ones their panels and a band of glass.
+  // The casing stands wholly in front of the wall, so its sides and underside are not flush with the opening's.
   for (const d of L.doors) {
     const x0 = d.x - d.width / 2, x1 = d.x + d.width / 2, z = H.z1;
-    const j = c.bayDoor.jamb;
-    at(j, d.height + j, 0.16, x0 - j / 2, (d.height + j) / 2, z + 0.02, C.trim);
-    at(j, d.height + j, 0.16, x1 + j / 2, (d.height + j) / 2, z + 0.02, C.trim);
-    at(d.width + 2 * j, j, 0.16, d.x, d.height + j / 2, z + 0.02, C.trim);
+    const j = c.bayDoor.jamb, cz = z + 0.085;
+    at(j, d.height + j, 0.16, x0 - j / 2, (d.height + j) / 2, cz, C.trim);
+    at(j, d.height + j, 0.16, x1 + j / 2, (d.height + j) / 2, cz, C.trim);
+    at(d.width + 2 * j, j, 0.16, d.x, d.height + j / 2, cz, C.trim);
     if (d.open) {
       at(d.width - 0.1, 0.55, 0.55, d.x, d.height - 0.3, I.z1 - 0.3, C.doorDark);
     } else {
       at(d.width, d.height, 0.08, d.x, d.height / 2, z - t / 2, C.door);
       for (let k = 1; k < 8; k++) at(d.width, 0.04, 0.1, d.x, (k / 8) * d.height, z - t / 2, C.doorDark);
       const n = 4;
-      for (let k = 0; k < n; k++) at(d.width / n - 0.25, 0.42, 0.1, x0 + (k + 0.5) * (d.width / n), d.height * 0.62, z - t / 2 + 0.01, C.glass);
+      for (let k = 0; k < n; k++) at(d.width / n - 0.25, 0.42, 0.1, x0 + (k + 0.5) * (d.width / n), d.height * 0.62, z - t / 2 + 0.015, C.glass);
     }
   }
   // The walk-in door: casing, the door standing open against the inside of the wall.
@@ -156,7 +160,8 @@ export function buildFirehouse(pal: LinearPalette, params: Record<string, unknow
       const drop = 0.15, inX = half - t;
       plane(new Vector3(mid + s * inX, H.ridge + 0.12 - inX * k - drop, 0), new Vector3(mid, H.ridge + 0.12 - drop, 0), H.z1 - H.z0 - 2 * t, 0.04, scaleRgb(C.inside, 0.92));
     }
-    at(0.3, 0.2, len, mid, H.ridge + 0.22, 0, scaleRgb(C.roof, 0.8));
+    // The ridge cap a little longer than the roof, so its ends are not flush with the roof's.
+    at(0.3, 0.2, len + 0.04, mid, H.ridge + 0.22, 0, scaleRgb(C.roof, 0.8));
     // Bargeboards along the gables.
     for (const z of [H.z1 + o, H.z0 - o]) for (const s of [-1, 1]) plane(new Vector3(mid + s * (half + o), H.eave - o * k - 0.05, z), new Vector3(mid, H.ridge - 0.05, z), 0.1, 0.32, C.trim);
     // On the front gable: a round emblem over a sign board.
@@ -199,7 +204,7 @@ export function buildFirehouse(pal: LinearPalette, params: Record<string, unknow
       at(d, 0.04, w, cx, y0 + h - 0.35, cz, C.locker);
       at(d, 0.06, w, cx, y0 + 0.03, cz, C.locker);
       at(0.28, 0.75, w * 0.62, x1 - 0.2, y0 + 1.15, cz, C.turnout);
-      at(0.24, 0.62, w * 0.5, x1 - 0.22, y0 + 0.5, cz, C.pants);
+      at(0.24, 0.62, w * 0.5, x1 - 0.24, y0 + 0.5, cz, C.pants);
       at(0.3, 0.2, w * 0.6, x0 + 0.22, y0 + 0.13, cz, scaleRgb(C.pants, 0.6));
       const hm = cyl(0.15, 0.17, 0.16, 8);
       b.add(hm, { flat: true, color: (Math.round(cz * 7) & 1) ? C.helmet : C.turnout, matrix: trs(x1 - 0.3, y0 + h - 0.24, cz) });
@@ -239,7 +244,7 @@ export function buildFirehouse(pal: LinearPalette, params: Record<string, unknow
       // A map of the district beside it.
       at(0.05, 1.0, 1.4, x1 - 0.01, (y0 + y1) / 2 + 0.05, cz - w / 2 - 1.0, scaleRgb(C.board, 0.92));
       at(0.06, 0.5, 0.6, x1, (y0 + y1) / 2 + 0.1, cz - w / 2 - 1.1, hexToLinear('#9FB0A0'));
-      at(0.06, 0.06, 1.2, x1, (y0 + y1) / 2 - 0.1, cz - w / 2 - 1.0, C.emblem);
+      at(0.06, 0.06, 1.2, x1 + 0.01, (y0 + y1) / 2 - 0.1, cz - w / 2 - 1.0, C.emblem);
     } else if (f.kind === 'chair') {
       // A folding chair facing the board (west): seat, back on the east edge, four legs.
       const s = x1 - x0;
@@ -277,7 +282,7 @@ export function buildFirehouse(pal: LinearPalette, params: Record<string, unknow
       g.dispose();
     }
     for (const s of [-1, 1]) plane(new Vector3(0, W.eave - o * k + 0.12, wcz + s * (wd / 2 + o)).setX(wcx), new Vector3(wcx, W.ridge + 0.12, wcz), ww + 2 * o, 0.2, C.roof);
-    at(ww + 2 * o, 0.2, 0.3, wcx, W.ridge + 0.22, wcz, scaleRgb(C.roof, 0.8));
+    at(ww + 2 * o + 0.04, 0.2, 0.3, wcx, W.ridge + 0.22, wcz, scaleRgb(C.roof, 0.8));
     // A chimney.
     at(0.8, 2.0, 0.8, W.x0 + 2.2, W.ridge - 0.2, wcz - 1.6, C.brick);
     at(0.95, 0.15, 0.95, W.x0 + 2.2, W.ridge + 0.85, wcz - 1.6, C.brickDark);
@@ -292,17 +297,18 @@ export function buildFirehouse(pal: LinearPalette, params: Record<string, unknow
     b.add(geo, { flat: true, color: C.roof, matrix });
     geo.dispose();
     for (const s of [-1, 1]) at(0.1, 2.6, 0.1, doorX + s * 1.15, ph + 1.3, W.z1 + pr - 0.12, C.trim);
-    at(2.4, ph, pr, doorX, ph / 2, W.z1 + pr / 2, scaleRgb(C.floor, 0.95));
+    // The step a little higher than the plinth it meets, and a little wider than the porch posts stand.
+    at(2.44, ph + 0.02, pr, doorX, (ph + 0.02) / 2, W.z1 + pr / 2, scaleRgb(C.floor, 0.95));
     const win = (x: number, y: number, z: number, side: 'z' | 'x', s = 1) => {
       if (side === 'z') {
         at(1.3, 1.45, 0.1, x, y, z, C.trim);
         at(1.05, 1.2, 0.12, x, y, z + 0.005 * s, pal.window);
-        at(1.05, 0.06, 0.13, x, y, z + 0.006 * s, C.trim);
+        at(1.03, 0.06, 0.13, x, y, z + 0.006 * s, C.trim);
         at(1.45, 0.1, 0.2, x, y - 0.78, z + 0.05 * s, C.trim);
       } else {
         at(0.1, 1.45, 1.3, x, y, z, C.trim);
         at(0.12, 1.2, 1.05, x + 0.005 * s, y, z, pal.window);
-        at(0.13, 0.06, 1.05, x + 0.006 * s, y, z, C.trim);
+        at(0.13, 0.06, 1.03, x + 0.006 * s, y, z, C.trim);
         at(0.2, 0.1, 1.45, x + 0.05 * s, y - 0.78, z, C.trim);
       }
     };
