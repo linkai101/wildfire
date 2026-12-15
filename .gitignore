@@ -7,3 +7,6 @@ screenshots
 # Raw asset kits waiting to be sorted (see asset-inbox/README.md)
 asset-inbox/*
 !asset-inbox/README.md
+
+# Wrangler (Cloudflare deploys) local state
+.wrangler
