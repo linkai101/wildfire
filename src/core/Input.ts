@@ -23,6 +23,8 @@ export class Input {
   readonly contexts: ContextStack;
   bindings: Bindings = structuredClone(defaultBindings);
   private held = new Set<string>();
+  /** Keys that count for nothing held (`down`, the move axis), though still pressed for their other actions. */
+  private muted = new Set<string>();
   private repeats = new RepeatWatch(config.input.repeat);
   /** Actions pressed and not yet read, each with the context generation it was pressed under. */
   private pressedQueue = new Map<Action, number>();
@@ -126,7 +128,13 @@ export class Input {
   down(action: Action): boolean {
     if (!this.contexts.allows(action)) return false;
     this.expire();
-    return this.bindings[action].some((c) => this.held.has(c));
+    return this.bindings[action].some((c) => this.held.has(c) && !this.muted.has(c));
+  }
+
+  /** Keys that hold nothing down for now (the arrows while answers show: they pick, not walk); [] lets them go again. */
+  mute(codes: string[]): void {
+    if (codes.length === this.muted.size && codes.every((c) => this.muted.has(c))) return;
+    this.muted = new Set(codes);
   }
 
   /** Pressed since the last call (edge-triggered, consumed on read). */

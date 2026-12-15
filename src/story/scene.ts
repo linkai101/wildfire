@@ -7,6 +7,7 @@ import type { PathTrack, Vec2 } from './pathProgress';
 import type { FlagValue } from './campaign';
 import type { SceneHint } from './hints';
 import type { RadioQueue } from './radio';
+import type { PageReader } from './pages';
 import type { SceneFile, WorldState } from './sceneFile';
 
 export type Vec3 = [number, number, number];
@@ -23,6 +24,8 @@ export interface ScenePlayer {
   forward: Vec3;
   /** The trigger whose instrument the player is at (the fire finder), or null. */
   using: string | null;
+  /** At the wheel of the fire engine. */
+  driving: boolean;
 }
 
 /** What happened in the world that a scene may wait for. */
@@ -56,6 +59,12 @@ export interface SceneContext {
   /** An interactable trigger's centre (y: height above the ground there). Null if there is none. */
   trigger(id: string): SceneMarker | null;
   readonly radio: RadioQueue;
+  /** Pages on a field of colour, the world out of sight (src/story/pages.ts). */
+  readonly pages: PageReader;
+  /** Where the fire engine stands (ground x, z), or null if it is not on the map. */
+  engine(): { x: number; z: number } | null;
+  /** A fire area of the fire now (its centre, and whether it still burns), or null if there is none by that id. */
+  fire(id: string): { x: number; z: number; burning: boolean } | null;
   /** Hold the player inside this polygon (walls and all); null: the world's barrier again. */
   setBounds(polygon: Vec2[] | null): void;
   /** Lead the player: the way to walk (unit x, z) and the pace (m/s). Null: the player walks. */

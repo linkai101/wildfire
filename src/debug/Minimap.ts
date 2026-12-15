@@ -312,7 +312,7 @@ export class Minimap {
     ctx.lineTo(x + len, y - 3 * dpr);
     ctx.stroke();
     ctx.fillStyle = 'rgba(255,243,220,.9)';
-    ctx.font = `${10 * dpr}px ${getComputedStyle(document.body).fontFamily}`;
+    ctx.font = `${10 * dpr}px ${getComputedStyle(document.documentElement).getPropertyValue('--font-tools')}`;
     ctx.fillText('100 m', x + len + 4 * dpr, y);
     ctx.fillText('N', S / 2 - 3 * dpr, 12 * dpr);
   }

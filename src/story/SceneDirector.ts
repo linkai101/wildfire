@@ -1,6 +1,7 @@
 /**
  * Runs the scene being played: builds its SceneContext from the game, steps
- * it, drives the radio (Space and the number keys, the subtitles), hints
+ * it, drives the radio (Space and the up and down arrows, the subtitles) and pages
+ * (the same keys, src/ui/PageScreen.ts), hints
  * (where to go or look), a guided walk and view, cuts (fades), and keeps campaign progress (src/story/campaign.ts). Game owns one;
  * with no scene it is free roam. Switching scenes happens in place, through a
  * fade: the game is put back to a clean state, then the next scene begins.
@@ -12,19 +13,26 @@ import type { Input } from '../core/Input';
 import type { CameraRig } from '../player/CameraRig';
 import type { PlayerController } from '../player/PlayerController';
 import { Fader } from '../ui/Fader';
+import { FreeHint } from '../ui/FreeHint';
 import { HintPointer } from '../ui/HintPointer';
+import { PageScreen } from '../ui/PageScreen';
 import { Subtitles } from '../ui/Subtitles';
 import { TitleCard } from '../ui/TitleCard';
 import { resampleSpline, type HeightSampler } from '../world/HeightSampler';
 import type { Level, LevelMarker } from '../world/levelTypes';
-import { begin, complete, loadSave, writeSave, type CampaignSave, type FlagValue } from './campaign';
+import { begin, chapterLabel, chapterNumbers, complete, loadSave, writeSave, type CampaignSave, type FlagValue } from './campaign';
 import { PathTrack, type Vec2 } from './pathProgress';
+import { FreeWatch } from './freeWatch';
 import { HintMarker } from './HintMarker';
 import { edgePointer, type SceneHint } from './hints';
 import { RadioQueue } from './radio';
+import { PageReader } from './pages';
 import type { SceneContext, SceneDef, SceneMarker, SceneRun, SceneStart, WorldChange } from './scene';
-import { sceneById, sceneOrder } from './scenes';
+import { sceneById, sceneOrder, scenes } from './scenes';
 import { followOn } from './sceneFile';
+
+/** The keys that pick an answer, and walk the rest of the time. */
+const ARROWS = ['ArrowUp', 'ArrowDown'];
 
 export interface DirectorDeps {
   level: Level;
@@ -43,6 +51,14 @@ export interface DirectorDeps {
   setWorld(change: WorldChange): void;
   /** The trigger whose instrument the player is at, or null. */
   using(): string | null;
+  /** Where something to use that is not a level trigger is now (an engine part, a person: world x, y, z), or null. */
+  target(id: string): [number, number, number] | null;
+  /** At the wheel of the fire engine. */
+  driving(): boolean;
+  /** Where the fire engine stands, or null (not on the map). */
+  engine(): { x: number; z: number } | null;
+  /** A fire area now: its centre and whether it still burns; null if there is none. */
+  fire(id: string): { x: number; z: number; burning: boolean } | null;
   /** Back to a clean state between scenes: out of the engine, hose stowed, bounds the barrier, away from any instrument. */
   reset(): void;
 }
@@ -55,6 +71,7 @@ interface Fade {
 
 export class SceneDirector {
   radio: RadioQueue;
+  readonly pages = new PageReader(config.story.pages);
   /** The scene being played, or null (free roam). */
   def: SceneDef | null = null;
   save: CampaignSave;
@@ -63,6 +80,7 @@ export class SceneDirector {
   private paths = new Map<string, PathTrack | null>();
   private markers: Map<string, LevelMarker>;
   private subtitles = new Subtitles();
+  private pageScreen = new PageScreen();
   private card = new TitleCard();
   private hint: SceneHint | null = null;
   private marker3d: HintMarker;
@@ -75,10 +93,17 @@ export class SceneDirector {
   private ctx: SceneContext;
   /** Played from the editor: no campaign progress. */
   private trial = false;
+  /** Seconds the player is still held at the start of a scene, while its title shows. */
+  private stillLeft = 0;
+  private freeWatch = new FreeWatch(config.story.freeHint);
+  private freeHint = new FreeHint();
 
   constructor(private deps: DirectorDeps) {
     this.save = loadSave(localStorage);
     this.radio = this.newRadio();
+    this.pages.onChoice = (name, choice) => {
+      if (this.def) this.flag(`${this.def.id}.${name}`, choice);
+    };
     this.markers = new Map(deps.level.markers.map((m) => [m.id, m]));
     this.marker3d = new HintMarker(deps.scene);
     deps.events.on('interact', (e) => this.run?.onEvent?.({ kind: 'use', trigger: e.trigger }));
@@ -100,6 +125,7 @@ export class SceneDirector {
           eye: [cam.position.x, cam.position.y, cam.position.z],
           forward: [f.x, f.y, f.z],
           using: deps.using(),
+          driving: deps.driving(),
         };
       },
       height: (x, z) => this.surface(x, z),
@@ -107,11 +133,17 @@ export class SceneDirector {
       marker: (id) => this.marker(id),
       trigger: (id) => {
         const t = deps.level.triggers.find((q) => q.id === id);
-        return t ? { x: t.position[0], y: t.position[1], z: t.position[2], yaw: 0 } : null;
+        if (t) return { x: t.position[0], y: t.position[1], z: t.position[2], yaw: 0 };
+        // An engine part or a person (where it is now): its height above the ground there.
+        const c = deps.target(id);
+        return c ? { x: c[0], y: c[1] - this.surface(c[0], c[2]), z: c[2], yaw: 0 } : null;
       },
       get radio() {
         return self.radio;
       },
+      pages: this.pages,
+      engine: () => deps.engine(),
+      fire: (id) => deps.fire(id),
       setBounds: (b) => deps.setBounds(b),
       walk: (g) => (deps.player.guide = g),
       look: (at) => {
@@ -134,6 +166,11 @@ export class SceneDirector {
     };
   }
 
+  /** The player is held still (no walking or looking about) at the start of a scene, while its title shows. */
+  get still(): boolean {
+    return this.stillLeft > 0;
+  }
+
   /** A fade is running (a cut, or a switch between scenes). */
   get fading(): boolean {
     return this.fade !== null;
@@ -152,20 +189,32 @@ export class SceneDirector {
       writeSave(localStorage, this.save);
     }
     this.run = def.create(this.ctx, start);
-    if (!start?.waypoint || start.here) {
-      this.card.play(def.title);
+    // Opening on pages, they are the title.
+    if ((!start?.waypoint || start.here) && this.pages.idle) {
+      // Straight on from pages, the screen of them is still holding and fading out: the title and the radio wait for it.
+      const p = config.story.pages;
+      const lead = this.pageScreen.covering ? p.outHold + p.out : 0;
+      this.card.play(def.title, lead, chapterLabel(chapterNumbers(scenes).get(def.id) ?? null));
       // The radio waits while the title shows, and comes in as it fades.
       const c = config.story.titleCard;
-      this.radio.hold(c.delay + c.fadeIn + c.hold);
+      this.radio.hold(lead + c.delay + c.fadeIn + c.hold);
+      // A moment to take in where we are: the player, and the scene's waypoints, wait.
+      this.stillLeft = lead + config.story.grace.still;
     }
   }
 
-  /** Play another scene (or free roam, null) in place: fade out, put the game back to a clean state, begin, fade in. */
-  switchTo(def: SceneDef | null, start?: SceneStart, trial = false): void {
+  /**
+   * Play another scene (or free roam, null) in place: fade out, put the game back to a clean state, begin, fade
+   * in. `then` runs once it has begun, while still dark.
+   */
+  switchTo(def: SceneDef | null, start?: SceneStart, trial = false, then?: () => void): void {
     this.startFade(() => {
       this.stop();
+      // Pages still on screen go with the dark, not slowly over the next scene.
+      this.pageScreen.hideNow();
       this.deps.reset();
       if (def) this.begin(def, start, trial);
+      then?.();
     }, true);
   }
 
@@ -174,6 +223,7 @@ export class SceneDirector {
     this.fade = null;
     this.fader.set(0);
     this.stop();
+    this.pageScreen.hideNow();
     this.deps.reset();
   }
 
@@ -187,7 +237,9 @@ export class SceneDirector {
     if (!this.run) return;
     this.time += dt;
     this.radio.update(dt);
-    this.run.update(dt);
+    this.pages.update(dt);
+    if (this.stillLeft > 0) this.stillLeft = Math.max(0, this.stillLeft - dt);
+    else this.run.update(dt);
   }
 
   /** Each frame: the radio keys, the subtitles, hints, the guided view, fades and the title card. Call after the camera has moved. */
@@ -195,28 +247,38 @@ export class SceneDirector {
     const i = this.deps.input;
     // Consume presses either way, so they do not pile up.
     const go = i.pressed('continue');
-    const picks = [i.pressed('choice1'), i.pressed('choice2'), i.pressed('choice3'), i.pressed('choice4')];
+    const by = (i.pressed('choiceDown') ? 1 : 0) - (i.pressed('choiceUp') ? 1 : 0);
     if (!paused) {
       this.card.update(dt);
       this.updateFade(dt);
     }
     const on = !!this.def;
+    // Pages: the same keys, the world out of sight under them.
+    const page = on ? this.pages.view : null;
+    if (page && !paused) {
+      if (!page.choices) {
+        if (go) this.pages.advance();
+      } else if (by) this.pages.step(by);
+      else if (go) this.pages.chooseHighlighted();
+    }
+    this.pageScreen.show(on ? this.pages.view : null);
+    this.deps.rig.lookHeld = this.still;
+    this.watchFree(dt, paused);
     this.deps.rig.viewGuide = this.lookAt && on ? this.guideAngles(this.lookAt) : null;
     this.marker3d.update(dt, this.deps.camera, paused);
-    this.pointer.show(on && !paused && !this.fade ? this.pointAt(dt) : null);
+    this.pointer.show(on && !paused && !this.fade && this.pages.idle ? this.pointAt(dt) : null);
     const view = this.radio.view;
-    if (paused || !view || !this.def) {
+    // While answers show, the arrows pick one rather than walk.
+    i.mute(!paused && on && (page?.choices || (!page && view?.kind === 'choices')) ? ARROWS : []);
+    if (paused || !view || !this.def || page) {
       this.subtitles.show(null);
       return;
     }
     if (view.kind === 'line') {
       if (go) this.radio.advance();
-    } else {
-      // A number key picks an answer; Space sends the one picked.
-      const k = picks.findIndex((p, n) => p && n < view.options.length);
-      if (k >= 0) this.radio.highlight(k);
-      else if (go) this.radio.chooseHighlighted();
-    }
+    } else if (by) this.radio.step(by);
+    // The arrows pick an answer; Space sends the one picked.
+    else if (go) this.radio.chooseHighlighted();
     const now = this.radio.view;
     this.subtitles.show(now ? { view: now, activity: this.radio.activity } : null);
   }
@@ -235,10 +297,26 @@ export class SceneDirector {
     this.def = null;
     this.radio.clear();
     this.radio = this.newRadio();
+    this.pages.clear();
     this.deps.player.guide = null;
     this.lookAt = null;
     this.deps.rig.viewGuide = null;
+    this.deps.input.mute([]);
+    this.stillLeft = 0;
+    this.deps.rig.lookHeld = false;
+    this.card.clear();
     this.setHint(null);
+  }
+
+  /**
+   * The quiet "walk, look" hint, each time the player gets their legs and eyes back: after the start of a scene, a
+   * guided walk or a wait, pages or a fade (a view held softly on something does not count: they can walk, and look off it). Driving, at an instrument or paused, it neither shows nor counts.
+   */
+  private watchFree(dt: number, paused: boolean): void {
+    const d = this.deps;
+    if (paused || d.rig.mode !== 'player' || d.input.contexts.top !== 'gameplay') return this.freeHint.show(false);
+    const held = this.still || !!d.player.guide || !!this.fade || !this.pages.idle || this.pageScreen.covering;
+    this.freeHint.show(this.freeWatch.update(dt, held, d.player.speed > config.story.freeHint.moving));
   }
 
   private startFade(atDark: () => void, force = false): boolean {

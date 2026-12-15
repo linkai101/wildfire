@@ -69,6 +69,8 @@ export class CameraRig {
    * (`story.view`), and the view drifts back when the mouse rests. Null: free look.
    */
   viewGuide: { yaw: number; pitch: number } | null = null;
+  /** The player's eyes held where they are (the start of a scene): the mouse does nothing. */
+  lookHeld = false;
   private guided = { on: false, yaw: 0, pitch: 0, offYaw: 0, offPitch: 0, idle: 0 };
 
   constructor(
@@ -121,6 +123,7 @@ export class CameraRig {
   update(dt: number, alpha: number): void {
     this.time += dt;
     const look = this.input.consumeLook();
+    if (this.lookHeld && this.mode === 'player') look.yaw = look.pitch = 0;
     const limit = config.look.pitchLimitDeg * DEG;
     if (this.mode === 'player' && this.player) {
       if (this.viewGuide) this.guideView(dt, look, limit);

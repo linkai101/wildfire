@@ -29,10 +29,8 @@ export type Action =
   | 'spray'
   | 'nozzlePattern'
   | 'continue'
-  | 'choice1'
-  | 'choice2'
-  | 'choice3'
-  | 'choice4';
+  | 'choiceUp'
+  | 'choiceDown';
 
 export type InputContext = 'gameplay' | 'driving' | 'instrument' | 'menu' | 'cinematic';
 
@@ -62,16 +60,17 @@ export const defaultBindings: Bindings = {
   /** The hose: hold to open the nozzle; switch straight stream and fog. Mouse buttons are Mouse0 (left), Mouse2 (right). */
   spray: ['Mouse0'],
   nozzlePattern: ['Mouse2', 'KeyR'],
-  /** The radio: Space goes on past a line; at answers, a number key picks one and Space sends it. */
+  /**
+   * The radio and pages: Space goes on past a line; at answers, the up and down arrows pick one and Space sends
+   * it. The arrows also walk: while answers show, the director mutes them for walking (Input.mute).
+   */
   continue: ['Space'],
-  choice1: ['Digit1', 'Numpad1'],
-  choice2: ['Digit2', 'Numpad2'],
-  choice3: ['Digit3', 'Numpad3'],
-  choice4: ['Digit4', 'Numpad4'],
+  choiceUp: ['ArrowUp'],
+  choiceDown: ['ArrowDown'],
 };
 
 /** The radio's keys: live on foot and at the wheel. */
-const RADIO: Action[] = ['continue', 'choice1', 'choice2', 'choice3', 'choice4'];
+const RADIO: Action[] = ['continue', 'choiceUp', 'choiceDown'];
 
 /** Which actions each context lets through. Debug toggles stay live everywhere. */
 export const contextActions: Record<InputContext, Action[]> = {

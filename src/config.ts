@@ -1506,6 +1506,20 @@ export const config = {
     footsteps: 0.55,
   },
 
+  /**
+   * The main and pause menus (src/ui/Menu.ts). Behind the main menu the world shows from `view`, held still (x,
+   * height above the ground, z, yaw, pitch in radians: on the lake's old dock, looking across the water to the
+   * lookout on its hill; no scene plays until one is picked). Panels fade over `fade` s.
+   */
+  menu: { view: [-277, 3.24, -15, -1.07, 0.05] as [number, number, number, number, number], fade: 0.35 },
+  ui: {
+    /**
+     * The control hints at the bottom centre (src/ui/hintDock.ts), stacked: `bottom` % up from the screen's foot,
+     * `gap` px apart; a hint's slot opens or closes over `slide` s and it fades over `fade` s. What sits above them
+     * (the interact prompt, the subtitles) keeps `clear` px off the top of the stack.
+     */
+    dock: { bottom: 4.5, gap: 12, slide: 0.3, fade: 0.3, clear: 14 },
+  },
   camera: {
     eyeHeight: 1.65,
     /** Default pitch for ?cam captures (degrees, positive = up). */
@@ -1667,7 +1681,7 @@ export const config = {
      * A free waypoint's look goal: met once the view has kept on the point for `lookHold` s, within `lookWithin`
      * degrees of it across and `lookPitch` up or down (a column of smoke counts anywhere along it).
      */
-    goal: { lookWithin: 10, lookPitch: 18, lookHold: 0.8 },
+    goal: { lookWithin: 10, lookPitch: 18, lookHold: 0.8, driveWithin: 5 },
     /**
      * A sight goal (a fire finder reading on a place): the reading must be within `within` degrees of the bearing to
      * it (unless the waypoint says otherwise); its hint points `hintUp` m above the ground there (a column's foot,
@@ -1705,8 +1719,44 @@ export const config = {
       spot: { size: 0.7, opacity: 0.55, height: 1.0, motes: 6, radius: 0.45, speed: 0.7, moteSize: 0.05, near: 0.9, fade: 1.4, ground: 2.5 },
       pointer: { margin: 0.14, delay: 1.2 },
     },
-    /** The title card at the start of a scene: wait, fade in, hold, fade out (s). */
-    titleCard: { delay: 1.2, fadeIn: 1.2, hold: 2.6, fadeOut: 1.6 },
+    /**
+     * The title card at the start of a scene: wait, fade in, hold, fade out (s); coming in, it rises `rise` px
+     * and its letters close up from `track` em wider than they settle.
+     */
+    titleCard: { delay: 1.2, fadeIn: 1.6, hold: 2.6, fadeOut: 1.6, rise: 14, track: 0.08 },
+    /**
+     * At the start of a scene, while its title shows, the player is held still (no walking, no looking about) for
+     * `still` s from when the title would begin (after anything it waits for); the scene's waypoints wait too.
+     */
+    grace: { still: 4.2 },
+    /**
+     * The quiet hint ("W A S D  Walk   Mouse  Look", src/story/freeWatch.ts, src/ui/FreeHint.ts) each time the
+     * player is let go after being held at least `after` s: `delay` s later, for `hold` s or until they have walked
+     * `walked` s (going faster than `moving` m/s), at `opacity` (in the hint dock, config.ui.dock).
+     */
+    freeHint: { after: 1, delay: 0.5, hold: 5, walked: 1.6, moving: 0.5, opacity: 0.85 },
+    /**
+     * Pages (src/story/pages.ts, src/ui/PageScreen.ts): words on a field of colour. Reading time before Space goes
+     * on (base + per character, at most max, s); choices show `choiceDelay` s before one can be taken. The screen:
+     * its own colour (a page can give another, `colorFade` s to change), the words' colour, each page's words fading
+     * in over `textIn` s, and the screen, as the last page is gone on from, holding `outHold` s and then fading out over `out` s (a scene that runs on from pages waits for it before its title and radio).
+     */
+    pages: { readBase: 1.1, readPerChar: 0.03, readMax: 4, choiceDelay: 0.9, color: '#2A2131', text: '#F3E3CA', accent: '#F2B46F', colorFade: 2.2, textIn: 1.1, out: 5.5, outHold: 1.8 },
+    /**
+     * People in the world (src/story/Actors.ts), stood at `actorSpawn` markers by a scene's world state, and talked
+     * to with E (the trigger `actor:<id>`): the name in the prompt, standing height (m), how close the prompt shows
+     * (m, around the chest), how near they turn to face the player (m) and how fast (rad/s), and their colours.
+     */
+    actors: {
+      hank: {
+        prompt: 'Talk to Hank',
+        height: 1.84,
+        reach: 2.6,
+        face: 8,
+        turn: 2.4,
+        colors: { shirt: '#2E3E5C', trousers: '#2B2A30', boots: '#3A2A20', skin: '#C9926E', hair: '#B8B2A8', cap: '#24324D', badge: '#E8C46A', belt: '#1E1A18' },
+      },
+    },
   },
 };
 

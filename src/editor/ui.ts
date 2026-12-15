@@ -146,7 +146,7 @@ export const RIGHT = 288;
 export const STYLE = `
 .se-ui{--bg:rgba(24,19,28,.94);--bg2:rgba(255,255,255,.07);--bg3:rgba(255,255,255,.13);--line:rgba(255,255,255,.1);--text:#efe3d0;--muted:#a89c8c;--faint:#80766a;
   --accent:#f2b46f;--on-accent:#2a1d24;--accent-soft:rgba(242,180,111,.17);--radius:14px;
-  font:12px/16px var(--font, system-ui, sans-serif);color:var(--text);-webkit-font-smoothing:antialiased}
+  font:12px/16px var(--font-tools, system-ui, sans-serif);color:var(--text);-webkit-font-smoothing:antialiased}
 .se-ui *{box-sizing:border-box}
 .se-left,.se-right{position:fixed;top:${GAP}px;bottom:${GAP}px;z-index:30;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;
   border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 10px 32px rgba(0,0,0,.4);backdrop-filter:blur(8px)}

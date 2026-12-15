@@ -55,7 +55,7 @@ const TYPE_HELP: Record<Waypoint['type'], string> = {
   cut: 'A fade to the next waypoint as soon as the radio is quiet; until then the player walks on.',
   end: 'The scene ends here, once the radio is quiet.',
 };
-const HEAR = 'Hear it (Space goes on; 1 to 4 pick an answer, Space sends it; Esc stops)';
+const HEAR = 'Hear it (Space goes on; the up and down arrows pick an answer, Space sends it; Esc stops)';
 
 /** Conversations folded shut in the waypoint panel. */
 const folded = new WeakSet<Talk>();
@@ -296,8 +296,8 @@ function nextSection(ctx: EditorCtx, w: Waypoint): HTMLElement {
   );
 }
 
-const GOAL_LABEL = { walk: 'Walk to the next', use: 'Use something', look: 'Look at a point', sight: 'Fire finder reading', wait: 'A while passing' } as const;
-const GOAL_HELP = 'What takes the player on to the next waypoint: walking there; using an interaction; looking at a point (once the radio is quiet); a fire finder reading on a place; or a while passing, with the radio quiet';
+const GOAL_LABEL = { walk: 'Walk to the next', use: 'Use something', look: 'Look at a point', sight: 'Fire finder reading', wait: 'A while passing', drive: 'Drive the engine there', out: 'A fire put out' } as const;
+const GOAL_HELP = 'What takes the player on to the next waypoint: walking there; using an interaction (an engine part, a person); looking at a point (once the radio is quiet); a fire finder reading on a place; a while passing, with the radio quiet; driving the engine to a place; or a fire area put out';
 
 /** A free waypoint: what takes the player on. */
 function goalSection(ctx: EditorCtx, w: Waypoint): HTMLElement {
@@ -317,6 +317,8 @@ function goalSection(ctx: EditorCtx, w: Waypoint): HTMLElement {
     look: () => ({ look: [lx, 1.5, lz] }),
     sight: () => ({ sight: [lx, lz] }),
     wait: () => ({ wait: 10 }),
+    drive: () => ({ drive: [lx, lz] }),
+    out: () => ({ out: '' }),
   };
   const g = w.goal as Record<string, unknown> | undefined;
   const fields: (HTMLElement | null)[] = [];
@@ -327,8 +329,9 @@ function goalSection(ctx: EditorCtx, w: Waypoint): HTMLElement {
       ctx.changed();
     }, { label: 'm', step: 0.1, min: 0, placeholder: String(config.story.guide.reach), title: 'The next counts as reached this near (m); blank: the usual' }));
   if (kind === 'use') fields.push(select(String(g!.use), opts(ctx.triggers), (v) => ((g!.use = v), ctx.changed()), { class: 'se-grow', title: 'The interaction to use' }));
-  if (kind === 'look' || kind === 'sight') {
-    const pt = (kind === 'look' ? g!.look : g!.sight) as number[];
+  if (kind === 'out') fields.push(textInput(String(g!.out), (v) => ((g!.out = v.trim()), ctx.changed()), { class: 'se-grow', placeholder: 'Fire area id', title: 'A fire area of the scene’s fire (src/data/fire-scenes.json), by id' }));
+  if (kind === 'look' || kind === 'sight' || kind === 'drive') {
+    const pt = (kind === 'look' ? g!.look : kind === 'sight' ? g!.sight : g!.drive) as number[];
     const zi = kind === 'look' ? 2 : 1;
     fields.push(
       numInput(pt[0], (v) => ((pt[0] = v), ctx.changed()), { label: 'X', step: 1 }),
@@ -339,7 +342,9 @@ function goalSection(ctx: EditorCtx, w: Waypoint): HTMLElement {
             if (v > 0) g!.within = v;
             else delete g!.within;
             ctx.changed();
-          }, { label: '°', step: 0.5, min: 0, placeholder: String(config.story.finder.within), title: 'How near the bearing to the place a reading must be (degrees)' }),
+          }, kind === 'sight'
+            ? { label: '°', step: 0.5, min: 0, placeholder: String(config.story.finder.within), title: 'How near the bearing to the place a reading must be (degrees)' }
+            : { label: 'm', step: 0.5, min: 0, placeholder: String(config.story.goal.driveWithin), title: 'How near the place the engine must come (m)' }),
     );
   }
   if (kind === 'wait') fields.push(numInput(g!.wait as number, (v) => ((g!.wait = Math.max(0, v)), ctx.changed()), { label: 's', step: 1, min: 0, title: 'Seconds here, with the radio quiet' }));
@@ -453,6 +458,11 @@ function talkCard(ctx: EditorCtx, w: Waypoint, t: Talk, j: number): HTMLElement 
         ctx.changed(true);
       }, { title: 'On arriving; once the player has been here so long (and the radio is quiet); when they keep at the edge of the bounds; or each time a fire finder reading misses' }),
       t.after !== undefined ? numInput(t.after, (v) => ((t.after = Math.max(0, v)), ctx.changed()), { step: 0.5, min: 0, label: 's', title: 'Seconds after arriving' }) : null,
+      checkbox(!!t.inPerson, (on) => {
+        if (on) t.inPerson = true;
+        else delete t.inPerson;
+        ctx.changed();
+      }, 'In person', 'Said face to face, not over the radio (no radio on screen)'),
     ),
     open ? h('div', { class: 'se-card-body' }, ...conversationBody(ctx, t)) : null,
   );
@@ -529,7 +539,7 @@ function conversationBody(ctx: EditorCtx, c: ConversationData): HTMLElement[] {
             ctx.changed(true);
           }, 'More than one', 'After the first, the answers come back after each reply, less the ones asked, with “Continue” to go on. Off: the player picks one.')
         : null,
-      choices.length < 3 ? button('', () => ((c.choices = [...choices, { who: answerName(f), text: '', reply: [] }]), ctx.changed(true)), { kind: 'icon', icon: 'plus', title: 'Add an answer (the player picks one with the number keys)' }) : null,
+      choices.length < 3 ? button('', () => ((c.choices = [...choices, { who: answerName(f), text: '', reply: [] }]), ctx.changed(true)), { kind: 'icon', icon: 'plus', title: 'Add an answer (the player picks one with the up and down arrows)' }) : null,
     ),
     ...choices.map((ch, i) =>
       h(

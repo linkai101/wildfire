@@ -24,7 +24,7 @@ import type { Vec2 } from '../story/pathProgress';
 import { RadioQueue } from '../story/radio';
 import type { SceneStart } from '../story/scene';
 import { fireScenes } from '../fire/fireScenes';
-import { formatScene, validateScene, type SceneFile, type Talk, type WorldRefs } from '../story/sceneFile';
+import { OTHER_TARGETS, formatScene, validateScene, type SceneFile, type Talk, type WorldRefs } from '../story/sceneFile';
 import { sceneFromFile, sceneRoute } from '../story/sceneScript';
 import { sceneFiles } from '../story/scenes';
 import { Subtitles } from '../ui/Subtitles';
@@ -104,8 +104,12 @@ export class SceneEditor implements EditorHook {
     this.presets = game.art.names;
     this.fires = fireScenes.map((f) => f.id);
     this.spots = game.level.markers.filter((m) => m.kind === 'vehicleSpot').map((m) => m.id);
-    this.triggers = game.level.triggers.filter((t) => t.tags.includes('interact')).map((t) => t.id);
-    this.refs = { paths: new Set(this.paths), presets: new Set(this.presets), fires: new Set(this.fires), spots: new Set(this.spots), triggers: new Set(this.triggers) };
+    this.triggers = [
+      ...game.level.triggers.filter((t) => t.tags.includes('interact')).map((t) => t.id),
+      ...OTHER_TARGETS,
+    ];
+    const actorSpots = new Set(game.level.markers.filter((m) => m.kind === 'actorSpawn').map((m) => m.id));
+    this.refs = { paths: new Set(this.paths), presets: new Set(this.presets), fires: new Set(this.fires), spots: new Set(this.spots), triggers: new Set(this.triggers), actorSpots };
 
     document.head.append(h('style', { text: STYLE }));
     this.root = h('div', { class: 'se-ui' });
@@ -707,11 +711,12 @@ export class SceneEditor implements EditorHook {
       } else if (mod && e.key.toLowerCase() === 'y') {
         e.preventDefault();
         this.undo(true);
-      } else if (this.preview && (e.code === 'Space' || /^Digit[1-4]$/.test(e.code) || e.key === 'Escape')) {
+      } else if (this.preview && (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.key === 'Escape')) {
         const r = this.preview.radio;
+        e.preventDefault();
         if (e.code === 'Space') void (r.advance() || r.chooseHighlighted());
         else if (e.key === 'Escape') this.stopPreview();
-        else r.highlight(Number(e.code.slice(5)) - 1);
+        else r.step(e.code === 'ArrowUp' ? -1 : 1);
       } else if (e.key === 'Escape') {
         if (this.pop) this.closePop();
         else if (this.placing) this.cancelPlacing();
@@ -787,7 +792,7 @@ export class SceneEditor implements EditorHook {
     (document.activeElement as HTMLElement | null)?.blur();
     const radio = new RadioQueue({ ...config.story.radio, gap: 0.2 });
     const c = structuredClone(t);
-    radio.enqueue({ id: c.name, lines: c.lines, choices: c.choices, many: c.many });
+    radio.enqueue({ id: c.name, lines: c.lines, choices: c.choices, many: c.many, inPerson: c.inPerson });
     this.preview = { radio, subs: new Subtitles(), quiet: 0 };
   }
 

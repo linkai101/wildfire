@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { config } from '../src/config';
 import { firehouseColliders, firehouseLayout, overlapsPlan, type Box, type FirehouseConfig } from '../src/world/props/firehouseLayout';
-import { fireEngineLayout } from '../src/vehicles/fireEngineLayout';
-import { tankDraftSite, tanksOf } from '../src/vehicles/waterSources';
 import { HeightSampler } from '../src/world/HeightSampler';
 import { worldSite } from '../src/world/worldDef';
 import { worldLevel } from '../src/world/worldDoc';
@@ -116,18 +114,39 @@ describe('the fire station in the world', () => {
     expect(Math.cos((m.rotationY ?? 0) + Math.PI)).toBeCloseTo(1, 3);
   });
 
-  it('backs the engine up to the drafting tank, its suction in reach of the water', async () => {
-    const { dropTankSize } = await import('../src/world/props/training');
-    const m = spot('engine_drafting');
-    const port = fireEngineLayout(engine).ports.find((p) => p.suction)!;
-    const [lx, ly, lz] = port.pos, t = (m.rotationY ?? 0) + Math.PI;
-    const x = m.position[0] + lx * Math.cos(t) + lz * Math.sin(t), z = m.position[2] - lx * Math.sin(t) + lz * Math.cos(t);
-    const tanks = tanksOf(worldDoc.props, dropTankSize, (a, b) => s.height(a, b));
-    expect(tanks).toHaveLength(1);
-    const site = tankDraftSite([x, s.height(x, z) + ly, z], tanks, config.vehicles.water);
-    expect(site).not.toBeNull();
-    // Not so close that the truck stands in the tank.
-    const tank = tanks[0];
-    expect(Math.abs(m.position[0] - tank.x) - engine.length / 2 - tank.halfW).toBeGreaterThan(0.5);
+  /** The yard's fence runs: its west and east x, its north z. */
+  const fence = () => {
+    const at = (id: string) => worldDoc.props.find((p) => p.id === id)!.position;
+    return { west: at('yard_fence_west')[0], east: at('yard_fence_east')[0], north: at('yard_fence_north')[2] };
+  };
+
+  it('keeps the training yard small, its gear inside the fence', () => {
+    const f = fence();
+    expect(f.east - f.west).toBeLessThan(45);
+    const gear = worldDoc.props.filter((p) => /^(training_|burn_|drill_tower|hose_rack)/.test(p.id));
+    expect(gear.map((p) => p.id)).toEqual(expect.arrayContaining(['training_hydrant', 'burn_prop', 'drill_tower', 'hose_rack']));
+    for (const p of gear) {
+      expect(p.position[0], p.id).toBeGreaterThan(f.west);
+      expect(p.position[0], p.id).toBeLessThan(f.east);
+      expect(p.position[2], p.id).toBeGreaterThan(f.north);
+    }
+    // No driving course or drafting tank any more.
+    expect(worldDoc.props.some((p) => p.type === 'trafficCone' || p.type === 'dropTank')).toBe(false);
+  });
+
+  it('stands the hydrant on the pad, clear of the hall', () => {
+    const h = worldDoc.props.find((p) => p.id === 'training_hydrant')!.position;
+    expect(h[0]).toBeGreaterThan(station.position[0] + L.halfW + 5);
+    expect(h[0]).toBeLessThan(fence().east - 1);
+  });
+
+  it('lets the town fill in next to it: no house, store or church inside the yard', () => {
+    const f = fence();
+    const buildings = worldDoc.props.filter((p) => p.type === 'model' && /^(house_|store_|church|water_tower)/.test(p.id));
+    expect(buildings.some((p) => p.id === 'church')).toBe(true);
+    for (const p of buildings) {
+      const inside = p.position[0] > f.west && p.position[0] < f.east && p.position[2] > f.north && p.position[2] < station.position[2] + L.halfD;
+      expect(inside, p.id).toBe(false);
+    }
   });
 });

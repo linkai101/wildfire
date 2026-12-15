@@ -21,6 +21,14 @@
       ]
     },
     {
+      "id": "training-burn",
+      "name": "Training burn (the burn prop in the station's yard, the hose drill)",
+      "wind": { "direction": 40, "speed": 1.5 },
+      "areas": [
+        { "id": "burn-prop", "shape": { "kind": "circle", "center": [-1009, 46.9], "radius": 2.6 }, "state": "burning", "intensity": 0.75, "coverage": 0.85, "flameScale": 1.8, "extinguishable": true, "resistance": 1.2, "edge": 1, "fringe": 2, "smoke": 0.6 }
+      ]
+    },
+    {
       "id": "hill-fire",
       "name": "Hill fire (the knoll ablaze, wildfire behind)",
       "wind": { "direction": 170, "speed": 6 },

@@ -30,7 +30,7 @@ import { CameraRig } from '../player/CameraRig';
 import { PlayerController } from '../player/PlayerController';
 import { Fader } from '../ui/Fader';
 import { InteractPrompt } from '../ui/InteractPrompt';
-import { PauseMenu, applySavedSettings } from '../ui/PauseMenu';
+import { Menu, applySavedSettings } from '../ui/Menu';
 import type { World } from '../world/World';
 import { KitLibrary } from '../world/kit/KitLibrary';
 import { loadTownModels } from '../world/town/TownModels';
@@ -50,6 +50,7 @@ import { Input } from './Input';
 import { Stage } from './Stage';
 import { Vehicles } from '../vehicles/Vehicles';
 import { HoseSystem } from '../hose/HoseSystem';
+import { Actors } from '../story/Actors';
 import { HoseHint } from '../ui/HoseHint';
 import { DRIVE_TARGET, DriveSystem } from '../vehicles/DriveSystem';
 import { PartHighlight } from '../vehicles/PartHighlight';
@@ -57,8 +58,8 @@ import type { VehicleEvents } from '../vehicles/VehicleState';
 import { SceneDirector } from '../story/SceneDirector';
 import type { WorldChange } from '../story/scene';
 import { FireFinder } from '../lookout/FireFinder';
-import { pickScene, unlocked } from '../story/campaign';
-import { sceneById, sceneOrder } from '../story/scenes';
+import { chapterNumbers, pickScene, unlocked } from '../story/campaign';
+import { sceneById, sceneOrder, scenes } from '../story/scenes';
 
 /** The scene editor, as the game sees it (src/editor/SceneEditor.ts). */
 export interface EditorHook {
@@ -105,7 +106,7 @@ export class Game {
   /** Null unless the page was opened with ?debug=1. */
   readonly panel: DebugPanel | null = null;
   readonly minimap: Minimap | null = null;
-  readonly menu: PauseMenu;
+  readonly menu: Menu;
   readonly audio = new AudioBus();
   /** Wildfire: the API stages and tools use (src/fire/FireDirector.ts). */
   readonly fire: FireDirector;
@@ -128,12 +129,16 @@ export class Game {
   private highlight: PartHighlight;
   /** The fire finder in the lookout's cab (src/lookout/FireFinder.ts). */
   readonly finder: FireFinder;
+  /** People stood in the world for scenes (src/story/Actors.ts). */
+  readonly actors: Actors;
   /** Interactions (trigger ids) a scene has turned off. */
   private locked = new Set<string>();
   readonly overlay = new Overlay();
   private params = new URLSearchParams(location.search);
   private shotMode: boolean;
   private debug: boolean;
+  /** The main menu's still view is showing (the free camera). */
+  private backdrop = false;
   /** Set while the panel releases the mouse, so the pointer-lock handler does not open the pause menu. */
   private releasingForPanel = false;
   private time = 0;
@@ -246,6 +251,7 @@ export class Game {
     }
 
     this.finder = new FireFinder(this.scene, this.world, level, this.input, this.rig, this.player, this.events);
+    this.actors = new Actors(this.scene, physics, level.markers, (x, z) => this.world.sampler.height(x, z));
 
     this.barrier = rectPolygon(site.barrier);
     this.story = new SceneDirector({
@@ -261,21 +267,43 @@ export class Game {
       setBounds: (b) => this.setBounds(b ?? this.barrier),
       setWorld: (c) => this.setWorld(c),
       using: () => this.finder.using,
+      driving: () => this.drive.driving,
+      target: (id) => {
+        return [...this.actors.interactables(), ...this.hose.interactables(), ...this.drive.interactables()].find((it) => it.id === id)?.center ?? null;
+      },
+      engine: () => (this.vehicles.engine.present ? { x: this.vehicles.engine.pose.x, z: this.vehicles.engine.pose.z } : null),
+      fire: (id) => {
+        const a = this.fire.area(id);
+        if (!a) return null;
+        const sh = a.shape;
+        const [x, z] = sh.kind === 'circle' ? sh.center : sh.points.reduce((m, p) => [m[0] + p[0] / sh.points.length, m[1] + p[1] / sh.points.length], [0, 0]);
+        return { x, z, burning: a.state === 'burning' || a.state === 'smouldering' };
+      },
       reset: () => {
         if (this.drive.driving) this.drive.exit(true);
         this.hose.reset();
         this.finder.exit();
         this.locked.clear();
+        this.actors.clear();
         this.setBounds(this.barrier);
       },
     });
 
-    this.menu = new PauseMenu(this.input);
+    this.menu = new Menu(this.input);
     this.menu.onOpen = () => this.listScenes();
-    this.menu.onScene = (id) => {
-      // Back to play, through a fade into what was picked.
-      this.menu.close();
-      this.story.switchTo(id ? (sceneById(id) ?? null) : null);
+    // Back to play, through a fade into what was picked (the menu has closed).
+    this.menu.onScene = (id) =>
+      this.story.switchTo(id ? (sceneById(id) ?? null) : null, undefined, false, () => {
+        this.menuBackdrop(false);
+        this.urlWorld();
+      });
+    this.menu.onMainMenu = () => {
+      // The scene stops where it is, and the world goes back to how the game opens.
+      this.story.stopNow();
+      this.setWorld({ preset: null, fire: null });
+      this.placeStart(this.level);
+      this.urlWorld();
+      this.menuBackdrop(true);
     };
     this.menu.onVolume = (v) => this.audio.setMaster(v);
     this.menu.onQuality = () => {
@@ -307,8 +335,10 @@ export class Game {
       // The editor's own code only loads with it.
       void import('../editor/SceneEditor').then(({ SceneEditor }) => (this.editor = new SceneEditor(this, this.params.get('edit') || null)));
     } else if (!this.shotMode) {
-      this.startScene();
-      this.menu.open('title');
+      // The main menu, over the world: no scene plays until one is picked.
+      this.urlWorld();
+      this.menuBackdrop(true);
+      this.menu.open('main');
     }
 
     window.__game = this;
@@ -325,13 +355,21 @@ export class Game {
     }
   }
 
-  /** The scene this load plays (?scene=, else the saved progress); none in shot mode. */
-  private startScene(): void {
-    const id = pickScene(sceneOrder, this.story.save, this.params.get('scene'));
-    const def = id ? sceneById(id) : undefined;
-    if (!def) return;
-    this.story.begin(def);
-    // What the address asks for wins over the scene's setup (looking at a scene at another time of day, with a fire).
+  /**
+   * The still view behind the main menu (config.menu.view); off, back to the player's eyes. It stays on after a
+   * pick until the screen is dark.
+   */
+  private menuBackdrop(on: boolean): void {
+    if (on === this.backdrop) return;
+    this.backdrop = on;
+    if (on) {
+      const [x, h, z, yaw, pitch] = config.menu.view;
+      this.rig.setFreePose(x, this.world.sampler.height(x, z) + h, z, yaw, pitch);
+    } else this.rig.setMode('player', 0);
+  }
+
+  /** What the address asks for, which wins over a scene's setup (looking at a scene at another time of day, with a fire). */
+  private urlWorld(): void {
     const p = this.params;
     this.setWorld({
       ...(p.get('preset') ? { preset: p.get('preset') } : {}),
@@ -371,15 +409,20 @@ export class Game {
       }
     }
     if (c.lock !== undefined) this.locked = new Set(c.lock);
+    if (c.actors !== undefined) this.actors.set(c.actors);
   }
 
-  /** The pause menu's scene list. */
+  /** The menu's scene list, and what its Continue plays (?scene=, else the saved progress). */
   private listScenes(): void {
     const s = this.story;
     const open = unlocked(sceneOrder, s.save, config.story.unlockAll);
+    const chapters = chapterNumbers(scenes);
+    const next = pickScene(sceneOrder, s.save, this.params.get('scene'));
+    const def = next ? sceneById(next) : undefined;
     this.menu.setScenes(
-      open.map((id) => ({ id, title: sceneById(id)!.title, done: s.save.completed.includes(id), playing: s.def?.id === id })),
+      open.map((id) => ({ id, title: sceneById(id)!.title, chapter: chapters.get(id) ?? null, done: s.save.completed.includes(id), playing: s.def?.id === id })),
       !s.def,
+      def ? { id: def.id, title: def.title, chapter: chapters.get(def.id) ?? null, fresh: !s.save.current && !s.save.completed.length } : null,
     );
   }
 
@@ -393,6 +436,8 @@ export class Game {
 
   /** Put the player at an arrival marker: feet at the ground plus the marker's y, facing its rotation. */
   arriveAt(m: LevelMarker): void {
+    // Out of the cab first (a scene's cut while at the wheel), so getting out does not put the player back by the door.
+    if (this.drive.driving) this.drive.exit(true);
     const [x, y, z] = m.position;
     this.player.teleport(x, this.world.sampler.height(x, z) + y, z, m.rotationY ?? 0);
     this.player.pitch = 0;
@@ -436,13 +481,15 @@ export class Game {
       if (pressed && this.input.contexts.top === 'driving') this.drive.exit();
       return;
     }
-    const live = !this.shotMode && this.input.contexts.top === 'gameplay' && this.rig.mode === 'player';
+    const live = !this.shotMode && this.input.contexts.top === 'gameplay' && this.rig.mode === 'player' && !this.story.still;
     let target: Interactable | null = null;
     if (live) {
       const e = this.camera.position;
       this.camera.getWorldDirection(_fwd);
       const eye: [number, number, number] = [e.x, e.y, e.z], fwd: [number, number, number] = [_fwd.x, _fwd.y, _fwd.z];
       if (this.interactables.length) target = pickInteractable(this.locked.size ? this.interactables.filter((it) => !this.locked.has(it.id)) : this.interactables, eye, fwd, config.interact);
+      // People stood about for a scene.
+      target ??= pickInteractable(this.actors.interactables(), eye, fwd, config.interact);
       // The fire engine's hose and intake (close together: a tighter focus).
       target ??= pickInteractable(this.hose.interactables(), eye, fwd, { maxAngleDeg: config.interact.maxAngleDeg, focusRadius: config.hose.focusRadius });
       // The driver's door is big and away from the rest: a looser focus.
@@ -611,7 +658,8 @@ export class Game {
   private step(dt: number): void {
     this.time += dt;
     this.art.update(dt);
-    const active = this.input.contexts.top === 'gameplay' && this.rig.mode === 'player';
+    // Held still at the start of a scene, while its title shows.
+    const active = this.input.contexts.top === 'gameplay' && this.rig.mode === 'player' && !this.story.still;
     if (this.drive.driving) this.drive.fixedUpdate(dt);
     else this.player.fixedUpdate(dt, active);
     this.physics.step();
@@ -653,6 +701,7 @@ export class Game {
     this.story.frame(dt, this.menu.isOpen);
     this.editor?.frame(dt);
     this.hose.render(dt, this.player.curr, this.rig.mode === 'player', this.renderer.domElement.height);
+    this.actors.update(dt, this.player.curr);
     const cam = this.camera.position;
     this.physics.updateDebug();
     this.fireView.update(dt, cam);

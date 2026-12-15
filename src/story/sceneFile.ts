@@ -20,10 +20,17 @@
  *
  * Its end says what follows (`next`): the scene to go on to, straight on from
  * where the player is or after a fade; with none, free roam.
+ *
+ * A waypoint can show pages first (`pages`: words on a field of colour, the
+ * world out of sight, src/story/pages.ts): a prologue. A conversation can be
+ * said in person (`inPerson`: no radio on screen), by someone stood in the
+ * world (`actors` in the world state: people at `actorSpawn` markers, to be
+ * talked to with E: the trigger `actor:<id>`).
  */
 import { config } from '../config';
 import type { Vec2 } from './pathProgress';
 import type { Choice, Line } from './radio';
+import type { Page } from './pages';
 
 export interface SceneFile {
   id: string;
@@ -77,17 +84,36 @@ export interface WorldState {
   engine?: string | null;
   /** Interactions (trigger ids) that do not work; empty: every one works. */
   lock?: string[];
+  /** People (config.story.actors) and where they stand: an `actorSpawn` marker; null: not about. In a `set`, those left out stay. */
+  actors?: Record<string, string | null>;
 }
+
+/** What the fire engine offers to use (src/hose/HoseSystem.ts, src/vehicles/DriveSystem.ts): a goal can be to use one. */
+export const ENGINE_TARGETS = ['engine:drive', 'engine:reel', 'engine:intake'] as const;
+
+/** The trigger id that talks to a person (config.story.actors). */
+export const actorTarget = (id: string) => `actor:${id}`;
+export const ACTOR_IDS = Object.keys(config.story.actors);
+
+/** Everything a `use` goal can name besides the level's triggers: the engine's parts, the people. */
+export const OTHER_TARGETS: string[] = [...ENGINE_TARGETS, ...ACTOR_IDS.map(actorTarget)];
 
 /**
  * What takes the player on from a free waypoint, besides walking to the next (the default): using an interaction
- * (`use`, a trigger id); looking at a point (`look`, x, height above the ground, z) once the radio is quiet;
- * taking a fire finder reading on a place (`sight`, x, z) within `within` degrees; or `wait` seconds passing
- * there, with the radio quiet.
+ * (`use`, a trigger id, an engine part or a person: OTHER_TARGETS); looking at a point (`look`, x, height above the
+ * ground, z) once the radio is quiet; taking a fire finder reading on a place (`sight`, x, z) within `within`
+ * degrees; `wait` seconds passing there, with the radio quiet; driving the engine to a place (`drive`, x, z, within
+ * `within` m); or a fire area of the scene's fire put out (`out`, its id).
  */
-export type Goal = { use: string } | { look: [number, number, number] } | { sight: Vec2; within?: number } | { wait: number };
+export type Goal =
+  | { use: string }
+  | { look: [number, number, number] }
+  | { sight: Vec2; within?: number }
+  | { wait: number }
+  | { drive: Vec2; within?: number }
+  | { out: string };
 
-export const GOAL_KINDS = ['use', 'look', 'sight', 'wait'] as const;
+export const GOAL_KINDS = ['use', 'look', 'sight', 'wait', 'drive', 'out'] as const;
 export type GoalKind = (typeof GOAL_KINDS)[number];
 
 export function goalKind(g: Goal): GoalKind {
@@ -97,10 +123,12 @@ export function goalKind(g: Goal): GoalKind {
 export interface ConversationData {
   /** What is said first (none: it opens with the choices). */
   lines: Line[];
-  /** Up to three answers (the number keys). */
+  /** Up to three answers (picked with the up and down arrows). */
   choices?: Choice[];
   /** Ask at least one of the choices, then as many more as the player likes (see radio.ts). */
   many?: boolean;
+  /** Said face to face, not over the radio (no radio on screen). */
+  inPerson?: boolean;
 }
 
 /** How the player goes on from a waypoint to the next. */
@@ -119,6 +147,8 @@ export interface Waypoint {
   wait?: boolean;
   /** Turn the view to this point (x, height above the ground, z) here and on the way to the next waypoint. */
   look?: [number, number, number];
+  /** Pages shown on arriving, the world out of sight (a prologue); the waypoint's conversations start after them. */
+  pages?: Page[];
   /** Free: the area the player is held in until they reach the next waypoint. */
   bounds?: Vec2[];
   /** Free: show the way to the next waypoint (a beacon, motes), or to the goal, once the radio is quiet. */
@@ -164,6 +194,8 @@ export interface WorldRefs {
   triggers?: Set<string>;
   /** Scene ids (what an end can go on to). */
   scenes?: Set<string>;
+  /** `actorSpawn` markers (where people stand). */
+  actorSpots?: Set<string>;
 }
 
 /** Everything wrong with a scene file, as "where: what" lines (empty: it is fine). */
@@ -186,7 +218,7 @@ export function validateScene(f: SceneFile, world: WorldRefs = {}): string[] {
   const state = (where: string, s: WorldState | undefined) => {
     if (s === undefined) return;
     if (!s || typeof s !== 'object') return err(where, 'an object');
-    for (const k of Object.keys(s)) if (!['preset', 'blend', 'fire', 'engine', 'lock'].includes(k)) err(`${where}.${k}`, 'not a setting');
+    for (const k of Object.keys(s)) if (!['preset', 'blend', 'fire', 'engine', 'lock', 'actors'].includes(k)) err(`${where}.${k}`, 'not a setting');
     if (s.preset != null) known(`${where}.preset`, 'art preset', s.preset, world.presets);
     if (s.blend !== undefined && (!isNum(s.blend) || s.blend < 0)) err(`${where}.blend`, '0 or more seconds');
     if (s.blend && s.preset === undefined) err(`${where}.blend`, 'blends a preset: set one');
@@ -195,6 +227,14 @@ export function validateScene(f: SceneFile, world: WorldRefs = {}): string[] {
     if (s.lock !== undefined) {
       if (!Array.isArray(s.lock)) err(`${where}.lock`, 'a list of trigger ids');
       else s.lock.forEach((id, i) => known(`${where}.lock[${i}]`, 'trigger', id, world.triggers));
+    }
+    if (s.actors !== undefined) {
+      if (!s.actors || typeof s.actors !== 'object' || Array.isArray(s.actors)) err(`${where}.actors`, 'an object: person -> actorSpawn marker (or null)');
+      else
+        for (const [who, at] of Object.entries(s.actors)) {
+          if (!ACTOR_IDS.includes(who)) err(`${where}.actors.${who}`, `no such person (config.story.actors: ${ACTOR_IDS.join(', ')})`);
+          if (at !== null) known(`${where}.actors.${who}`, 'actorSpawn marker', at, world.actorSpots);
+        }
     }
   };
   state('setup', f.setup);
@@ -217,6 +257,7 @@ export function validateScene(f: SceneFile, world: WorldRefs = {}): string[] {
       });
     }
     if (c.many && !c.choices?.length) err(`${w}.many`, 'needs choices');
+    if (c.inPerson !== undefined && typeof c.inPerson !== 'boolean') err(`${w}.inPerson`, 'true or false');
   };
   const names = new Set<string>();
 
@@ -239,6 +280,26 @@ export function validateScene(f: SceneFile, world: WorldRefs = {}): string[] {
       if (t.miss && !(p.goal && 'sight' in p.goal)) err(`${w}.talk[${j}].miss`, 'needs a sight goal');
       if (t.miss && (t.after !== undefined || t.edge)) err(`${w}.talk[${j}].miss`, 'not with after or edge');
     });
+    if (p.pages !== undefined) {
+      if (!Array.isArray(p.pages) || !p.pages.length) err(`${w}.pages`, 'a list of pages');
+      else
+        p.pages.forEach((pg, j) => {
+          const at = `${w}.pages[${j}]`;
+          if (!pg?.text?.trim()) err(at, 'no text');
+          if (pg.color !== undefined && !/^#[0-9a-fA-F]{6}$/.test(pg.color)) err(`${at}.color`, 'a colour, #rrggbb');
+          if (pg.choices !== undefined) {
+            if (!Array.isArray(pg.choices) || pg.choices.length < 1 || pg.choices.length > 3) err(`${at}.choices`, 'one to three');
+            else
+              pg.choices.forEach((ch, k) => {
+                if (!ch?.text?.trim()) err(`${at}.choices[${k}]`, 'no text');
+                (ch.then ?? []).forEach((t, m) => typeof t === 'string' && t.trim() ? null : err(`${at}.choices[${k}].then[${m}]`, 'no text'));
+              });
+            if (!/^[A-Za-z0-9][A-Za-z0-9-_]*$/.test(pg.name ?? '')) err(`${at}.name`, 'a page with choices has a name (letters, digits, - and _)');
+            else if (names.has(pg.name!)) err(`${at}.name`, `"${pg.name}" is used twice`);
+            else names.add(pg.name!);
+          } else if (pg.name !== undefined) err(`${at}.name`, 'only a page with choices has a name');
+        });
+    }
     if (p.up !== undefined && (!isNum(p.up) || p.up < 0)) err(`${w}.up`, '0 or more metres');
     if (p.near !== undefined && (p.type !== 'free' || !isNum(p.near) || p.near <= 0)) err(`${w}.near`, 'more than 0 m, on a free waypoint');
     if (p.next !== undefined) {
@@ -256,12 +317,18 @@ export function validateScene(f: SceneFile, world: WorldRefs = {}): string[] {
       const kinds = GOAL_KINDS.filter((k) => k in g);
       if (p.type !== 'free') err(`${w}.goal`, 'only a free waypoint has a goal');
       else if (kinds.length !== 1) err(`${w}.goal`, `one of ${GOAL_KINDS.join(', ')}`);
-      else if (kinds[0] === 'use') known(`${w}.goal.use`, 'trigger', g.use as string, world.triggers);
+      else if (kinds[0] === 'use') {
+        if (!OTHER_TARGETS.includes(g.use as string)) known(`${w}.goal.use`, 'trigger', g.use as string, world.triggers);
+      }
       else if (kinds[0] === 'look' && (!Array.isArray(g.look) || g.look.length !== 3 || !g.look.every(isNum))) err(`${w}.goal.look`, '[x, height, z]');
       else if (kinds[0] === 'sight') {
         if (!isPt(g.sight)) err(`${w}.goal.sight`, '[x, z]');
         if (g.within !== undefined && (!isNum(g.within) || (g.within as number) <= 0)) err(`${w}.goal.within`, 'more than 0 degrees');
       } else if (kinds[0] === 'wait' && (!isNum(g.wait) || (g.wait as number) < 0)) err(`${w}.goal.wait`, '0 or more seconds');
+      else if (kinds[0] === 'drive') {
+        if (!isPt(g.drive)) err(`${w}.goal.drive`, '[x, z]');
+        if (g.within !== undefined && (!isNum(g.within) || (g.within as number) <= 0)) err(`${w}.goal.within`, 'more than 0 m');
+      } else if (kinds[0] === 'out' && (typeof g.out !== 'string' || !g.out)) err(`${w}.goal.out`, 'a fire area id');
       if (p.near !== undefined) err(`${w}.near`, 'only when walking on (no goal)');
     }
     state(`${w}.set`, p.set);

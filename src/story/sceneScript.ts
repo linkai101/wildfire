@@ -17,6 +17,10 @@
  * (walking on meanwhile if they were being walked; reaching the next on
  * foot, no fade is needed); and the end completes the scene once the radio
  * is quiet.
+ *
+ * A waypoint with pages shows them on arriving, the player held, and starts
+ * its conversations once they are read; while pages show, nothing else goes
+ * on (they count as the radio talking).
  */
 import { config } from '../config';
 import { azimuth, bearingDiff, formatBearing, onTarget } from '../lookout/bearings';
@@ -25,7 +29,7 @@ import type { Vec2 } from './pathProgress';
 import type { SceneHint } from './hints';
 import type { Choice, Conversation, Line } from './radio';
 import type { SceneContext, SceneDef, SceneEvent, SceneRun, SceneStart } from './scene';
-import { edgeDistance, type SceneFile, type Talk, type Waypoint, type WorldState } from './sceneFile';
+import { ACTOR_IDS, edgeDistance, type SceneFile, type Talk, type Waypoint, type WorldState } from './sceneFile';
 
 const DEG = 180 / Math.PI;
 
@@ -35,17 +39,20 @@ export interface SceneWorld {
   fire: string | null;
   engine: string | null;
   lock: string[];
+  /** Every person (config.story.actors) and where they stand (null: not about). */
+  actors: Record<string, string | null>;
 }
 
 /** The world on arriving at waypoint `k`, before its own changes: the setup (defaults for what it leaves out), then each change before it. */
 export function worldBefore(file: SceneFile, k: number): SceneWorld {
-  const w: SceneWorld = { preset: null, fire: null, engine: null, lock: [] };
+  const w: SceneWorld = { preset: null, fire: null, engine: null, lock: [], actors: Object.fromEntries(ACTOR_IDS.map((id) => [id, null])) };
   const take = (s: WorldState | undefined) => {
     if (!s) return;
     if (s.preset !== undefined) w.preset = s.preset;
     if (s.fire !== undefined) w.fire = s.fire;
     if (s.engine !== undefined) w.engine = s.engine;
     if (s.lock !== undefined) w.lock = [...s.lock];
+    if (s.actors !== undefined) w.actors = { ...w.actors, ...s.actors };
   };
   take(file.setup);
   for (let i = 0; i < Math.min(k, file.waypoints.length); i++) take(file.waypoints[i].set);
@@ -142,12 +149,12 @@ export class ScriptRun implements SceneRun {
     const ctx = this.ctx, wp = this.wp, i = this.index;
     this.since += dt;
     if (this.held) {
-      if (!ctx.radio.idle) return this.guide.hold();
+      if (!ctx.radio.idle || !ctx.pages.idle) return this.guide.hold();
       this.held = false;
       this.sayOnArrival();
     }
     this.timedTalk(dt);
-    const quiet = ctx.radio.idle;
+    const quiet = ctx.radio.idle && ctx.pages.idle;
     // Nothing more to come: quiet, or the last line up and waiting only for Space (what it asks can be done meanwhile).
     const settled = quiet || ctx.radio.lastLine;
     switch (wp.type) {
@@ -218,6 +225,11 @@ export class ScriptRun implements SceneRun {
     if ('use' in g) return this.used.has(g.use) || p.using === g.use;
     if ('sight' in g) return this.sighted;
     if ('wait' in g) return quiet && this.since >= g.wait;
+    if ('drive' in g) {
+      const e = ctx.engine();
+      return p.driving && !!e && Math.hypot(e.x - g.drive[0], e.z - g.drive[1]) <= (g.within ?? config.story.goal.driveWithin);
+    }
+    if ('out' in g) return !ctx.fire(g.out)?.burning;
     // Look: once the asking is over (the radio quiet, or on its last line), the view kept on the point for
     // `lookHold` s: within `lookWithin` degrees of it across, `lookPitch` up or down (a column, a far ridge: anywhere on it).
     const c = config.story.goal;
@@ -261,6 +273,14 @@ export class ScriptRun implements SceneRun {
     }
     if (g && 'look' in g) return { kind: 'look', at: g.look };
     if (g && 'sight' in g) return { kind: 'look', at: [g.sight[0], config.story.finder.hintUp, g.sight[1]] };
+    if (g && 'drive' in g) {
+      const p = ctx.player();
+      return { kind: 'walk', at: [g.drive[0], 0, g.drive[1]], route: [[p.x, p.z], g.drive] };
+    }
+    if (g && 'out' in g) {
+      const f = ctx.fire(g.out);
+      return f ? { kind: 'look', at: [f.x, 1, f.z] } : null;
+    }
     if (g) return null;
     // Up on a deck or indoors the way is short: a small glow where to go, not a beacon.
     if (next.up) return { kind: 'spot', at: [next.at[0], next.up + config.story.hint.spot.height, next.at[1]] };
@@ -290,7 +310,8 @@ export class ScriptRun implements SceneRun {
       this.holding = placed && wp.look ? [ctx.player().x, ctx.player().z] : null;
       ctx.look(this.holding ? this.lookPoint(wp.look!) : null);
     }
-    this.held = !!wp.wait && !ctx.radio.idle;
+    if (wp.pages?.length) ctx.pages.start(wp.pages);
+    this.held = (!!wp.wait && !ctx.radio.idle) || !ctx.pages.idle;
     if (!this.held) this.sayOnArrival();
   }
 
@@ -329,7 +350,7 @@ export class ScriptRun implements SceneRun {
     const v = this.values;
     const line = (l: Line): Line => ({ ...l, text: fill(l.text, v) });
     const choice = (c: Choice): Choice => ({ ...c, text: fill(c.text, v), reply: c.reply.map(line) });
-    const conv: Conversation = { id, lines: t.lines.map(line), choices: t.choices?.map(choice), many: t.many };
+    const conv: Conversation = { id, lines: t.lines.map(line), choices: t.choices?.map(choice), many: t.many, inPerson: t.inPerson };
     this.ctx.radio.enqueue(conv);
   }
 

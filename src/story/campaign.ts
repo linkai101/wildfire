@@ -77,3 +77,22 @@ export function unlocked(order: string[], save: CampaignSave, unlockAll: boolean
   const current = pickScene(order, save);
   return order.filter((s) => save.completed.includes(s) || s === current);
 }
+
+/** What the menu and the title card need to number a scene. */
+export interface Chaptered {
+  id: string;
+  kind: 'mission' | 'scene';
+}
+
+/** Each scene's chapter number, in campaign order: missions counted 1, 2, 3…; other scenes (a prologue) none. */
+export function chapterNumbers(scenes: Chaptered[]): Map<string, number | null> {
+  let n = 0;
+  return new Map(scenes.map((s) => [s.id, s.kind === 'mission' ? ++n : null]));
+}
+
+const WORDS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+
+/** "Chapter One" (in words up to twelve, then figures), or null for no number. */
+export function chapterLabel(n: number | null): string | null {
+  return n === null ? null : `Chapter ${WORDS[n - 1] ?? n}`;
+}

@@ -62,7 +62,7 @@ The minimap (`src/debug/Minimap.ts`) shows `minimap.viewSpan` (400 m) around the
 - `?engine=engine_station` parks the fire engine at that vehicle spot at start (see [Vehicles](gameplay.md#vehicles)).
 - A scene's world (its `setup` and the `set` of the waypoints before where it starts: time of day, fire, engine) is applied as it begins; `?preset=`, `?fire=` and `?engine=` are applied after it, so they win (see [story.md](story.md#the-world-time-of-day-fire-engine)). `?scene=first-smoke` starts First Smoke at the foot of the tower.
 - `?edit` (dev only) opens the scene editor, on the first scene; `?edit=trail` on that one (see [story.md](story.md#the-scene-editor)).
-- `?scene=trail` plays a scene (`src/data/scenes/`), `?scene=free` free roam; without it the saved progress decides (see [story.md](story.md#which-scene-plays)); the pause menu's Scenes list switches in place. `?cam=` never plays one. To start over, clear `wildfire.campaign.v1` from localStorage.
+- `?scene=trail` makes the main menu's Continue play that scene (`src/data/scenes/`), `?scene=free` leaves Continue out; without it the saved progress decides (see [story.md](story.md#which-scene-plays)); the menus' Chapters switch in place. `?cam=` never plays one, and shows no menu. To start over, clear `wildfire.campaign.v1` from localStorage.
 
 ## Debug panel
 
@@ -74,7 +74,7 @@ Open the game with `?debug=1` and press **H** (`src/debug/DebugPanel.ts`). It is
 - **Engine**: a dropdown of this map's vehicle spots ("No engine" takes it away) and **Place here** (same as G). There is one engine: placing it again moves it.
 - **Fire**: a dropdown of fire scenes by id, like the engine spots (`src/data/fire-scenes.json`; "No fire" clears; `?fire=<id>` picks one at start), **Spot fire** (same as I) and **Put out** (puts out the spot fire nearest where you look, at once; hold F to put fire out gradually). Both aim where the view meets the ground (`config.fire.debug`). Fire look values are in `config.fire`.
 
-All UI text (debug panel, pause menu, stats overlay) uses the **Kulim Park** Google Font (SIL Open Font License), loaded in `index.html` and exposed as the CSS variable `--font`.
+The game's own text (menus, title cards, pages, subtitles, prompts) uses **KC Leisure Park** (Kern Club; a desktop licence, see `public/fonts/CREDITS.md`), from `public/fonts/`, as `--font`: Thin for regular text, Bold (600 and up) for headings (the wordmark, scene titles, the menus' headers and eyebrows, speaker names) and the chapter names in the list. It is an all-caps face, and this copy draws only letters and some punctuation, so its `@font-face` rules in `index.html` take only those characters (`unicode-range`): digits, `? ( ) - /` and the rest fall through to **Kulim Park** (Google Fonts, SIL Open Font License). Its Bold smears below about 14 px, so small labels use the Thin cut. What is said and read (dialogue lines, the prologue's pages, and the answers to both) is set in Kulim Park, mixed case, as `--font-text`; their labels (speaker names, key hints) keep KC Leisure Park. The developer tools (debug panel, stats overlay, minimap, scene editor) keep Kulim Park, as `--font-tools`.
 
 Other tunables are no longer in the panel. Edit them in `src/config.ts`, `src/art/` or `src/data/art-presets.json`.
 

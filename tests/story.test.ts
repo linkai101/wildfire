@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { config } from '../src/config';
-import { FREE_ROAM, SAVE_KEY, complete, emptySave, loadSave, pickScene, unlocked, writeSave } from '../src/story/campaign';
+import { FREE_ROAM, SAVE_KEY, chapterLabel, chapterNumbers, complete, emptySave, loadSave, pickScene, unlocked, writeSave } from '../src/story/campaign';
 import { buildRoute } from '../src/story/guide';
 import { PathTrack, type Vec2 } from '../src/story/pathProgress';
 import { RadioQueue, type Conversation } from '../src/story/radio';
+import { PageReader } from '../src/story/pages';
 import { arriveFade, edgePointer, mote, moteCount, type SceneHint } from '../src/story/hints';
 import type { SceneContext, SceneMarker, WorldChange } from '../src/story/scene';
 import { sceneOrder, scenes } from '../src/story/scenes';
@@ -20,6 +21,7 @@ import presetFile from '../src/data/art-presets.json';
 import { fireScenes } from '../src/fire/fireScenes';
 import { azimuth, formatBearing } from '../src/lookout/bearings';
 import { lookoutLayout } from '../src/world/props/lookoutLayout';
+import { firehouseLayout } from '../src/world/props/firehouseLayout';
 
 const hank = (text: string) => ({ who: 'Hank', text });
 const ask: Conversation = {
@@ -139,14 +141,14 @@ describe('the radio', () => {
     r.update(1);
     r.advance();
     r.update(0.6);
-    expect(r.view).toEqual({ kind: 'choices', conversation: 'ask', line: hank('Two?'), options: ['Yes.', 'No.'], highlight: 0, ready: false });
+    expect(r.view).toEqual({ kind: 'choices', conversation: 'ask', line: hank('Two?'), options: ['Yes.', 'No.'], highlight: 0, ready: false, inPerson: false });
     expect(r.activity).toBe('choosing');
     expect(r.choose(0)).toBe(false); // too soon: a stray key does not answer
     r.update(0.5);
     expect(r.choose(5)).toBe(false); // no such choice
     expect(r.choose(0)).toBe(true);
     expect(r.choose(1)).toBe(false); // already answered
-    expect(r.view).toEqual({ kind: 'line', conversation: 'ask', line: { who: 'Dani', text: 'Yes.' }, ready: false, auto: true });
+    expect(r.view).toEqual({ kind: 'line', conversation: 'ask', line: { who: 'Dani', text: 'Yes.' }, ready: false, auto: true, inPerson: false });
     expect(r.activity).toBe('sending');
     expect(r.advance()).toBe(false); // it goes out by itself
     r.update(1);
@@ -168,7 +170,7 @@ describe('the radio', () => {
     r.enqueue(many);
     r.update(0);
     // The first time, one must be asked: no way on yet.
-    expect(r.view).toEqual({ kind: 'choices', conversation: 'many', line: null, options: ['A?', 'B?'], highlight: 0, ready: false });
+    expect(r.view).toEqual({ kind: 'choices', conversation: 'many', line: null, options: ['A?', 'B?'], highlight: 0, ready: false, inPerson: false });
     r.update(0.5);
     expect(r.choose(2)).toBe(false);
     expect(r.choose(0)).toBe(true);
@@ -204,14 +206,17 @@ describe('the radio', () => {
     expect(r.idle).toBe(true);
   });
 
-  it('picks an answer with a number key, and sends the one picked', () => {
+  it('picks an answer with the arrows, round past either end, and sends the one picked', () => {
     const r = new RadioQueue({ ...fast, gap: 0, done: '(Done.)' });
-    expect(r.highlight(1)).toBe(false); // no choices
+    expect(r.step(1)).toBe(false); // no choices
     r.enqueue(many);
     r.update(0);
     expect(r.view).toMatchObject({ highlight: 0 }); // the first to begin with
-    expect(r.highlight(2)).toBe(false); // no such option
-    expect(r.highlight(1)).toBe(true);
+    expect(r.step(-1)).toBe(true);
+    expect(r.view).toMatchObject({ highlight: 1 }); // up from the first: the last
+    r.step(1);
+    expect(r.view).toMatchObject({ highlight: 0 }); // down from the last: the first
+    r.step(1);
     expect(r.view).toMatchObject({ kind: 'choices', highlight: 1 }); // picked, not sent
     expect(r.chooseHighlighted()).toBe(false); // too soon
     r.update(0.5);
@@ -334,6 +339,22 @@ describe('path progress', () => {
 });
 
 describe('campaign progress', () => {
+  it('numbers the missions as chapters, in order, and leaves other scenes (a prologue) unnumbered', () => {
+    const n = chapterNumbers([
+      { id: 'pro', kind: 'scene' },
+      { id: 'a', kind: 'mission' },
+      { id: 'b', kind: 'mission' },
+    ]);
+    expect([...n]).toEqual([['pro', null], ['a', 1], ['b', 2]]);
+    expect(chapterLabel(2)).toBe('Chapter Two');
+    expect(chapterLabel(13)).toBe('Chapter 13');
+    expect(chapterLabel(null)).toBeNull();
+    // The real campaign: the prologue first, then Orientation as the first chapter.
+    const real = chapterNumbers(scenes);
+    expect(real.get('prologue')).toBeNull();
+    expect(real.get('orientation')).toBe(1);
+  });
+
   const order = ['a', 'b', 'c'];
   const store = () => {
     const m = new Map<string, string>();
@@ -412,15 +433,21 @@ function fakeContext(opts: { answer?: boolean; read?: boolean } = {}) {
     texts: [] as string[],
   };
   /** Where the player stands (`up` m over the ground: a deck), the way they look, the instrument they are at. */
-  const player = { x: 0, z: 0, speed: 0, up: 0, forward: [0, 0, -1] as [number, number, number], using: null as string | null };
+  const player = { x: 0, z: 0, speed: 0, up: 0, forward: [0, 0, -1] as [number, number, number], using: null as string | null, driving: false };
+  /** The engine (where it stands, or null), and the fire areas burning (by id, their centres). */
+  const stage = { engine: null as { x: number; z: number } | null, fires: new Map<string, { x: number; z: number; burning: boolean }>() };
+  const pages = new PageReader(config.story.pages);
   let guide: { x: number; z: number; speed: number } | null = null;
   const triggers = new Map<string, SceneMarker>(worldDoc.triggers.map((t) => [t.id, { x: t.position[0], y: t.position[1], z: t.position[2], yaw: 0 }]));
   const ctx = {
     time: 0,
     player: () => {
       const y = surface(player.x, player.z) + player.up;
-      return { x: player.x, z: player.z, y, speed: player.speed, eye: [player.x, y + config.player.eyeHeight, player.z] as [number, number, number], forward: player.forward, using: player.using };
+      return { x: player.x, z: player.z, y, speed: player.speed, eye: [player.x, y + config.player.eyeHeight, player.z] as [number, number, number], forward: player.forward, using: player.using, driving: player.driving };
     },
+    pages,
+    engine: () => stage.engine,
+    fire: (id: string) => stage.fires.get(id) ?? null,
     height: surface,
     path: (id: string) => tracks.get(id) ?? null,
     marker: (id: string) => markers.get(id) ?? null,
@@ -449,7 +476,12 @@ function fakeContext(opts: { answer?: boolean; read?: boolean } = {}) {
       }
       ctx.time += dt;
       radio.update(dt);
+      pages.update(dt);
       scene.update(dt);
+      const pg = pages.view;
+      if (pg && pg.text !== log.texts.at(-1)) log.texts.push(pg.text);
+      if (pg?.choices && opts.answer !== false) pages.choose(0);
+      else if (pg && opts.read !== false) pages.advance();
       const v = radio.view;
       if (v && !log.heard.includes(v.conversation)) log.heard.push(v.conversation);
       if (v?.kind === 'line' && v.line.text !== log.texts.at(-1)) log.texts.push(v.line.text);
@@ -458,7 +490,7 @@ function fakeContext(opts: { answer?: boolean; read?: boolean } = {}) {
       else if (v?.kind === 'line' && opts.read !== false) radio.advance();
     }
   };
-  return { ctx, log, player, run, guide: () => guide };
+  return { ctx, log, player, stage, pages, run, guide: () => guide };
 }
 
 const trail = sceneFiles.find((f) => f.id === 'trail')!;
@@ -720,6 +752,7 @@ const refs = {
   spots: new Set(worldDoc.markers.filter((m) => m.kind === 'vehicleSpot').map((m) => m.id)),
   triggers: new Set(worldDoc.triggers.filter((t) => t.tags.includes('interact')).map((t) => t.id)),
   scenes: new Set(sceneFiles.map((f) => f.id)),
+  actorSpots: new Set(worldDoc.markers.filter((m) => m.kind === 'actorSpawn').map((m) => m.id)),
 };
 
 describe('scene files', () => {
@@ -992,7 +1025,7 @@ describe('free waypoints with goals', () => {
   it('goes on when its goal is met: an interaction used, a deck reached (not from under it), a look held, a reading on target', () => {
     const { ctx, log, player, run, guide } = fakeContext();
     const scene = new ScriptRun(ctx, file);
-    expect(log.world[0]).toEqual({ preset: null, fire: null, engine: null, lock: ['tower_descend'], blend: 0 });
+    expect(log.world[0]).toEqual({ preset: null, fire: null, engine: null, lock: ['tower_descend'], actors: { hank: null }, blend: 0 });
     run(scene, 1);
     // The way to something to use at the foot of the tower: a beacon, seen from afar.
     const [cx, , cz] = trig('tower_climb').position;
@@ -1196,5 +1229,210 @@ describe('First Smoke fits the world', () => {
     expect(log.texts.some((t) => t.includes('{'))).toBe(false);
     expect(log.world.some((c) => c.preset === 'dusk' && c.fire === 'smoke-report')).toBe(true);
     expect(log.world.at(-1)).toEqual({ lock: [] });
+  });
+});
+
+describe('pages', () => {
+  const o = { readBase: 1, readPerChar: 0, readMax: 2, choiceDelay: 0.5 };
+
+  it('shows each page once it has been read, its colour carried on to the pages after it', () => {
+    const r = new PageReader(o);
+    expect(r.idle).toBe(true);
+    r.start([{ text: 'One.', color: '#111111' }, { text: 'Two.' }, { text: 'Three.', color: '#222222' }]);
+    expect(r.view).toMatchObject({ text: 'One.', color: '#111111', choices: null, ready: false });
+    expect(r.advance()).toBe(false); // not read yet
+    r.update(1);
+    expect(r.advance()).toBe(true);
+    expect(r.view).toMatchObject({ text: 'Two.', color: '#111111', ready: false });
+    r.update(1);
+    r.advance();
+    expect(r.view).toMatchObject({ text: 'Three.', color: '#222222' });
+    r.update(1);
+    r.advance();
+    expect(r.idle).toBe(true);
+    expect(r.view).toBeNull();
+  });
+
+  it('waits for an answer, keeps it under the page’s name, and reads the answer’s own pages next', () => {
+    const r = new PageReader(o);
+    const taken: [string, number][] = [];
+    r.onChoice = (name, i) => taken.push([name, i]);
+    r.start([{ text: 'Pick.', name: 'pick', color: '#333333', choices: [{ text: 'A.', then: ['After A.'] }, { text: 'B.', then: ['After B.', 'More B.'] }] }, { text: 'End.' }]);
+    expect(r.view).toMatchObject({ choices: ['A.', 'B.'], highlight: 0 });
+    expect(r.advance()).toBe(false); // an answer, not Space alone
+    expect(r.choose(1)).toBe(false); // not shown long enough
+    r.update(0.5);
+    expect(r.step(1)).toBe(true);
+    expect(r.view).toMatchObject({ highlight: 1 });
+    expect(r.step(1)).toBe(true);
+    expect(r.view).toMatchObject({ highlight: 0 }); // round from the last to the first
+    r.step(-1);
+    expect(r.chooseHighlighted()).toBe(true);
+    expect(taken).toEqual([['pick', 1]]);
+    const seen: string[] = [];
+    while (!r.idle) {
+      seen.push(r.view!.text);
+      expect(r.view!.color).toBe('#333333');
+      r.update(1);
+      r.advance();
+    }
+    expect(seen).toEqual(['After B.', 'More B.', 'End.']);
+  });
+
+  it('holds a waypoint (its conversations and what follows) until they are read', () => {
+    const { ctx, log, pages, run } = fakeContext({ read: false });
+    const f: SceneFile = {
+      id: 'p', title: 'P', kind: 'scene', pace: 2,
+      waypoints: [{ at: [0, 0], type: 'end', pages: [{ text: 'Words.' }], talk: [{ name: 'after', lines: [{ who: 'A', text: 'Hi.' }] }] }],
+    };
+    expect(validateScene(f)).toEqual([]);
+    const scene = new ScriptRun(ctx, f);
+    run(scene, 5);
+    expect(pages.view).toMatchObject({ text: 'Words.' });
+    expect(log.heard).toEqual([]);
+    expect(log.completed).toBe(false);
+    pages.advance();
+    run(scene, 5);
+    expect(log.heard).toEqual(['after']);
+  });
+
+  it('are checked: text, colours, up to three answers, a name for a page with answers, used once', () => {
+    const f = (pages: unknown): SceneFile => ({ id: 'p', title: 'P', kind: 'scene', pace: 2, waypoints: [{ at: [0, 0], type: 'end', pages: pages as never, talk: [{ name: 'dup', lines: [{ who: 'A', text: 'Hi.' }] }] }] });
+    const errs = (pages: unknown) => validateScene(f(pages)).join('\n');
+    expect(errs([{ text: 'Fine.', color: '#102030' }])).toBe('');
+    expect(errs([])).toContain('a list of pages');
+    expect(errs([{ text: ' ' }])).toContain('no text');
+    expect(errs([{ text: 'x', color: 'red' }])).toContain('#rrggbb');
+    expect(errs([{ text: 'x', choices: [{ text: 'a' }] }])).toContain('has a name');
+    expect(errs([{ text: 'x', name: 'n' }])).toContain('only a page with choices');
+    expect(errs([{ text: 'x', name: 'dup', choices: [{ text: 'a' }] }])).toContain('used twice');
+    expect(errs([{ text: 'x', name: 'n', choices: [1, 2, 3, 4].map((i) => ({ text: `${i}` })) }])).toContain('one to three');
+  });
+});
+
+describe('drive and out goals, people, in person', () => {
+  const base = (goal: Waypoint['goal']): SceneFile => ({ id: 'g', title: 'G', kind: 'scene', pace: 2, waypoints: [{ at: [0, 0], type: 'free', goal }, { at: [0, 0], type: 'end' }] });
+
+  it('goes on once the engine is driven to the place, with the player at the wheel', () => {
+    const { ctx, stage, player, run } = fakeContext();
+    const scene = new ScriptRun(ctx, base({ drive: [50, 0], within: 4 }));
+    stage.engine = { x: 48, z: 1 };
+    run(scene, 0.5);
+    expect(scene.index).toBe(0); // not driving: pushed there, or someone else at the wheel
+    player.driving = true;
+    run(scene, 0.5);
+    expect(scene.index).toBe(1);
+  });
+
+  it('goes on once the fire area is out (or gone)', () => {
+    const { ctx, stage, run } = fakeContext();
+    stage.fires.set('a', { x: 3, z: 4, burning: true });
+    const scene = new ScriptRun(ctx, base({ out: 'a' }));
+    run(scene, 1);
+    expect(scene.index).toBe(0);
+    stage.fires.set('a', { x: 3, z: 4, burning: false });
+    run(scene, 0.1);
+    expect(scene.index).toBe(1);
+  });
+
+  it('names engine parts and people as things to use, and people only at actorSpawn markers', () => {
+    const f = (goal: Waypoint['goal'], set?: Waypoint['set']): SceneFile => ({ ...base(goal), waypoints: [{ ...base(goal).waypoints[0], set }, base(goal).waypoints[1]] });
+    expect(validateScene(f({ use: 'engine:reel' }), refs)).toEqual([]);
+    expect(validateScene(f({ use: 'actor:hank' }), refs)).toEqual([]);
+    expect(validateScene(f({ use: 'actor:nobody' }), refs).join()).toContain('no trigger');
+    expect(validateScene(f({ out: '' }), refs).join()).toContain('a fire area id');
+    expect(validateScene(f({ drive: [1, 2], within: -1 }), refs).join()).toContain('more than 0 m');
+    expect(validateScene(f(undefined, { actors: { hank: 'hank_bay' } }), refs)).toEqual([]);
+    expect(validateScene(f(undefined, { actors: { hank: 'engine_yard' } }), refs).join()).toContain('no actorSpawn marker');
+    expect(validateScene(f(undefined, { actors: { nobody: null } }), refs).join()).toContain('no such person');
+  });
+
+  it('keeps people where they were put, waypoint to waypoint', () => {
+    const f: SceneFile = {
+      id: 'a', title: 'A', kind: 'scene', pace: 2, setup: { actors: { hank: 'hank_bay' } },
+      waypoints: [{ at: [0, 0], type: 'walk' }, { at: [1, 0], type: 'walk', set: { fire: null } }, { at: [2, 0], type: 'end', set: { actors: { hank: null } } }],
+    };
+    expect(worldBefore(f, 0).actors).toEqual({ hank: 'hank_bay' });
+    expect(worldBefore(f, 2).actors).toEqual({ hank: 'hank_bay' });
+    expect(worldBefore(f, 3).actors).toEqual({ hank: null });
+  });
+
+  it('says a conversation in person when the scene says so', () => {
+    const r = new RadioQueue(config.story.radio);
+    r.enqueue({ id: 'face', lines: [{ who: 'Hank', text: 'Hi.' }], inPerson: true });
+    r.update(10);
+    expect(r.view).toMatchObject({ kind: 'line', inPerson: true });
+  });
+});
+
+const prologue = sceneFiles.find((f) => f.id === 'prologue')!;
+const orientation = sceneFiles.find((f) => f.id === 'orientation')!;
+const ow = orientation.waypoints;
+const marker = (id: string) => worldDoc.markers.find((m) => m.id === id)!;
+
+describe('the Prologue and Orientation', () => {
+  it('open the campaign, in order, each running on into the next', () => {
+    expect(sceneOrder.slice(0, 4)).toEqual(['prologue', 'orientation', 'trail', 'first-smoke']);
+    const at = prologue.waypoints.at(-1)!.at;
+    // The prologue's pages fade onto the station, where Orientation begins: straight on.
+    expect(followOn(prologue, orientation, at)).toBe('here');
+    expect(prologue.setup).toEqual(orientation.setup);
+    expect(followOn(orientation, trail, ow.at(-1)!.at)).toBe('fade');
+  });
+
+  it('reads the prologue through, every answer kept, and ends where Orientation starts', () => {
+    const { ctx, log, run } = fakeContext();
+    const flags: Record<string, unknown> = {};
+    ctx.pages.onChoice = (name, i) => (flags[name] = i);
+    const scene = new ScriptRun(ctx, prologue);
+    run(scene, 400);
+    expect(log.completed).toBe(true);
+    const named = prologue.waypoints.flatMap((w) => w.pages ?? []).filter((p) => p.choices).map((p) => p.name);
+    expect(Object.keys(flags)).toEqual(named);
+    // The first answer's own page was read.
+    expect(log.texts).toContain(prologue.waypoints[0].pages![2].choices![0].then![0]);
+    expect(log.texts.at(-1)).toBe('Today is your first day.');
+  });
+
+  it('stands Hank in the empty bay, clear of the engine', () => {
+    const L = firehouseLayout(config.buildings.firehouse);
+    const [sx, , sz] = worldDoc.props.find((p) => p.id === 'fire_station')!.position;
+    const bay = marker('hank_bay').position;
+    const [lx, lz] = [bay[0] - sx, bay[2] - sz];
+    expect(lx > L.inner.x0 && lx < L.inner.x1 && lz > L.inner.z0 && lz < L.inner.z1).toBe(true);
+    // In front of the first bay's door, well clear of the engine in the second.
+    expect(Math.abs(lx - L.doors[0].x)).toBeLessThan(1);
+    expect(Math.abs(lx - L.engine.x)).toBeGreaterThan(config.vehicles.fireEngine.bodyWidth / 2 + 1.5);
+    expect(marker('hank_bay').kind).toBe('actorSpawn');
+  });
+
+  it('is all talk: go to Hank, hear about the town, the dry, and the cameras, and never touch the engine or the fire', () => {
+    const goals = ow.flatMap((w) => (w.goal ? [Object.values(w.goal)[0]] : []));
+    expect(goals).toEqual(['actor:hank']);
+    const world = worldBefore(orientation, ow.length);
+    expect(world.engine).toBe('engine_station');
+    expect(world.fire ?? null).toBeNull();
+    expect(sceneTalks(orientation).map((t) => t.talk.name)).toEqual(expect.arrayContaining(['welcome', 'town', 'dry', 'cameras']));
+  });
+
+  it('plays through: Hank, the town, the dry, cut off by the call, then the trail', () => {
+    const { ctx, log, run } = fakeContext();
+    const scene = new ScriptRun(ctx, orientation);
+    for (let step = 0; step < 600 && !log.completed; step++) {
+      run(scene, 1);
+      const g = ow[scene.index].goal;
+      if (g && ctx.radio.idle && 'use' in g) scene.onEvent({ kind: 'use', trigger: g.use });
+    }
+    expect(log.completed).toBe(true);
+    const arriving = sceneTalks(orientation).map((t) => t.talk).filter((t) => t.after === undefined && !t.edge && !t.miss).map((t) => t.name);
+    expect(log.heard.filter((h) => arriving.includes(h))).toEqual(arriving);
+    // The orientation breaks off mid-sentence for the phone, and ends on the way to the trailhead.
+    expect(log.texts.join(' ')).toMatch(/what I want you to do is—/);
+    expect(log.heard.indexOf('drills')).toBeLessThan(log.heard.indexOf('cameras'));
+    expect(log.texts.at(-1)).toMatch(/drive you to the trailhead/);
+  });
+
+  it('says all of Hank’s lines in person', () => {
+    for (const t of sceneTalks(orientation)) expect(t.talk.inPerson, t.talk.name).toBe(true);
   });
 });

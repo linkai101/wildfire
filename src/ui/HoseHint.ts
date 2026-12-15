@@ -1,5 +1,6 @@
 /**
- * The hose's on-screen hint, at the bottom centre under the interact prompt:
+ * The hose's on-screen hint, at the bottom centre (the controls slot of the
+ * hint dock, src/ui/hintDock.ts), under the interact prompt:
  * a line for the water tank (a drop, then litres) or a warning (in yellow,
  * when you try to spray with no water coming), and under it the controls
  * while holding the hose.
@@ -20,7 +21,7 @@ const MOUSE_LEFT = `<svg class="mouse" viewBox="0 0 16 22" width="15" height="21
   <path d="M8 1 V9.2 M1.8 9.2 H14.2" stroke="#f6e7cf" stroke-width="1.4"/>
 </svg>`;
 
-const MOUSE_MOVE = `<svg class="mouse" viewBox="0 0 34 22" width="31" height="21" aria-label="Mouse, side to side">
+export const MOUSE_MOVE = `<svg class="mouse" viewBox="0 0 34 22" width="31" height="21" aria-label="Mouse, side to side">
   <path d="M6.5 11 H1.5 M4.2 8 L1.2 11 L4.2 14 M27.5 11 H32.5 M29.8 8 L32.8 11 L29.8 14" fill="none" stroke="#f6e7cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
   <rect x="10" y="1" width="14" height="20" rx="7" fill="none" stroke="#f6e7cf" stroke-width="1.6"/>
   <path d="M17 1 V9.2 M10.8 9.2 H23.2" stroke="#f6e7cf" stroke-width="1.4"/>
@@ -31,6 +32,8 @@ const DROP = `<svg class="drop" viewBox="0 0 12 16" width="11" height="15" aria-
   <path d="M3.6 10.6 A2.5 2.5 0 0 0 5.6 13" fill="none" stroke="#E4F3FB" stroke-width="1.2" stroke-linecap="round"/>
 </svg>`;
 
+import { dockHint, showDockHint } from './hintDock';
+
 export class HoseHint {
   private el: HTMLDivElement;
   private shown = '';
@@ -40,9 +43,8 @@ export class HoseHint {
     this.el.className = 'hose-hint';
     const style = document.createElement('style');
     style.textContent = `
-      .hose-hint{position:fixed;left:50%;bottom:4.5%;transform:translateX(-50%);z-index:15;pointer-events:none;text-align:center;
-        font-family:var(--font);font-size:14px;letter-spacing:.03em;color:#f6e7cf;text-shadow:0 1px 6px rgba(20,14,26,.85);
-        opacity:0;transition:opacity .25s ease;white-space:nowrap}
+      .hose-hint{text-align:center;
+        font-family:var(--font);font-size:18px;letter-spacing:.03em;color:#f6e7cf;text-shadow:0 1px 6px rgba(20,14,26,.85)}
       .hose-hint .line{margin-bottom:16px;display:flex;justify-content:center;align-items:center;gap:8px}
       .hose-hint .warn{color:#ffd76a;font-weight:700}
       .hose-hint .drop{filter:drop-shadow(0 1px 3px rgba(20,14,26,.8))}
@@ -54,7 +56,7 @@ export class HoseHint {
       .hose-hint .mouse{filter:drop-shadow(0 1px 3px rgba(20,14,26,.8))}
     `;
     document.head.appendChild(style);
-    document.body.appendChild(this.el);
+    dockHint('controls', this.el);
   }
 
   /** Show the hint, or hide it on null. */
@@ -63,7 +65,7 @@ export class HoseHint {
     if (key === this.shown) return;
     this.shown = key;
     if (!state) {
-      this.el.style.opacity = '0';
+      showDockHint('controls', false);
       return;
     }
     this.el.replaceChildren();
@@ -104,6 +106,6 @@ export class HoseHint {
       }
       this.el.append(row);
     }
-    this.el.style.opacity = '1';
+    showDockHint('controls', true);
   }
 }

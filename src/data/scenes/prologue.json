@@ -1,0 +1,101 @@
+{
+  "id": "prologue",
+  "title": "Prologue",
+  "kind": "scene",
+  "pace": 2.4,
+  "setup": {"preset": "morning", "engine": "engine_station", "actors": {"hank": "hank_bay"}},
+  "waypoints": [
+    {
+      "at": [-1036, 88.5],
+      "type": "end",
+      "look": [-1037.7, 1.6, 76.6],
+      "pages": [
+        {"color": "#24203A", "text": "Your name is Dani."},
+        {
+          "text": "The year you turned twenty, you were 500 miles away from home, studying at your state college."
+        },
+        {
+          "name": "major",
+          "text": "Your major was",
+          "choices": [
+            {
+              "text": "Nursing.",
+              "then": [
+                "You liked the idea of being useful the minute something went wrong. Your mom said that sounded like you."
+              ]
+            },
+            {
+              "text": "Civil engineering.",
+              "then": [
+                "Bridges, mostly. Your mom said that you'd been playing with Legos since you could walk."
+              ]
+            },
+            {
+              "text": "Still undecided.",
+              "then": ["You still had time. Your mom would reassure you, at least, over the phone."]
+            }
+          ]
+        },
+        {"text": "She called every Sunday at seven."},
+        {
+          "name": "sunday",
+          "text": "Mostly, she talked about",
+          "choices": [
+            {
+              "text": "her garden.",
+              "then": [
+                "She was growing a small garden in the backyard. The bunnies kept eating the tomatoes. She was going to put up a fence someday."
+              ]
+            },
+            {
+              "text": "the neighbors.",
+              "then": ["The neighbors had moved out. You still remember playing with their dog."]
+            },
+            {
+              "text": "nothing at all.",
+              "then": ["You'd hang up and not remember a word of it. School was busy."]
+            }
+          ]
+        },
+        {"color": "#3B2228", "text": "The call came in on a Tuesday afternoon."},
+        {
+          "text": "A fire broke out at the house. It was three in the morning. It started in the kitchen, and the rest went very fast."
+        },
+        {"text": "Your mom didn't make it out. The fire department was too late."},
+        {
+          "name": "after",
+          "color": "#2C2A30",
+          "text": "In the weeks after, you",
+          "choices": [
+            {
+              "text": "kept busy.",
+              "then": ["You made the calls. Signed the forms. You felt overwhelmed. And alone."]
+            },
+            {
+              "text": "fell apart.",
+              "then": [
+                "You slept back in your dorm, staying inside for days at a time. Figured it would keep your mind off it all, but it didn't."
+              ]
+            }
+          ]
+        },
+        {
+          "text": "You found out that the insurance stopped covering house fires in your town a couple of months ago."
+        },
+        {
+          "text": "In May, you withdrew from the school and moved back home. You spent the remainder of the college fund rebuilding whatever you could."
+        },
+        {
+          "color": "#4A3A34",
+          "text": "You tried not to think about the fire. Then you thought about it all the time."
+        },
+        {
+          "name": "flyer",
+          "text": "Later that November, you came across a flyer. The local fire station was looking for seasonal recruits, no experience needed.",
+          "choices": [{"text": "You applied.", "then": ["Today is your first day."]}]
+        }
+      ],
+      "next": {"scene": "orientation", "transition": "here"}
+    }
+  ]
+}

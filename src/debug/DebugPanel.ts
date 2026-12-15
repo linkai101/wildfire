@@ -71,7 +71,7 @@ const SETTINGS: Setting[] = [
 // Matches the F3 stats overlay: flat translucent box, small cream text.
 const STYLE = `
 .debug-panel{position:fixed;top:8px;right:8px;z-index:10;width:240px;max-height:calc(100vh - 16px);overflow-y:auto;scrollbar-width:thin;
-  padding:8px 10px;background:rgba(30,24,40,.6);color:#f3e6cf;font:12px/1.4 var(--font);user-select:none}
+  padding:8px 10px;background:rgba(30,24,40,.6);color:#f3e6cf;font:12px/1.4 var(--font-tools);user-select:none}
 .debug-panel[hidden]{display:none}
 .debug-panel h1{margin:0;font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
 .debug-panel h2{margin:10px 0 2px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.6}
@@ -79,7 +79,7 @@ const STYLE = `
 .debug-panel .row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:22px}
 .debug-panel .row > span:first-child{white-space:nowrap}
 .debug-panel kbd{display:inline-block;min-width:16px;height:16px;box-sizing:border-box;padding:0 4px;margin-left:6px;vertical-align:1px;
-  font:700 10px/16px var(--font);text-align:center;letter-spacing:0;text-transform:none;color:#f3e6cf;
+  font:700 10px/16px var(--font-tools);text-align:center;letter-spacing:0;text-transform:none;color:#f3e6cf;
   background:rgba(255,255,255,.12);border:1px solid rgba(243,230,207,.3);border-bottom-width:2px;border-radius:3px}
 .debug-panel .tag{min-width:34px;padding:1px 6px;font-size:10px;font-weight:700;letter-spacing:.08em;background:rgba(255,255,255,.08);opacity:.6}
 .debug-panel .tag.on{background:rgba(243,230,207,.85);color:#1e1828;opacity:1}

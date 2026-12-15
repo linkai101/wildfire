@@ -41,6 +41,8 @@ export interface Conversation {
   choices?: Choice[];
   /** Ask at least one of the choices, then as many more as the player likes ("Continue" goes on). */
   many?: boolean;
+  /** Said face to face, not over the radio. */
+  inPerson?: boolean;
 }
 
 /** What the radio shows now. */
@@ -53,6 +55,8 @@ export type RadioView =
       ready: boolean;
       /** The player's own answer, going out: it goes on by itself. */
       auto: boolean;
+      /** Said face to face (no radio). */
+      inPerson: boolean;
     }
   | {
       kind: 'choices';
@@ -60,10 +64,12 @@ export type RadioView =
       /** The line being answered (none when the conversation opens with the choices, or asks again). */
       line: Line | null;
       options: string[];
-      /** The option picked (a number key), sent with Space; the first to begin with. */
+      /** The option picked (the up and down arrows), sent with Space; the first to begin with. */
       highlight: number;
       /** An answer can be given (the choices have shown `choiceDelay` s). */
       ready: boolean;
+      /** Said face to face (no radio). */
+      inPerson: boolean;
     };
 
 /** What the radio is doing (for the radio icon): nothing, a pause, a line coming in, an answer being picked, one going out. */
@@ -172,11 +178,11 @@ export class RadioQueue {
   get view(): RadioView | null {
     const p = this.playing;
     if (!p || p.phase === 'wait') return null;
-    const id = p.conv.id;
-    if (p.phase === 'choices') return { kind: 'choices', conversation: id, line: p.shown, options: this.options(p), highlight: p.highlight, ready: p.t >= this.opts.choiceDelay };
+    const id = p.conv.id, inPerson = !!p.conv.inPerson;
+    if (p.phase === 'choices') return { kind: 'choices', conversation: id, line: p.shown, options: this.options(p), highlight: p.highlight, ready: p.t >= this.opts.choiceDelay, inPerson };
     const line = p.shown!;
-    if (p.phase === 'send') return { kind: 'line', conversation: id, line, ready: false, auto: true };
-    return { kind: 'line', conversation: id, line, ready: p.t >= this.readTime(line.text), auto: false };
+    if (p.phase === 'send') return { kind: 'line', conversation: id, line, ready: false, auto: true, inPerson };
+    return { kind: 'line', conversation: id, line, ready: p.t >= this.readTime(line.text), auto: false, inPerson };
   }
 
   /** The options shown: the choices left, and with `many`, once one has been asked, going on. */
@@ -215,11 +221,11 @@ export class RadioQueue {
     return true;
   }
 
-  /** Pick option `i` (0-based, as shown) to send. False if no choices show or there is no such option. */
-  highlight(i: number): boolean {
+  /** Move the pick `by` answers down (up when negative), round from the last to the first. False if no choices show. */
+  step(by: number): boolean {
     const p = this.playing;
-    if (p?.phase !== 'choices' || i < 0 || i >= this.options(p).length) return false;
-    p.highlight = i;
+    if (p?.phase !== 'choices') return false;
+    p.highlight = wrapIndex(p.highlight + by, this.options(p).length);
     return true;
   }
 
@@ -310,4 +316,9 @@ export class RadioQueue {
     this.wait = this.opts.gap;
     this.onDone(id, choice);
   }
+}
+
+/** `i` brought into 0..n-1, round past either end (a list stepped through with the arrows). */
+export function wrapIndex(i: number, n: number): number {
+  return n > 0 ? ((i % n) + n) % n : 0;
 }

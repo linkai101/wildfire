@@ -10,7 +10,7 @@ import { validateScene, type SceneFile } from '../sceneFile';
 import { sceneFromFile } from '../sceneScript';
 
 /** Campaign order, by id. */
-const ORDER = ['trail', 'first-smoke'];
+const ORDER = ['prologue', 'orientation', 'trail', 'first-smoke'];
 
 const files = import.meta.glob<SceneFile>('../../data/scenes/*.json', { eager: true, import: 'default' });
 

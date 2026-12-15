@@ -18,9 +18,9 @@ export class FinderReadout {
     style.textContent = `
       .finder-readout{position:fixed;left:50%;top:7%;transform:translateX(-50%);z-index:15;pointer-events:none;text-align:center;
         font-family:var(--font);color:#f6e7cf;text-shadow:0 1px 6px rgba(20,14,26,.85);opacity:0;transition:opacity .3s ease;white-space:nowrap}
-      .finder-readout .point{font-size:18px;font-weight:600;letter-spacing:.14em;opacity:.8;margin-left:10px}
-      .finder-readout .value{display:block;font-size:34px;font-weight:700;letter-spacing:.08em;font-variant-numeric:tabular-nums}
-      .finder-readout .taken{margin-top:8px;font-size:14px;letter-spacing:.06em;color:#2a1d24;background:#f2b46f;border-radius:2px;
+      .finder-readout .point{font-size:22px;font-weight:600;letter-spacing:.14em;opacity:.8;margin-left:10px}
+      .finder-readout .value{display:block;font-size:42px;font-weight:700;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+      .finder-readout .taken{margin-top:8px;font-size:18px;letter-spacing:.06em;color:#2a1d24;background:#f2b46f;border-radius:2px;
         display:inline-block;padding:2px 9px;text-shadow:none;opacity:0;transition:opacity .25s ease}
     `;
     document.head.appendChild(style);

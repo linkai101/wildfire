@@ -1,0 +1,242 @@
+{
+  "id": "orientation",
+  "title": "Orientation",
+  "kind": "mission",
+  "pace": 2.4,
+  "setup": {"preset": "morning", "engine": "engine_station", "actors": {"hank": "hank_bay"}},
+  "waypoints": [
+    {
+      "at": [-1036, 88.5],
+      "type": "free",
+      "look": [-1037.7, 1.6, 76.6],
+      "goal": {"use": "actor:hank"},
+      "hint": true,
+      "talk": [
+        {
+          "name": "callOut",
+          "inPerson": true,
+          "lines": [{"who": "Hank", "text": "(waves) Dani, right? Come on in. I don't bite."}],
+          "after": 2.5
+        },
+        {
+          "name": "callAgain",
+          "inPerson": true,
+          "lines": [{"who": "Hank", "text": "In here, rookie. The empty bay."}],
+          "after": 25
+        }
+      ]
+    },
+    {
+      "at": [-1037.4, 79.2],
+      "type": "cut",
+      "talk": [
+        {
+          "name": "welcome",
+          "inPerson": true,
+          "lines": [
+            {"who": "Hank", "text": "Hank. I run this place, such as it is."},
+            {"who": "Hank", "text": "I know who you are, by the way. I read your application twice."}
+          ],
+          "choices": [
+            {
+              "who": "Dani",
+              "text": "You know who I am?",
+              "reply": [
+                {"who": "Hank", "text": "Small town. And I was on shift that night."},
+                {
+                  "who": "Hank",
+                  "text": "I'm not going to make a speech about it. I just didn't want you finding out some other way.",
+                  "pause": 1
+                }
+              ]
+            },
+            {
+              "who": "Dani",
+              "text": "Then you know why I'm here.",
+              "reply": [
+                {"who": "Hank", "text": "I've got a guess. Doesn't matter much."},
+                {"who": "Hank", "text": "You showed up. That's most of the job."}
+              ]
+            },
+            {
+              "who": "Dani",
+              "text": "Please don't make it weird.",
+              "reply": [{"who": "Hank", "text": "(a dry laugh) Wouldn't dream of it."}]
+            }
+          ]
+        },
+        {
+          "name": "town",
+          "inPerson": true,
+          "lines": [
+            {"who": "Hank", "text": "So. Here's what you've signed up for."},
+            {
+              "who": "Hank",
+              "text": "Two bays, one engine, and a coffee maker older than you. Don't let the brick fool ya."
+            },
+            {
+              "who": "Hank",
+              "text": "We used to run a crew of twenty-two through the season. The county cut it to six, and the six went home in October, like they always do."
+            },
+            {
+              "who": "Hank",
+              "text": "So right now it's me, the engine, and you. Plus a couple of volunteers, if it's not their kid's game."
+            }
+          ],
+          "choices": [
+            {
+              "who": "Dani",
+              "text": "That's the whole department?",
+              "reply": [
+                {
+                  "who": "Hank",
+                  "text": "For a town this size, on paper, it's plenty. On paper, a lot of things are fine."
+                }
+              ]
+            },
+            {
+              "who": "Dani",
+              "text": "What about the insurance?",
+              "reply": [
+                {
+                  "who": "Hank",
+                  "text": "Gone. They pulled out of town in the spring. Said we were too far from a hydrant and too close to the hills."
+                },
+                {
+                  "who": "Hank",
+                  "text": "Half the street's got no coverage now. And they still call us first. They always will."
+                }
+              ]
+            },
+            {
+              "who": "Dani",
+              "text": "Why is the season still going?",
+              "reply": [
+                {"who": "Hank", "text": "Because nobody told the weather it was over. Come take a look."}
+              ]
+            }
+          ],
+          "many": true
+        },
+        {
+          "name": "dry",
+          "inPerson": true,
+          "lines": [
+            {"who": "Hank", "text": "(nods toward the open doors) See that hill?"},
+            {"who": "Hank", "text": "Gold. In December. It ought to be coming up green by now."},
+            {
+              "who": "Hank",
+              "text": "Last real rain was the second week of August. That's a hundred and twenty days, give or take.",
+              "pause": 1
+            },
+            {
+              "who": "Hank",
+              "text": "And it's seventy degrees out there. I've had these doors open all morning, and I'm in short sleeves."
+            },
+            {
+              "who": "Hank",
+              "text": "Grass is cured to straw. Brush snaps like kindling. The lake's so low the dock's standing on dry ground."
+            }
+          ],
+          "choices": [
+            {
+              "who": "Dani",
+              "text": "When's it supposed to rain?",
+              "reply": [{"who": "Hank", "text": "Forecast says next week. Forecast said that last week."}]
+            },
+            {
+              "who": "Dani",
+              "text": "It feels like summer.",
+              "reply": [
+                {"who": "Hank", "text": "That's what worries me. Fire doesn't know what month it is."}
+              ]
+            },
+            {
+              "who": "Dani",
+              "text": "Is this normal?",
+              "reply": [{"who": "Hank", "text": "Not in twenty-six years it isn't."}]
+            }
+          ],
+          "many": true
+        },
+        {
+          "name": "drills",
+          "inPerson": true,
+          "lines": [
+            {
+              "who": "Hank",
+              "text": "Normally you'd get two weeks in a classroom before anybody let you near a hose."
+            },
+            {"who": "Hank", "text": "This year I don't have two weeks. So today, what I want you to do is—"}
+          ]
+        }
+      ]
+    },
+    {
+      "at": [-1037.4, 79.2],
+      "type": "end",
+      "talk": [
+        {
+          "name": "cameras",
+          "inPerson": true,
+          "lines": [
+            {"who": "Hank", "text": "(his phone buzzes) Hold on.", "pause": 0.6},
+            {"who": "Hank", "text": "Hank."},
+            {"who": "Hank", "text": "...All of them?", "pause": 1.5},
+            {"who": "Hank", "text": "No, I hear you. How long?", "pause": 2},
+            {"who": "Hank", "text": "Okay. Yeah. I'll figure something out."},
+            {
+              "who": "Hank",
+              "text": "That was the county. The fire cameras up on the ridges are down. Every one of 'em.",
+              "pause": 1
+            },
+            {
+              "who": "Hank",
+              "text": "Means nobody's watching the hills. In December. In a drought, with a day like this."
+            },
+            {
+              "who": "Hank",
+              "text": "They can't get a tech out for days. So we do it the way it was done before the cameras."
+            },
+            {
+              "who": "Hank",
+              "text": "There's an old lookout tower on the ridge above the lake. Nobody's sat in it in years, but it's got a bed and a fire finder."
+            },
+            {"who": "Hank", "text": "I need somebody up there. Today. Like the old days."}
+          ],
+          "choices": [
+            {
+              "who": "Dani",
+              "text": "Me?",
+              "reply": [{"who": "Hank", "text": "You've got good eyes, and you're the only one I've got."}]
+            },
+            {
+              "who": "Dani",
+              "text": "I just got here.",
+              "reply": [
+                {"who": "Hank", "text": "I know. Lousy timing."},
+                {"who": "Hank", "text": "But you've got good eyes, and you're the only one I've got."}
+              ]
+            },
+            {
+              "who": "Dani",
+              "text": "I'll go.",
+              "reply": [{"who": "Hank", "text": "(laughs) Didn't even let me ask nice."}]
+            }
+          ]
+        },
+        {
+          "name": "pack",
+          "inPerson": true,
+          "lines": [
+            {
+              "who": "Hank",
+              "text": "Grab your pack. I'll drive you to the trailhead. We'll finish your orientation when the cameras are back."
+            }
+          ]
+        }
+      ],
+      "next": {"scene": "trail", "transition": "fade"}
+    }
+  ]
+}
